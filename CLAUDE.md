@@ -164,7 +164,7 @@ subscription (never the API, never `--bare`).
 
 - run: `DRAFT_STUDIO_CLAUDE=fake DRAFT_STUDIO_GMAIL=fake python3 -m draft_studio --port 8795` (live service: `systemctl --user status draft-studio`, http://127.0.0.1:8794/)
 - install deps: `python3 -m venv .venv && .venv/bin/pip install -e '.[dev]' && (cd web && pnpm install)`
-- test: `.venv/bin/pytest -q --cov && (cd web && pnpm coverage)`
+- test: `python3 -m pytest -q --cov && (cd web && pnpm coverage)`
 - test-changed: `scripts/test_changed.sh`
 - e2e: `bash scripts/build.sh && .venv/bin/pytest -q -m e2e tests/e2e` (fake Claude + fake Gmail, headless chromium; `-n 4` runs the whole dir in ~45 s: a module's tests are a script, so addopts `--dist loadfile` keeps each file on one worker and `tests/e2e/order.py` keeps source order)
 - capture-live: `.venv/bin/pytest -q -m chromium -n 4 tests/capture_live` (screenshot capture on real headless chromium against a loopback test site; API in `draft_studio/capture/__init__.py`; `-n 4` overlaps the quiet-period waits: ~20 s instead of ~46 s)
