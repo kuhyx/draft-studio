@@ -8,7 +8,8 @@ the first shot are setup, never shot. A `fresh` shot opens its own `url` in a ne
 incognito browser context (logged out: a login page) and leaves the session alone.
 A `type` step (kuhy, 2026-12-04) types text into one form field, e.g. a search box
 of a walkthrough; like a click on a field, it asks kuhy first.
-Click targets and highlights are aims (aim.py).
+Click targets and highlights are aims (aim.py); a shot step's highlight may be several
+labelled marks (marks.py).
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from typing import Any, Self
 from urllib.parse import urlsplit
 
 from draft_studio.capture.aim import MAX_TEXT, Aim, SpecError, clean_text, parse_aim
+from draft_studio.capture.marks import Mark, marks_json, parse_marks
 
 __all__ = ["HOME", "MAX_TEXT", "NAME_RE", "Denial", "Grant", "Spec", "SpecError", "Step", "parse"]
 Json = dict[str, Any]
@@ -48,16 +50,22 @@ class Step:
     url: str | None = None
     lands: str | None = None
     typed: str | None = None
+    marks: tuple[Mark, ...] = ()  # a shot's marks beyond one plain highlight (then `aim` is the first's)
 
     @property
     def target(self) -> Aim:
         """What a click step clicks."""
         return self.aim or Aim(self.text)
 
+    @property
+    def framed(self) -> tuple[Mark, ...]:
+        """What a shot step marks: its marks, else its one plain highlight, else nothing."""
+        return self.marks or ((Mark(self.aim),) if self.aim else ())
+
     def to_json(self) -> Json:
         """The wire shape `_step` reads back."""
         if self.kind == "shot":
-            shot: Json = {"name": self.text, "highlight": self.aim.to_json() if self.aim else None}
+            shot: Json = {"name": self.text, "highlight": marks_json(self.framed)}
             return {"shot": shot | ({"fresh": True, "url": self.url} if self.fresh else {})}
         if self.kind == "click":
             return {"click": self.target.to_json()} | ({"lands": self.lands} if self.lands else {})
@@ -135,9 +143,10 @@ def _shot(raw: object, detail: str) -> Step:
     fresh, url = raw.get("fresh", False), raw.get("url")
     if not isinstance(fresh, bool) or fresh != (url is not None) or (fresh and not _web_url(url)):
         raise SpecError(detail)
-    highlight = raw.get("highlight")
-    aim = None if highlight is None else parse_aim(highlight, detail)
-    return Step("shot", str(raw["name"]), aim=aim, fresh=fresh, url=url if fresh else None)
+    marks = parse_marks(raw.get("highlight"), detail)
+    aim = marks[0].aim if marks else None
+    kept = () if len(marks) == 1 and marks[0].plain else marks
+    return Step("shot", str(raw["name"]), aim=aim, fresh=fresh, url=url if fresh else None, marks=kept)
 
 
 def _click(value: object, lands: object, detail: str) -> Step:

@@ -19,6 +19,7 @@ from draft_studio.capture.aim import Aim
 from draft_studio.capture.cdp import Cdp
 from draft_studio.capture.fresh import fresh_tab
 from draft_studio.capture.guard import Guard
+from draft_studio.capture.marks import Mark
 from draft_studio.capture.policy import Target, is_login_page
 from draft_studio.capture.runner import Request
 from draft_studio.capture.script import SCRIPT
@@ -208,6 +209,11 @@ class CdpPage:
     def highlight(self, target: Target) -> bool:
         """Outline plus arrow; False when the element is gone."""
         return bool(self.js(f"__ds.highlight({target.ref})"))
+
+    def mark(self, marks: list[tuple[Target, Mark]]) -> bool:
+        """Each mark's outline or circle, arrow and label (script_mark.py); False when an element is gone."""
+        drawn = [{"ref": t.ref, "label": m.label, "shape": m.shape} for t, m in marks]
+        return bool(self.js(f"__ds.mark({json.dumps(drawn)})"))
 
     def clear(self) -> None:
         """Remove the overlay."""

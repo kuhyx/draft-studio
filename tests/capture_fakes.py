@@ -120,6 +120,10 @@ class FakePage:
         self.calls.append(("highlight", target.text))
         return self.highlight_ok
 
+    def mark(self, marks: list[tuple[Target, Any]]) -> bool:
+        self.calls.append(("mark", [(t.text, m.label, m.shape) for t, m in marks]))
+        return self.highlight_ok
+
     def clear(self) -> None:
         self.calls.append(("clear",))
 

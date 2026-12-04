@@ -19,6 +19,7 @@ from typing import Protocol
 from draft_studio.capture import already, errors, policy
 from draft_studio.capture.aim import Aim
 from draft_studio.capture.lookup import one
+from draft_studio.capture.marks import Mark
 from draft_studio.capture.policy import Target
 from draft_studio.capture.spec import Denial, Grant, Spec, Step
 
@@ -74,6 +75,9 @@ class Page(Protocol):
 
     def highlight(self, target: Target) -> bool:
         """Draw the red outline and arrow; False when the element is gone."""
+
+    def mark(self, marks: list[tuple[Target, Mark]]) -> bool:
+        """Draw each mark (outline or circle, arrow, label) on its target; False when one is gone."""
 
     def clear(self) -> None:
         """Remove the overlay."""
@@ -154,12 +158,22 @@ def _outlined(page: Page, target: Target | None) -> bytes:
     return png
 
 
+def _marked(page: Page, where: int | None, shot: Step) -> bytes:
+    """The shot with its marks drawn: each aim resolved first, so a missing one fails before any drawing."""
+    if not shot.marks:
+        return _outlined(page, one(page, where, shot.aim) if shot.aim else None)
+    page.mark([(one(page, where, m.aim), m) for m in shot.marks])
+    png = page.screenshot()
+    page.clear()
+    return png
+
+
 def _shoot(page: Page, where: int | None, shot: Step) -> bytes:
     if shot.fresh and shot.url:
         with page.fresh():
             page.goto(shot.url)
-            return _outlined(page, one(page, where, shot.aim) if shot.aim else None)
-    return _outlined(page, one(page, where, shot.aim) if shot.aim else None)
+            return _marked(page, where, shot)
+    return _marked(page, where, shot)
 
 
 def _login_shots(page: Page, spec: Spec, plan: Sequence[Step], shots: list[tuple[str, bytes]]) -> None:
