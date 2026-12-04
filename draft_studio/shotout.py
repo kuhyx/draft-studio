@@ -79,7 +79,7 @@ def moved_span(rec: Json, text: str) -> tuple[int | None, int | None]:
 
 
 def held_view(pending: PendingStore, rec: Json, text: str) -> Json:
-    """What the client sees of a held answer (documented in capture/__init__.py); `text`: the draft now."""
+    """What the client sees of a held answer (documented in docs/claude-shots.md); `text`: the draft now."""
     slots = rec["shots"].values()
     rids = {s["rid"] for s in slots if s["state"] == "pending"}
     start, end = moved_span(rec, text)

@@ -1,6 +1,6 @@
 """Held answers after the fact: grants, denials, retries, expiry, and the client's collection.
 
-Shapes (also in draft_studio/capture/__init__.py, "Claude's own screenshots"):
+Shapes (also in docs/claude-shots.md):
 
 GET  /api/drafts/<id>/held      200 {"held": [<held>], "released": [<released>]}
 POST /api/drafts/<id>/held      body {"retry": "<held id>"}: re-run its login/busy captures (failed: all)

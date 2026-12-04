@@ -29,7 +29,7 @@ subscription (never the API, never `--bare`).
   its answer, `draft_studio/shots.py`) are taken by the server before kuhy sees
   the answer: only URLs written in kuhy's text, a failed one drops its line,
   one waiting on a permission or login holds the answer (`held.py`, shapes in
-  `draft_studio/capture/__init__.py`); the editor keeps its span tracked, polls
+  `docs/claude-shots.md`); the editor keeps its span tracked, polls
   (`web/src/lib/held.ts`, `editorHeld.ts`) and lands the release once; kuhy allows, denies (the image still lands), logs in
   or retries from the permission card (`editorCard.ts`, `permCard.ts`, `heldSpans.ts`; E2E
   `tests/e2e/test_permcard*.py`, fake login window). A proposal none of whose screenshots could be taken is never released as text-only
@@ -76,89 +76,10 @@ subscription (never the API, never `--bare`).
   long-press, plus a demo for ask/rewrite/change/accept/reject. Every locale
   keeps the same `tips` keys (`tests/test_locales.py`); do not strip them.
 - Gmail: only draft tools are allowed (`draft_studio/gmail.py`); never send.
-- Screenshot capture (`draft_studio/capture/`) only reads pages: clicks named
-  elements, never types or submits, fails every non-GET before it is sent.
-  Each refusal is a permission request kuhy grants or denies; never widen
-  `policy.py` or `guard.py` to skip asking. A click is settled only once every
-  write chromium announced reached the guard, and the browser shuts down with
-  the guard still answering (`cdp.drain`). One exception (kuhy,
-  2026-11-27, panel.cyberfolks.pl calls api.cyberfolks.pl cross-origin): a CORS
-  preflight announcing a read, i.e. OPTIONS with `Access-Control-Request-Method`
-  GET or HEAD (any case), passes (`capture/preflight.py`). Any other OPTIONS and the
-  write itself stay refused.
-  Deny (kuhy, 2026-11-27): "keep that request blocked, nothing is sent, take the screenshot
-  anyway", no longer "cancel the capture and drop the image". `/deny` re-runs the capture with a
-  denial (`capture/spec.py` `Denial`, kept for the whole run): the denied request is failed again
-  and no longer stops it; a denied click ends the capture there, shot before the click with the
-  target outlined. Nothing non-GET is sent without a grant, `policy.py` is unchanged. Details in
-  `capture/__init__.py`.
-  Walkthrough (kuhy, 2026-11-27: "the tool does it, not me"): one spec may hold `shot` and `goto`
-  steps, so one browser run takes an answer's ordered shots (setup steps before the first shot
-  are never shot) and a permission such as the "Zaloguj jako" POST is granted once for all of
-  them. A `fresh` shot runs logged out in a new incognito context (`capture/fresh.py`), so a login
-  page can be shot without logging kuhy out. Targets are exact aims (`capture/aim.py`): text or
-  icon-only `role: "button"`, scoped by `within` and `nth`, never fuzzy. "Zakończ udostępnianie"
-  / "end sharing" are deny-list stems (they end the cyber_Folks account share).
-  Mimic site + E2E: `tests/capture_live/test_walk_live.py`.
-  Grant reuse (kuhy, 2026-11-27): a granted request is reused by every re-run of the same walk
-  for 10 minutes (after a later card is granted or denied, and Claude's fix runs): the same
-  method + URL, sent by a click, same draft (`capture/reuse.py`, `tests/test_capture_reuse.py`).
-  Kept denials (kuhy, 2026-11-27: every walk carded the robofolks chat widget's `OPTIONS .../request`, denied
-  by hand each time): a denied (method, URL) pair, from a deny or the rest of a partial grant, plus its
-  OPTIONS twin unless that decision granted it, is stored per draft (`drafts/<id>/denials.json`, atomic) and
-  failed again with no card, shot still taken, in every later run of that draft, any walk, across restarts,
-  until cleared. It only blocks, `policy.py`/`guard.py` unchanged, and is never written into a new card. A
-  denied click is not kept; a grant lifts the pair and its twin; a change bumps the feed. `GET
-  /api/drafts/<id>/denials`, `POST ... {"clear": [[m, url], ...] | "all"}` (a write takes its twin)
-  (`capture/denials.py`, `tests/test_capture_kept_denials.py`, `tests/test_capture_denial_reuse.py`,
-  `tests/capture_live/test_denials_live.py`). Other drafts still card; grants alone keep the 10-min walk window.
-  Partial grant (kuhy, 2026-11-27): `POST /api/captures/<id>/grant {"allow": [[method, url], ...]}` sends only those blocked
-  pairs (400 `not-blocked` otherwise), the rest stay denied, preflights follow their write (`capture/partial.py`,
-  `tests/test_capture_partial.py`, `tests/capture_live/test_partial_live.py`). Card UI (kuhy approved the mockup,
-  2026-11-27): one row per blocked pair with deny and allow, deny-rest/allow-rest decide only undecided rows, send stays
-  off until every row is decided (no silent default) and posts exactly the allowed pairs (all denied: `/deny`); an
-  OPTIONS row whose `announces` names a write shows as that write with a preflight mark but posts the OPTIONS pair
-  (`web/src/lib/grantPick.ts`, `grantRows.ts`, `editorPicks.ts`; E2E `tests/e2e/test_grant_rows.py`). A click refusal
-  (no `blocked`) keeps its immediate deny/allow; the large shot view of a card with rows has only close (an allow there
-  would undo a row's deny).
-  A card's `announces` (kuhy, 2026-11-27: the robofolks card read only `OPTIONS <url>`) names, per `blocked`
-  entry, the write a refused preflight announced (its Access-Control-Request-Method upper-cased, else null);
-  the pair stays `["OPTIONS", url]`, so grants match as before (`guard.py`, `tests/test_capture_announces.py`,
-  `tests/capture_live/test_denials_live.py`).
-  Claude's own walkthroughs: captures sharing a `walk` id run as one spec (`draft_studio/walks.py`,
-  aims normalised from schema sentinels in `shotaim.py`); kuhy's instruction counts as his text
-  for allowed URLs. Tests: `tests/test_shots_walk.py`; editor E2E `tests/e2e/test_walk_card.py`
-  (fake Claude `[walk]`, one allow on the card lands every shot).
-  A shot's highlight and the click right after it on the same text (or icon role in the same `within`)
-  aim at one element (`walks.py` `align`, draft 462fb46c512a: two fix calls picked „Domeny” nth 1 and nth 2):
-  on build the click takes the highlight's aim, on a merged fix the fixed capture's side wins (`tests/test_walk_align.py`).
-- Login window (kuhy, 2026-11-27: "I logged in and the loading still shows"): nobody closes it by hand.
-  `capture/loginwatch.py` closes it over DevTools once a login page was seen and every page is off it for
-  2 s (the capture's own `policy.is_login_page`), or after 10 min; the hold's retry then runs. Cookies
-  with no expiry die with chromium, so the window saves them to `capture-profile/session-cookies.json`
-  (0600, 12 h, `capture/cookiejar.py`) and each headless run restores and refreshes them; never log values.
-  A window that never shows a login page (the profile still holds the login, localStorage like the panel's
-  `@react-set/auth/info` survives the clean close; or the form came and went between two polls) closes
-  after 12 s on a loaded page of the origin (`UNSEEN_S`). Mimic SPA: `tests/capture_live/site/spa/`.
-  Tests: `tests/test_loginwatch.py`, `tests/test_cookiejar.py`, `tests/capture_live/test_login_live.py`.
-- Login page shots (kuhy, 2026-11-27: step 1 of his guide is "screenshot of .../security/login"): aiming at
-  a login page is not a need to log in. A spec opening on a login URL (`policy.is_login_url`) runs its
-  leading shots logged out in the fresh context before the session opens anything (`runner._login_shots`);
-  a stepless session capture of a login URL in a walk is flagged fresh (`walks.py`); the prompt tells Claude
-  to plan it `fresh`. A NON-login target landing on a login page is still login-required.
-  Tests: `tests/test_capture_walk_runner.py`, `tests/test_walks_login.py`, `tests/capture_live/test_walk_live.py`.
-- Already-switched state (kuhy, 2026-11-27: cyber_Folks keeps an impersonation for 1 h, so a re-run has no
-  "ZALOGUJ JAKO"): a click with no target is skipped (logged) when its goal already holds, `capture/already.py`.
-  Goal = the `wait` right after the click plus the next session shot's highlight; it holds when the wait text shows
-  (`Page.seen`) and the highlight resolves on this page, else after a GET of the origin root (wait polled). Nothing
-  to tell apart (no wait, no highlight) or not met: `no-target` as before. The planner puts a state-only `wait`
-  after such clicks and never plans end-session clicks; a fix never retargets an action button to unrelated text
-  (`prompts.py`). A skipped click leaves the walk where the click would have (kuhy, 2026-11-27, draft 462fb46c512a:
-  the panel's side menu shows „Domeny” on every page, so the dashboard shot was taken on the shares page): a click
-  names where it `lands` ("home" = origin root, or a URL from kuhy's text, which `Shot.urls` allow-lists), and a
-  skipped one opens it and checks the goal only there; no `lands` (a banner that stays put, older plans) keeps the
-  here-then-root check. Tests: `tests/test_capture_already.py`, `tests/test_capture_already_lands.py`,
-  `tests/capture_live/test_already_live.py`, `tests/capture_live/test_already_lands_live.py` (`menu-shares.html`).
+- Screenshot capture (`draft_studio/capture/`) only reads pages: clicks named elements, types only
+  in a granted `type` step (never a password), never submits, fails every non-GET before it is sent;
+  each refusal is a permission request kuhy grants or denies; never widen `policy.py` or `guard.py`.
+  Full rules (settling, login window, login page shots, already-switched state): `docs/capture-rules.md`.
 
 ## Commands
 
@@ -184,9 +105,4 @@ subscription (never the API, never `--bare`).
 - Live runs from: `~/src/draft-studio` (unit `draft-studio.service`, :8794), pages from the `web/dist` symlink (a staged `web/dist.<build>`), data in `~/.local/share/draft-studio`.
 - `web/dist` is never missing: a normal run renames a new link over it; the first run on a clone where it is still a real directory trades dir and link in one step (`mv -T --exchange`) and parks the old dir as `dist.legacy`. Prune keeps the 2 newest builds (`dist.legacy` counts, oldest) plus the live one; redeploying the live build stages under a fresh name. Check: `tests/deploy_live/test_first_run_live.py` (a `mv`/`rm` shim logs whether `web/dist` resolves after each call).
 - Deploy command: `bash ~/src/draft-studio/scripts/deploy.sh`. It restarts the unit at once and never waits for work in flight (kuhy, 2026-11-27: "deploy at ANY TIME and it does not break any work in progress").
-- Restart effects: none lost. A request that waits on Claude (brief, intake, ask, propose) is a job file `<data>/jobs/<id>/job.json` (`draft_studio/jobs.py`); its `claude -p` runs in its own `systemd-run --user` unit (`detach.py`, `callrun.py`, `durable.py`), which a restart of the server unit does not stop (the draft-studio unit has KillMode control-group: `start_new_session` alone would die with it). The next server replays running jobs (`boot.py`, `resume_jobs`): finished calls come from the job's journal, unfinished ones are waited for, a dead one is started once more then marked failed (`GET /api/busy`, `POST /api/jobs/<id>/retry`). What lands carries the job id in the same atomic write (`Store.save(job=)`, a proposal's `proposals.json`, a held record), and `jobapi.replay` skips a job whose answer landed (`Store.landed`; `HeldStore.by_job` for a held one), so a brief, intake, ask or propose replay lands once (`tests/test_landing.py`); only the history line of a proposal can be lost, never doubled. SIGTERM waits up to 15 s for a job that is writing its answer. Permission cards and held answers are files: answerable after a restart (`tests/test_restart_cards.py`). Open tabs reconnect the SSE stream and refresh; a new build reloads a tab only after its edits are saved.
-- The login window is a unit of its own (`loginwin.py`, `ds-login-<hold>-*`) with `<data>/login-window.json`; a new server adopts a live one, waits for it, runs the hold's retry once, and runs the retry of one that died meanwhile (`tests/deploy_live/test_login_live.py`). That retry is the held-retry job (op `retry`, body `{hold, window}`, `Resumable.retry_held`), the same one `POST /api/drafts/<id>/held {"retry": id}` runs for the card's retry button (no login window needed); the job writes its id into the record with its result, and an adopting server whose window already has a retry job (`Jobs.find`, running or done) only clears the window file: never two retries (`tests/test_held_retry.py`).
-- Grant and deny are jobs too (`draft_studio/heldjobs.py`, ops `grant`/`deny`, body `{rid, body}`): the job file is written before the request is claimed and covers the capture re-run and the held slot's move. A restart in between leaves the job `running`; the next server replays it: nothing to do when the slot no longer waits on that request, else the same decision runs again from the stored record (`PendingStore.claim(resume=True)`), queued behind a running capture (`RESUME_WAIT_S`). A granted request a hold waits on is never pruned at boot (`HeldStore.waiting_requests`). One grant, one write (kuhy, 2026-11-27): the guard journals each granted (method, URL) into the request's record, fsync'd, right before it lets the write leave (`capture/spent.py`, `PendingStore.spend`; a record it cannot write fails the request, `unjournaled`). A replay drops the journaled pairs from every grant and from the walk's reuse, and fails them in that run only like a denial, no card, shots still taken; a walk that cannot go on without the write fails, and Claude's fix run cards it again for kuhy. Fail closed: a pair granted twice and sent once is not sent again. E2E `tests/e2e/test_restart_grant.py` (exactly one write) (`DRAFT_STUDIO_JOBS=files`: job files, Claude in-process), unit `tests/test_held_jobs.py`, `tests/test_held_once.py`.
-- Never stuck (kuhy, 2026-11-27): at boot, after the job replays started, `Resumable.resume_held` runs `draft_studio/heldsweep.py` once: a held record no replayed job owns whose request was decided by a run nobody finished is asked again as a new capture (a fresh card, nothing sent), busy/new slots get the retry job, a fully resolved record is released. A grant, deny or retry that fails for good (replay or live) drops what it waited on as `failed` (`HeldApi.abandon`): the hold shows as failed with retry and dismiss. Tests `tests/test_held_sweep.py`.
-- Retry without a login window (kuhy, 2026-11-27): a login row on the permission card also has an icon-only retry (`permCard.ts` `loginRow`, existing `retry` glyph and locale label) that calls the held retry route (`POST /api/drafts/<id>/held {"retry": id}`, a job); it re-runs the hold's login captures at once, so a login that already holds (cookies came late, window closed by hand) needs no window. Test `web/src/lib/permCard.test.ts`.
-- Chromium capture is killed with the unit by design (it holds the only network guard); the cut run is the job's replay.
+- Restart effects, the login window unit, grant/deny jobs, never-stuck boot and retries: `docs/deploy-restart.md`.

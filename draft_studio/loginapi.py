@@ -1,6 +1,6 @@
 """POST /api/drafts/<id>/held/<hid>/login: open the login window, then retry the hold by itself.
 
-Shapes (also in draft_studio/capture/__init__.py, "Claude's own screenshots"):
+Shapes (also in docs/claude-shots.md):
 
 POST /api/drafts/<id>/held/<hid>/login   body {"origin": "https://host"}
     202 {"started": true}              `python3 -m draft_studio.capture login <origin>` runs in a unit
