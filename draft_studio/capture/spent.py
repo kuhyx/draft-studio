@@ -31,6 +31,7 @@ from contextvars import ContextVar
 from dataclasses import replace
 
 from draft_studio.capture.spec import Grant
+from draft_studio.capture.volatile import shape
 
 Request = tuple[str, str]
 Journal = Callable[[Request], None]
@@ -56,6 +57,7 @@ def note(request: Request) -> None:
 
 def without[G: Grant](grant: G, sent: Collection[Request]) -> G:
     """`grant` minus the pairs already sent under it."""
-    if not any(r in sent for r in grant.requests):
+    done = {shape(r) for r in sent}  # the journal holds what left, maybe with new per-run tokens
+    if not any(shape(r) in done for r in grant.requests):
         return grant
-    return replace(grant, requests=tuple(r for r in grant.requests if r not in sent))
+    return replace(grant, requests=tuple(r for r in grant.requests if shape(r) not in done))

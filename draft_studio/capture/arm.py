@@ -21,7 +21,7 @@ from typing import Any
 
 from draft_studio.capture import errors
 from draft_studio.capture.cdp import Cdp
-from draft_studio.capture.device import dress
+from draft_studio.capture.device import desktop, dress
 from draft_studio.capture.guard import Guard
 from draft_studio.capture.page import CdpPage
 from draft_studio.capture.script import SCRIPT
@@ -54,6 +54,7 @@ def arm(cdp: Cdp, session: str, kind: str, *, under_frame: bool) -> None:
 def open_page(cdp: Cdp, clock: Callable[[], float]) -> CdpPage:
     """Auto-attach (paused) to every target, open our tab, set its viewport."""
     guard, tabs = Guard(cdp, clock), Tabs(cdp)
+    tabs.device = desktop(cdp.call("Browser.getVersion"))  # no "HeadlessChrome" in the agent (device.py)
     sessions: dict[str, str] = {}
     frames: set[str] = set()  # sessions of armed pages and iframes
 

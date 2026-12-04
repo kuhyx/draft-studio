@@ -9,7 +9,8 @@ it runs anything (arm.py), and again when it is followed (tabs.py).
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from typing import Any
 
 from draft_studio.capture.cdp import Cdp
 
@@ -37,6 +38,18 @@ class Device:
 DESKTOP = Device(1280, 800, 2)
 PHONE = Device(390, 844, 3, mobile=True, agent=IPHONE_UA, platform="iPhone")
 DEVICES = {"desktop": DESKTOP, "phone": PHONE}
+HEADLESS = "HeadlessChrome/"
+
+
+def desktop(version: dict[str, Any]) -> Device:
+    """DESKTOP with chromium's own agent (`Browser.getVersion`) minus its headless mark.
+
+    kuhy, 2026-12-04: panoramafirm.pl's bot wall (Anubis) refuses an agent naming HeadlessChrome,
+    so the desktop shot of its "Dodaj firmę" page failed with `no-target`. The agent is chromium's
+    own, only "HeadlessChrome/" reads "Chrome/"; the guard is unchanged (reads only).
+    """
+    agent = str(version.get("userAgent") or "")
+    return replace(DESKTOP, agent=agent.replace(HEADLESS, "Chrome/")) if HEADLESS in agent else DESKTOP
 
 
 def dress(cdp: Cdp, session: str, device: Device, *, wait: bool) -> None:
@@ -50,6 +63,8 @@ def dress(cdp: Cdp, session: str, device: Device, *, wait: bool) -> None:
         deviceScaleFactor=device.scale,
         mobile=device.mobile,
     )
-    if device.agent:
+    if device.mobile:
         send("Emulation.setTouchEmulationEnabled", session, enabled=True, maxTouchPoints=5)
-        send("Emulation.setUserAgentOverride", session, userAgent=device.agent, platform=device.platform)
+    if device.agent:
+        platform = {"platform": device.platform} if device.platform else {}
+        send("Emulation.setUserAgentOverride", session, userAgent=device.agent, **platform)

@@ -86,3 +86,15 @@ screenshots in `docs/claude-shots.md`.
   skipped one opens it and checks the goal only there; no `lands` (a banner that stays put, older plans) keeps the
   here-then-root check. Tests: `tests/test_capture_already.py`, `tests/test_capture_already_lands.py`,
   `tests/capture_live/test_already_live.py`, `tests/capture_live/test_already_lands_live.py` (`menu-shares.html`).
+- Per-run URL tokens (kuhy, 2026-12-04: the Google Business Profile lookup could not be shot, its
+  `batchexecute?...&f.sid=...&_reqid=...` changed on every run, so a grant never matched the re-run): a grant,
+  a kept denial, a walk's reuse and the spent journal compare requests with the values of the query keys in
+  `capture/volatile.py` `VOLATILE` (`f.sid`, `_reqid`, `zx`) masked; method, origin, path and every other key and
+  value must still match. The list is named, never a pattern; the guard still refuses all that nothing granted
+  (`tests/test_capture_volatile.py`).
+- Desktop agent (kuhy, 2026-12-04: panoramafirm.pl's Anubis wall refused the capture): desktop tabs get
+  chromium's own agent with "HeadlessChrome/" read as "Chrome/" (`device.py` `desktop`, set from
+  `Browser.getVersion` in `arm.open_page`; `tests/capture_live/test_device_live.py`).
+- Mark layout (kuhy, 2026-12-04: crossing arrows, a label over consent text): `script_mark.py` `place` picks each
+  arrow's side and length by cost (labels off outlines, other labels and the page's text; arrows neither crossing
+  nor touching); with room the old arrow stays (`tests/capture_live/test_marks_layout_live.py`).

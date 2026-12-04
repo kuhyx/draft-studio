@@ -9,7 +9,8 @@ GET/HEAD and fails everything else with BlockedByClient, except the CORS
 preflight of a read (preflight.py). While a click is being watched, a refused
 request is reported back (and becomes a permission request); outside a click
 (page load, waits, shutdown) it is failed and only logged. A granted step lists
-exact (method, url) pairs, each let through once; the same request paused again
+exact (method, url) pairs (but for per-run URL tokens,
+volatile.py), each let through once; the same request paused again
 by the second interception layer keeps its first verdict. A granted write is
 journaled right before it is continued (spent.py), so a decision re-run after a
 restart never sends it a second time.
@@ -27,7 +28,7 @@ import logging
 from collections.abc import Callable
 from typing import Any
 
-from draft_studio.capture import errors, preflight, spent
+from draft_studio.capture import errors, preflight, spent, volatile
 from draft_studio.capture.cdp import Cdp
 from draft_studio.capture.runner import Request
 
@@ -71,9 +72,11 @@ class Guard:
         else:
             headers = params["request"].get("headers") or {}
             safe = method in SAFE_METHODS or preflight.is_read_preflight(method, headers)
-            ok = safe or (self.watching and key in self.allowed)
-            if ok and not safe:
-                self.allowed.remove(key)
+            # a grant matches but for per-run tokens in the URL (volatile.py)
+            match = next((a for a in self.allowed if volatile.same(a, key)), None) if self.watching else None
+            ok = safe or match is not None
+            if ok and not safe and match is not None:
+                self.allowed.remove(match)
                 self._journal(session, rid, key)  # before it leaves: a resumed re-run never sends it again
                 LOG.info("capture: granted %s %s", method, url)
             elif not ok:

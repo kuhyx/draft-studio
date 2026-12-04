@@ -22,6 +22,7 @@ from draft_studio.capture.lookup import one
 from draft_studio.capture.marks import Mark
 from draft_studio.capture.policy import Target
 from draft_studio.capture.spec import Denial, Grant, Spec, Step
+from draft_studio.capture.volatile import shape
 
 Request = tuple[str, str]
 SUBMIT = "SUBMIT"
@@ -120,8 +121,10 @@ def _click(
     if typed is not None and (target.secret or not target.field):
         raise errors.NotTypable(step, aim.label(), "secret" if target.secret else "not-a-field")
     click_ok = any(g.click for g in grants)
-    denied = {r for d in denials for r in d.requests}
-    allowed = [r for g in grants for r in g.requests if r[0] != SUBMIT and r not in denied]  # a denial wins
+    denied = {shape(r) for d in denials for r in d.requests}  # but for per-run URL tokens (volatile.py)
+    allowed = [
+        r for g in grants for r in g.requests if r[0] != SUBMIT and shape(r) not in denied
+    ]  # a denial wins
     refused = policy.refusal(target)
     if refused and not click_ok:
         if any(d.step == step and d.click for d in denials):
@@ -132,7 +135,7 @@ def _click(
         sent = page.type(target, typed, allowed=allowed)
     else:
         sent = page.click(target, allow_submit=click_ok, allowed=allowed)
-    blocked = [b for b in sent if b not in denied]
+    blocked = [b for b in sent if shape(b) not in denied]
     if blocked:
         submits = [b for b in blocked if b[0] == SUBMIT]
         first = (submits or blocked)[0]
