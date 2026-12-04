@@ -14,11 +14,7 @@ same rules as the first one.
 from __future__ import annotations
 
 from draft_studio.capture.cdp import Cdp
-
-# 1280x800 CSS px at device scale 2: a 2560x1600 PNG. The PDF export scales a
-# screenshot down to the A4 text width; on a phone kuhy's reader zooms in, and
-# at scale 1 the panel's 12-14 px labels blur into unreadable smears.
-WIDTH, HEIGHT, SCALE = 1280, 800, 2
+from draft_studio.capture.device import DESKTOP, Device, dress
 
 
 class Tabs:
@@ -29,6 +25,7 @@ class Tabs:
         self.pages: dict[str, str] = {}  # attach order: the last one is the newest
         self.target = self.session = ""
         self.keep: set[str] = set()  # the session tab while a fresh (logged-out) tab is driven
+        self.device: Device = DESKTOP  # the screen every tab gets (device.py)
 
     def attached(self, target: str, session: str) -> None:
         """A page tab attached (paused, already armed by the caller)."""
@@ -45,17 +42,15 @@ class Tabs:
         return new[-1] if new else None
 
     def follow(self, target: str) -> None:
-        """Drive `target` from now on, at the capture viewport."""
+        """Drive `target` from now on, at the capture's device."""
         self.target, self.session = target, self.pages[target]
         self.cdp.call("Page.enable", self.session)
-        self.cdp.call(
-            "Emulation.setDeviceMetricsOverride",
-            self.session,
-            width=WIDTH,
-            height=HEIGHT,
-            deviceScaleFactor=SCALE,
-            mobile=False,
-        )
+        dress(self.cdp, self.session, self.device, wait=True)
+
+    def emulate(self, device: Device) -> None:
+        """Every tab from now on, and the driven one at once, gets `device`."""
+        self.device = device
+        dress(self.cdp, self.session, device, wait=True)
 
     def close_others(self) -> None:
         """Close every tab but the driven one (and `keep`) and bring it to the front.

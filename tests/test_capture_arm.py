@@ -36,7 +36,8 @@ def opened(cdp: FakeCdp) -> CdpPage:
 
 
 def on(cdp: FakeCdp, session: str) -> list[str]:
-    return [m for m, s, _ in cdp.sent if s == session]
+    """What arming sent to `session` (a page tab's device, device.py, is checked on its own)."""
+    return [m for m, s, _ in cdp.sent if s == session and not m.startswith("Emulation.")]
 
 
 def test_open_page_sets_up_interception_everywhere() -> None:
@@ -52,7 +53,8 @@ def test_open_page_sets_up_interception_everywhere() -> None:
     assert on(cdp, "other") == ARMED
     main = on(cdp, "main")
     assert main[:3] == ARMED[:3] and "Page.addScriptToEvaluateOnNewDocument" in main
-    assert main[-1] == "Emulation.setDeviceMetricsOverride"
+    sent = [m for m, s, _ in cdp.sent if s == "main"]
+    assert sent[0] == sent[-1] == "Emulation.setDeviceMetricsOverride"  # before it runs, and when followed
     metrics = next(p for m, s, p in cdp.sent if m == "Emulation.setDeviceMetricsOverride")
     assert (metrics["width"], metrics["height"], metrics["deviceScaleFactor"]) == (1280, 800, 2)
     assert "Fetch.requestPaused" in cdp.handlers

@@ -21,6 +21,7 @@ from typing import Any
 
 from draft_studio.capture import errors
 from draft_studio.capture.cdp import Cdp
+from draft_studio.capture.device import dress
 from draft_studio.capture.guard import Guard
 from draft_studio.capture.page import CdpPage
 from draft_studio.capture.script import SCRIPT
@@ -59,6 +60,8 @@ def open_page(cdp: Cdp, clock: Callable[[], float]) -> CdpPage:
     def attached(msg: Json) -> None:
         info, session = msg["params"]["targetInfo"], msg["params"]["sessionId"]
         kind = info["type"]
+        if kind == "page":  # its first document already loads at the capture's device
+            dress(cdp, session, tabs.device, wait=False)
         arm(cdp, session, kind, under_frame=msg.get("sessionId") in frames)
         sessions[info["targetId"]] = session
         if kind in FRAMES:

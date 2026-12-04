@@ -48,6 +48,9 @@ class FakePage:
         if self.where in self.pages:
             self.texts, self.scopes = self.pages[self.where]
 
+    def emulate(self, device: str) -> None:
+        self.calls.append(("emulate", device))
+
     def url(self) -> str:
         return self.where
 

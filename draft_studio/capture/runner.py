@@ -34,6 +34,9 @@ class Page(Protocol):
     def goto(self, url: str) -> None:
         """Navigate and wait for the load."""
 
+    def emulate(self, device: str) -> None:
+        """Run on `device` (device.py: "desktop", "phone") from now on, fresh tabs included."""
+
     def url(self) -> str:
         """The current URL."""
 
@@ -230,6 +233,8 @@ def _walk(
 ) -> list[tuple[str, bytes]]:
     """run_all's steps; every shot is appended to `shots` as it is taken."""
     plan = spec.plan()
+    if spec.device != "desktop":
+        page.emulate(spec.device)
     _login_shots(page, spec, plan, shots)
     if len(shots) == len(plan):
         return shots

@@ -17,6 +17,7 @@ from typing import Any
 from draft_studio.capture import errors
 from draft_studio.capture.aim import Aim
 from draft_studio.capture.cdp import Cdp
+from draft_studio.capture.device import DEVICES
 from draft_studio.capture.fresh import fresh_tab
 from draft_studio.capture.guard import Guard
 from draft_studio.capture.marks import Mark
@@ -85,6 +86,10 @@ class CdpPage:
             raise errors.ChromiumFailed(f"navigate {url}: {res['errorText']}")
         self._wait_quiet()
         self.tabs.close_others()
+
+    def emulate(self, device: str) -> None:
+        """Run on `device` (device.DEVICES) from now on: the driven tab and every tab it opens."""
+        self.tabs.emulate(DEVICES[device])
 
     def url(self) -> str:
         """location.href."""

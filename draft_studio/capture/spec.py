@@ -6,6 +6,7 @@ for several shots: its steps also hold `shot` steps, each taken from the state
 the previous steps left, and `goto` steps (another URL of kuhy's). Steps before
 the first shot are setup, never shot. A `fresh` shot opens its own `url` in a new
 incognito browser context (logged out: a login page) and leaves the session alone.
+`device`: "desktop" (default) or "phone", the screen it all runs on (device.py).
 A `type` step (kuhy, 2026-12-04) types text into one form field, e.g. a search box
 of a walkthrough; like a click on a field, it asks kuhy first.
 Click targets and highlights are aims (aim.py); a shot step's highlight may be several
@@ -20,6 +21,7 @@ from typing import Any, Self
 from urllib.parse import urlsplit
 
 from draft_studio.capture.aim import MAX_TEXT, Aim, SpecError, clean_text, parse_aim
+from draft_studio.capture.device import DEVICES
 from draft_studio.capture.marks import Mark, marks_json, parse_marks
 
 __all__ = ["HOME", "MAX_TEXT", "NAME_RE", "Denial", "Grant", "Spec", "SpecError", "Step", "parse"]
@@ -85,6 +87,7 @@ class Spec:
     name: str
     steps: tuple[Step, ...] = ()
     highlight: Aim | None = None
+    device: str = "desktop"  # or "phone" (device.py)
 
     @property
     def walk(self) -> bool:
@@ -102,7 +105,7 @@ class Spec:
             "name": self.name,
             "steps": [s.to_json() for s in self.steps],
             "highlight": self.highlight.to_json() if self.highlight else None,
-        }
+        } | ({"device": self.device} if self.device != "desktop" else {})
 
 
 @dataclass(frozen=True)
@@ -212,4 +215,7 @@ def parse(body: object) -> Spec:
     if highlight is not None and any(s.kind == "shot" for s in steps):
         raise SpecError("highlight")  # a walkthrough highlights per shot
     aim = None if highlight is None else parse_aim(highlight, "highlight")
-    return Spec(str(body["url"]), name, steps, aim)
+    device = body.get("device", "desktop")
+    if device not in DEVICES:
+        raise SpecError("device")
+    return Spec(str(body["url"]), name, steps, aim, str(device))
