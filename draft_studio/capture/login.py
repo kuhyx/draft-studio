@@ -33,10 +33,24 @@ CLOSE_S = 5.0  # how long a told-to-close chromium may take before it is killed
 Watch = Callable[[Any, Path, str], str]  # (process, profile, the URL the window opened on)
 
 
+# Sites whose sign-in refuses a browser with a DevTools port ("Couldn't sign you in: this
+# browser or app may not be secure", kuhy 2026-12-04 on business.google.com): their window
+# opens without one, so nothing watches it and kuhy closes it once logged in. Their login
+# cookies outlive the window (persistent), so the headless captures still find them.
+PLAIN_LOGIN_DOMAINS = ("google.com",)
+
+
+def plain_login(url: str) -> bool:
+    """True when the login for `url` must run in a window without DevTools."""
+    host = (urlsplit(url).hostname or "").lower()
+    return any(host == d or host.endswith("." + d) for d in PLAIN_LOGIN_DOMAINS)
+
+
 def login_argv(binary: str, profile: str, url: str, extra: tuple[str, ...] = ()) -> list[str]:
     """The window's command line; chromium picks the DevTools port (written to the profile)."""
+    devtools = () if plain_login(url) else ("--remote-debugging-port=0",)
     return [
-        binary, *PROFILE_FLAGS, *extra, "--mute-audio", "--remote-debugging-port=0",
+        binary, *PROFILE_FLAGS, *extra, "--mute-audio", *devtools,
         f"--user-data-dir={profile}", "--new-window", url,
     ]  # fmt: skip
 
@@ -92,7 +106,7 @@ def open_window(
     ensure_private(profile)
     (profile / "DevToolsActivePort").unlink(missing_ok=True)
     proc = popen(login_argv(binary, str(profile), url, extra))
-    outcome = watch(proc, profile, url)
+    outcome = "unwatched" if plain_login(url) else watch(proc, profile, url)
     if outcome == "unwatched":
         print("login: no DevTools connection, close the window yourself when logged in", file=sys.stderr)
     try:
@@ -121,6 +135,9 @@ def main(argv: list[str] | None = None, **window: Any) -> int:
     if not os.access(binary, os.X_OK):
         print(f"login: no chromium at {binary}", file=sys.stderr)
         return 3
-    print(f"login: log in to {args.url}; the window closes by itself. Profile: {profile}")
+    closes = (
+        "close the window yourself once logged in" if plain_login(args.url) else "the window closes by itself"
+    )
+    print(f"login: log in to {args.url}; {closes}. Profile: {profile}")
     open_window(args.url, profile, binary, **window)
     return 0

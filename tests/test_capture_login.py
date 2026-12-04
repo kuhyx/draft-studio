@@ -195,3 +195,27 @@ def test_module_entry_point(chromium: Path, monkeypatch: pytest.MonkeyPatch) -> 
     with pytest.raises(SystemExit) as done:
         runpy.run_module("draft_studio.capture", run_name="__main__")
     assert done.value.code == 0
+
+
+def test_a_google_login_opens_without_devtools_and_is_not_watched(
+    chromium: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Google refuses sign-in in a browser with a DevTools port (kuhy, 2026-12-04)."""
+    argvs: list[list[str]] = []
+    proc = Proc()
+    outcome = login.open_window(
+        "https://business.google.com/add", profile(), str(chromium),
+        popen=lambda argv: argvs.append(argv) or proc,
+        watch=lambda *a: pytest.fail("a Google window must not be watched over DevTools"),
+    )  # fmt: skip
+    assert outcome == "unwatched" and proc.code == 0
+    assert not any(a.startswith("--remote-debugging") for a in argvs[0])
+    assert "close the window yourself" in capsys.readouterr().err
+
+
+def test_only_google_hosts_skip_devtools() -> None:
+    assert login.plain_login("https://accounts.google.com/x") and login.plain_login("https://google.com")
+    assert not login.plain_login("https://notgoogle.com") and not login.plain_login(
+        "https://panel.example.pl"
+    )
+    assert "--remote-debugging-port=0" in login.login_argv("c", "p", "https://panel.example.pl")
