@@ -2,6 +2,8 @@
 
 - find(text) / aim(aim) / anchors(text) / around(ref): exact element lookup,
   scoped and icon-only aims included (script_find.py, aim.py), described for policy.py.
+- focus(ref): scroll the field (or a label's control) into view, focus it and select
+  its content, so a type step's inserted text replaces what was there.
 - point(ref): scroll the element into view and hit-test its centre, so a
   cookie banner or modal never takes a click meant for something else.
 - highlight(ref)/clear(): a fixed SVG overlay (red outline plus arrow) that
@@ -42,16 +44,20 @@ SCRIPT = (
   const labels = (el) => [
     el.innerText, el.getAttribute('aria-label'), el.getAttribute('title'), el.getAttribute('alt'),
     el.tagName === 'INPUT' && BUTTONS.includes((el.type || '').toLowerCase()) ? el.value : '',
+    el.getAttribute('placeholder'),
   ];
   const describe = (el, ref) => {
     const tag = el.tagName.toLowerCase();
     const type = (el.getAttribute('type') || '').toLowerCase();
     const field = (tag === 'input' && !BUTTONS.includes(type || 'text')) || tag === 'textarea' ||
       tag === 'select' || el.isContentEditable || (tag === 'label' && !!el.control);
+    const control = tag === 'label' && el.control ? el.control : el;
+    const secret = control.tagName === 'INPUT' &&
+      (control.getAttribute('type') || '').toLowerCase() === 'password';
     const submit = !!el.form && ((tag === 'button' && (type === '' || type === 'submit')) ||
       (tag === 'input' && (type === 'submit' || type === 'image')));
     return {
-      ref, tag, field, submit,
+      ref, tag, field, submit, secret,
       text: String(el.innerText || '').slice(0, 300),
       aria: el.getAttribute('aria-label') || '',
       title: el.getAttribute('title') || '',
@@ -75,6 +81,15 @@ SCRIPT = (
     const x = r.left + r.width / 2, y = r.top + r.height / 2;
     const hit = document.elementFromPoint(x, y);
     return { x, y, hit: !!hit && (hit === el || el.contains(hit)) };
+  };
+  st.focus = (ref) => {
+    let el = live(ref);
+    if (el && el.tagName === 'LABEL' && el.control) el = el.control;
+    if (!el) return false;
+    el.focus();
+    if (typeof el.select === 'function') el.select();
+    else if (el.isContentEditable) document.execCommand('selectAll');
+    return document.activeElement === el;
   };
   st.clear = () => { if (st.overlay) st.overlay.remove(); st.overlay = null; };
   st.highlight = (ref) => {

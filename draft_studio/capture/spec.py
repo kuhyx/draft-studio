@@ -6,6 +6,8 @@ for several shots: its steps also hold `shot` steps, each taken from the state
 the previous steps left, and `goto` steps (another URL of kuhy's). Steps before
 the first shot are setup, never shot. A `fresh` shot opens its own `url` in a new
 incognito browser context (logged out: a login page) and leaves the session alone.
+A `type` step (kuhy, 2026-12-04) types text into one form field, e.g. a search box
+of a walkthrough; like a click on a field, it asks kuhy first.
 Click targets and highlights are aims (aim.py).
 """
 
@@ -22,17 +24,20 @@ __all__ = ["HOME", "MAX_TEXT", "NAME_RE", "Denial", "Grant", "Spec", "SpecError"
 Json = dict[str, Any]
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,59}$")
 MAX_STEPS = 40
-KINDS = ("click", "wait", "goto", "shot")
+KINDS = ("click", "wait", "goto", "shot", "type")
 HOME = "home"  # a click's `lands`: the origin root of the page it is on (the start page of the new state)
 SHOT_KEYS = {"name", "highlight", "fresh", "url"}
+TYPE_KEYS = {"into", "text"}
 
 
 @dataclass(frozen=True)
 class Step:
-    """click `aim` | wait for `text` | goto `text` (a URL) | shot named `text` (highlight `aim`).
+    """click `aim` | wait for `text` | goto `text` (a URL) | shot named `text` (highlight `aim`)
+    | type `typed` into the field `aim`.
 
     `text` is always the readable form (a permission card's stepText); a plain click keeps
-    `aim` None and aims at `text`. A shot is `fresh` when it runs logged out at its own `url`.
+    `aim` None and aims at `text`; a type step's names the field and what goes in it.
+    A shot is `fresh` when it runs logged out at its own `url`.
     A click may name where it `lands` (HOME or a URL): a skipped click (already.py) opens it.
     """
 
@@ -42,6 +47,7 @@ class Step:
     fresh: bool = False
     url: str | None = None
     lands: str | None = None
+    typed: str | None = None
 
     @property
     def target(self) -> Aim:
@@ -55,6 +61,8 @@ class Step:
             return {"shot": shot | ({"fresh": True, "url": self.url} if self.fresh else {})}
         if self.kind == "click":
             return {"click": self.target.to_json()} | ({"lands": self.lands} if self.lands else {})
+        if self.kind == "type":
+            return {"type": {"into": self.target.to_json(), "text": self.typed}}
         return {self.kind: self.text}
 
 
@@ -140,6 +148,14 @@ def _click(value: object, lands: object, detail: str) -> Step:
     return Step("click", aim.label(), aim=None if aim.plain else aim, lands=landing)
 
 
+def _type(raw: object, detail: str) -> Step:
+    if not isinstance(raw, dict) or set(raw) != TYPE_KEYS:
+        raise SpecError(detail)
+    aim = parse_aim(raw["into"], detail)
+    typed = clean_text(raw["text"], detail)
+    return Step("type", f"{aim.label()} ← „{typed}”", aim=aim, typed=typed)
+
+
 def _step(index: int, raw: object) -> Step:
     detail = f"step-{index}"
     if isinstance(raw, dict) and set(raw) == {"click", "lands"}:
@@ -155,6 +171,8 @@ def _step(index: int, raw: object) -> Step:
         return Step(kind, str(value))
     if kind == "shot":
         return _shot(value, detail)
+    if kind == "type":
+        return _type(value, detail)
     raise SpecError(detail)
 
 

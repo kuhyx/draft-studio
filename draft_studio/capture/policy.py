@@ -37,6 +37,7 @@ class Target:
     value: str = ""
     submit: bool = False
     field: bool = False
+    secret: bool = False  # a password field: a type step never types into it
 
     @classmethod
     def from_js(cls, raw: dict[str, Any]) -> Target:
@@ -50,6 +51,7 @@ class Target:
             value=str(raw.get("value") or ""),
             submit=bool(raw.get("submit")),
             field=bool(raw.get("field")),
+            secret=bool(raw.get("secret")),
         )
 
 

@@ -86,6 +86,15 @@ class Ambiguous(CaptureError):
         super().__init__(step=step, text=text, count=count, seen=seen)
 
 
+class NotTypable(CaptureError):
+    """A type step aims at no form field (`why` "not-a-field") or a password field ("secret"): never typed."""
+
+    status, code = 422, "not-typable"
+
+    def __init__(self, step: int, text: str, why: str) -> None:
+        super().__init__(step=step, text=text, why=why)
+
+
 class ChromiumFailed(CaptureError):
     """Chromium exited or broke the DevTools protocol."""
 

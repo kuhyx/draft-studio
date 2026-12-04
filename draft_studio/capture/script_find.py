@@ -1,7 +1,7 @@
 """The page helper's exact element lookup (spliced into script.py's window.__ds, its helpers in scope).
 
-- deep(text): the deepest visible elements whose text, aria-label, title, alt or
-  button value equals `text` (case and whitespace folded).
+- deep(text): the deepest visible elements whose text, aria-label, title, alt,
+  button value or placeholder (a search box) equals `text` (case and whitespace folded).
 - find(text): those, mapped to their clickable ancestor, once each (as always).
 - aim(aim): aim.py's object. `role: "button"` takes every visible button instead
   of a text (icon-only buttons). `within`: the scope is the smallest element

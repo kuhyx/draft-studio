@@ -1,4 +1,4 @@
-"""The real Page (runner.Page) over CDP: navigate, click under the guard, outline, screenshot.
+"""The real Page (runner.Page) over CDP: navigate, click or type under the guard, outline, screenshot.
 
 What may leave chromium, and which writes are still on their way, is guard.py.
 A wait ends only once the tab loaded, no write is pending and no request paused
@@ -154,15 +154,35 @@ class CdpPage:
         point = self.js(f"__ds.point({target.ref})")
         if not point or not point["hit"]:
             raise errors.Covered(target.text)
+        x, y = point["x"], point["y"]
+
+        def press() -> None:
+            self.cdp.call("Input.dispatchMouseEvent", self.session, type="mouseMoved", x=x, y=y)
+            for kind in ("mousePressed", "mouseReleased"):
+                self.cdp.call(
+                    "Input.dispatchMouseEvent", self.session, type=kind, x=x, y=y, button="left", clickCount=1
+                )
+
+        return self._watched(press, allow_submit, allowed)
+
+    def type(self, target: Target, text: str, allowed: list[Request]) -> list[Request]:
+        """Focus the field, select what is in it, insert `text` as real input: watched like a click.
+
+        Form submission stays blocked (a type step never submits); what the typing sends (a search
+        box's suggestions) goes through the guard as a click's requests do.
+        """
+        if not self.js(f"__ds.focus({target.ref})"):
+            raise errors.Covered(target.text)
+        return self._watched(
+            lambda: self.cdp.call("Input.insertText", self.session, text=text), False, allowed
+        )
+
+    def _watched(self, act: Callable[[], None], allow_submit: bool, allowed: list[Request]) -> list[Request]:
+        """Run `act` (input events) under the guard until quiet; the requests and submits it had refused."""
         self.js(f"__ds.allow = {json.dumps(allow_submit)}")
         before, clicked = set(self.tabs.pages), self.session
         self.guard.begin(allowed)
-        x, y = point["x"], point["y"]
-        self.cdp.call("Input.dispatchMouseEvent", self.session, type="mouseMoved", x=x, y=y)
-        for kind in ("mousePressed", "mouseReleased"):
-            self.cdp.call(
-                "Input.dispatchMouseEvent", self.session, type=kind, x=x, y=y, button="left", clickCount=1
-            )
+        act()
         self.guard.last = self.clock()
         self._wait_quiet()
         if opened := self.tabs.opened_since(before):

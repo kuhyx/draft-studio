@@ -6,7 +6,7 @@ An aim is a visible text (`"Domeny"`, as before), or an object:
      "within": "<exact label>",                    optional scope
      "nth": n}                                     optional: 1 = first, -1 = last
 
-- `text`: elements whose text, aria-label, title, alt or button value equals it
+- `text`: elements whose text, aria-label, title, alt, button value or placeholder equals it
   (case and whitespace folded), mapped to their clickable element (script_find.py).
 - `role: "button"`: every visible button (button, [role=button], button inputs),
   for icon-only buttons with no text, e.g. the "⋮" menu of a table row.

@@ -15,7 +15,8 @@ class FakePage:
     """Elements are visible texts; `effects` maps a clicked text to what the click would send.
 
     `scopes[anchor]` lists the elements in the scope of that `within` anchor (aim.py); a text
-    starting with "btn:" is an icon-only button (found by role, no text of its own).
+    starting with "btn:" is an icon-only button (found by role, no text of its own). `fields` maps
+    a text to "field" or "secret" (a password input); `effects["type:<text>"]` is what typing sends.
     """
 
     def __init__(
@@ -39,6 +40,7 @@ class FakePage:
         self.calls: list[tuple[object, ...]] = []
         self.highlight_ok = True
         self.announce: dict[tuple[str, str], str] = {}  # a blocked preflight -> the write it announces
+        self.fields: dict[str, str] = {}
 
     def goto(self, url: str) -> None:
         self.where = self.redirects.get(url, url)
@@ -64,7 +66,13 @@ class FakePage:
         if aim.nth:
             index = aim.nth - 1 if aim.nth > 0 else len(hits) + aim.nth
             hits = hits[index : index + 1] if 0 <= index < len(hits) else []
-        return [Target(ref=i, tag="button", text=t) for i, t in enumerate(hits)]
+        return [self._target(i, t) for i, t in enumerate(hits)]
+
+    def _target(self, ref: int, text: str) -> Target:
+        kind = self.fields.get(text)
+        if kind is None:
+            return Target(ref=ref, tag="button", text=text)
+        return Target(ref=ref, tag="input", text=text, field=True, secret=kind == "secret")
 
     def anchors(self, text: str) -> int:
         return self.anchor_count.get(text, 1 if text in self.scopes else 0)
@@ -100,6 +108,10 @@ class FakePage:
         if target.text == "Login":
             self.password = True
         return blocked
+
+    def type(self, target: Target, text: str, allowed: list[tuple[str, str]]) -> list[tuple[str, str]]:
+        self.calls.append(("type", target.text, text, list(allowed)))
+        return [r for r in self.effects.get(f"type:{text}", []) if r not in allowed]
 
     def announced(self) -> dict[tuple[str, str], str]:
         return dict(self.announce)

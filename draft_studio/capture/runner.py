@@ -5,6 +5,8 @@ the tests use a fake. Every refusal stops the run with NeedsPermission carrying
 a screenshot of the refused target outlined, so kuhy sees what he is asked about.
 A walkthrough (spec.py) shoots at each shot step, all in this one run; a fresh
 shot runs in a logged-out context (`Page.fresh`, fresh.py) and skips the login check.
+A type step is a click on a form field that then types: refused ("input") until kuhy
+grants it, never into a password field, denied like a click.
 """
 
 from __future__ import annotations
@@ -64,6 +66,9 @@ class Page(Protocol):
     def click(self, target: Target, allow_submit: bool, allowed: list[Request]) -> list[Request]:
         """Click it and settle; return what was blocked: (method, url) or (SUBMIT, action)."""
 
+    def type(self, target: Target, text: str, allowed: list[Request]) -> list[Request]:
+        """Focus the field, replace its content by `text` and settle; what was blocked, as `click`."""
+
     def announced(self) -> dict[Request, str]:
         """The last click's refused preflights -> the write each announced (the card's `announces`)."""
 
@@ -94,9 +99,19 @@ def _refuse(
     raise errors.NeedsPermission(step, reason, detail, blocked, shot, announces=announces)
 
 
-def _click(page: Page, step: int, aim: Aim, grants: list[Grant], denials: Sequence[Denial]) -> Target | None:
-    """Click it; the refused target when kuhy denied this very click (nothing was clicked)."""
+def _click(
+    page: Page,
+    step: int,
+    aim: Aim,
+    grants: list[Grant],
+    denials: Sequence[Denial],
+    *,
+    typed: str | None = None,
+) -> Target | None:
+    """Click it (type `typed` into it); the refused target when kuhy denied this very step (nothing done)."""
     target = one(page, step, aim)
+    if typed is not None and (target.secret or not target.field):
+        raise errors.NotTypable(step, aim.label(), "secret" if target.secret else "not-a-field")
     click_ok = any(g.click for g in grants)
     denied = {r for d in denials for r in d.requests}
     allowed = [r for g in grants for r in g.requests if r[0] != SUBMIT and r not in denied]  # a denial wins
@@ -106,7 +121,11 @@ def _click(page: Page, step: int, aim: Aim, grants: list[Grant], denials: Sequen
             return target
         _refuse(page, step, target, refused.reason, refused.detail, blocked=[])
     # A denied request is never allowed, so the page fails it again; it just no longer stops the run.
-    blocked = [b for b in page.click(target, allow_submit=click_ok, allowed=allowed) if b not in denied]
+    if typed is not None:
+        sent = page.type(target, typed, allowed=allowed)
+    else:
+        sent = page.click(target, allow_submit=click_ok, allowed=allowed)
+    blocked = [b for b in sent if b not in denied]
     if blocked:
         submits = [b for b in blocked if b[0] == SUBMIT]
         first = (submits or blocked)[0]
@@ -215,7 +234,13 @@ def _walk(
                 raise errors.NoTarget(index, step.text, page.labels())
         elif step.kind == "goto":
             page.goto(step.text)
-        elif denied := _clicked(page, plan, index, grants, denials):
+        elif denied := (
+            _click(
+                page, index, step.target, [g for g in grants if g.step == index], denials, typed=step.typed
+            )
+            if step.kind == "type"
+            else _clicked(page, plan, index, grants, denials)
+        ):
             later = [s for s in plan[index + 1 :] if s.kind == "shot" and not s.fresh]
             if later:
                 shots.append((later[0].text, _outlined(page, denied)))
