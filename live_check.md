@@ -14,3 +14,14 @@ Scope-limited change in `draft_studio/jobs.py` `resume()`: skip replay for call 
 
 ## Commit scope
 Single-file change: `draft_studio/jobs.py` `resume()` only (commit 2e06c8e, worktree only, no push/deploy).
+
+- [x] C6: re-ran the gate commands (this worktree, origin/main @ e80d64c):
+  - a: `python3 -m pytest -q` → exit 0 (954 passed, 122 deselected, 0 failed)
+  - b: `python3 -m pytest -q --cov` → exit 0; `draft_studio/jobs.py Stm 78 Miss 0 (100%)`, TOTAL 5720/0/0/0 = 100%
+  - c: `(cd web && pnpm coverage)` → exit 0, threshold not exceeded
+  - d: regression test ×10 under `pytest -n 4` → all green
+  - e: `tests/test_held_once.py` ×3 under `-n 8` → all green
+  - f: `pre-commit run --all-files` → exit 0, all hooks passed
+  - g: `systemd-run --user --slice=todoimpl.slice --unit todoimpl-ds15-srv` started server on :8794; `/version` returned build ID matching worktree commit; `/api/drafts` returned `[]`; 60 s re-check: unit active, port responsive
+  - h: evidence recorded in this file (worktree commit follows)
+  - i: worktree-only commit; no push, no tag, no deploy
