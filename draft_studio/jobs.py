@@ -147,6 +147,10 @@ class Jobs:
             if job is None:
                 continue
             if job.status == RUNNING:
+                # Remove incomplete call directories (same logic as retry)
+                for call in job.dir.glob("call-*"):
+                    if (read_json(call / "result.json") or {}).get("ok") is not True:
+                        shutil.rmtree(call, ignore_errors=True)
                 threads.append(self._start(job, replay))
             elif job.status == FAILED:
                 self._failed[job.id] = job
