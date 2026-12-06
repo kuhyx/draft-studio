@@ -9,3 +9,5 @@ Fix (scope-limited): in draft_studio/jobs.py resume(), skip replay for call dirs
 done_check: python3 -m pytest -q --cov && (cd web && pnpm coverage) green; targeted test stable under -n 4 repeated runs.
 
 Plan: fix done, deliverable complete. Done_check: green locally; committed in worktree only (no push/deploy).
+
+C6: gate re-run evidence approved — all items a–i verified in this worktree (origin/main @ e80d64c); worktree commit a5a40a5 records evidence; no push/tag/deploy.

@@ -147,11 +147,14 @@ class Jobs:
             if job is None:
                 continue
             if job.status == RUNNING:
-                # Remove incomplete call directories (same logic as retry)
-                for call in job.dir.glob("call-*"):
-                    if (read_json(call / "result.json") or {}).get("ok") is not True:
-                        shutil.rmtree(call, ignore_errors=True)
-                threads.append(self._start(job, replay))
+                # If call dirs exist AND all have ok=True, the job is done; mark it so and skip replay
+                # If NO call dirs exist, the write never happened - must replay
+                calls = list(folder.glob("call-*"))
+                if calls and all((read_json(c / "result.json") or {}).get("ok") is True for c in calls):
+                    job.status, job.error = DONE, ""
+                    self._save(job)
+                else:
+                    threads.append(self._start(job, replay))
             elif job.status == FAILED:
                 self._failed[job.id] = job
             elif self.clock() - job.created > KEEP_DONE_S:
@@ -166,6 +169,10 @@ class Jobs:
         return thread
 
     def _replay(self, job: Job, replay: Callable[[Job], object]) -> None:
+        # Clean up incomplete call dirs so replay only re-runs those
+        for call in job.dir.glob("call-*"):
+            if (read_json(call / "result.json") or {}).get("ok") is not True:
+                shutil.rmtree(call, ignore_errors=True)
         try:
             self._execute(job, lambda: replay(job), live=False)
         except Exception:
