@@ -7,12 +7,14 @@
  * - `gone`: a revision arrived for a proposal kuhy rejected meanwhile.
  * Both drops show a cross. Your own edit inside a span stays silent, as before:
  * you made that change yourself.
+ * - `failed`: the request itself failed (Claude or the server could not answer);
+ *   an alert glyph that stays longer (FAIL_MS), so a failed rewrite is never missed.
  */
 import { type EditorState, type Extension, StateEffect, StateField, type TransactionSpec } from '@codemirror/state'
 import { Decoration, EditorView, WidgetType } from '@codemirror/view'
 import { icon } from './icons'
 
-export type SignalWhy = 'stripped' | 'overlap' | 'gone'
+export type SignalWhy = 'stripped' | 'overlap' | 'gone' | 'failed'
 export interface Signal {
   readonly id: number
   readonly from: number
@@ -26,6 +28,8 @@ interface Signals {
 
 /** Long enough to notice; the CSS fades the glyph over the same time. */
 export const PULSE_MS = 2400
+/** A failed request: long enough to look back from the status icon (signals.css matches). */
+export const FAIL_MS = 6000
 
 const add = StateEffect.define<Signal>()
 const clear = StateEffect.define<number>()
@@ -74,7 +78,7 @@ class Glyph extends WidgetType {
     el.className = 'cm-signal-glyph'
     el.dataset.signal = this.why
     el.setAttribute('aria-hidden', 'true')
-    el.innerHTML = icon(this.why === 'stripped' ? 'imageOff' : 'x')
+    el.innerHTML = icon(this.why === 'stripped' ? 'imageOff' : this.why === 'failed' ? 'alert' : 'x')
     return el
   }
 }

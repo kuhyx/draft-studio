@@ -26,6 +26,12 @@ from draft_studio.prompts import (
     fix_task,
 )
 
+# Every `claude -p` names its permission mode: `--setting-sources ""` cannot switch off
+# managed settings (/etc/claude-code/managed-settings.json), and a managed
+# `defaultMode: bypassPermissions` makes `--restricted` exit 1 before answering
+# (2026-12-18: every rewrite failed). dontAsk runs only pre-approved tools, denies the rest.
+PERMISSION_ARGS = ("--permission-mode", "dontAsk")
+
 SEL_OPEN = "[[[SEL]]]"
 SEL_CLOSE = "[[[/SEL]]]"
 MAX_INTAKE_ROUNDS = 4
@@ -143,6 +149,7 @@ class CliClaude:
             "--model",
             self.model,
             "--restricted",
+            *PERMISSION_ARGS,
             "--tools",
             "",
             "--strict-mcp-config",

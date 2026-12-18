@@ -13,7 +13,7 @@ import { $, type EditorCore, type Hold, type Pending } from './editorCore'
 import { reviseTarget } from './editorState'
 import type { SelectionAction } from './editorView'
 import { lostSome } from './held'
-import { pulse } from './signals'
+import { FAIL_MS, pulse } from './signals'
 
 export class EditorAsks {
   constructor(
@@ -32,7 +32,7 @@ export class EditorAsks {
         if (ask) {
           p.state.meta.asks.push(ask)
           this.render()
-        }
+        } else this.failed(pending)
       } finally {
         p.pending.delete(pending)
       }
@@ -51,7 +51,7 @@ export class EditorAsks {
         this.onHeld(prop.held, { pending })
       } else if (prop) {
         this.landed(prop, pending)
-      }
+      } else this.failed(pending)
     } finally {
       if (!held) p.pending.delete(pending)
     }
@@ -73,6 +73,11 @@ export class EditorAsks {
     if (prop.outcome === 'overlap' || prop.outcome === 'gone') pulse(view, at.from, at.to, prop.outcome)
     else if (prop.outcome === 'ok' && lostSome(prop)) pulse(view, at.from, at.to, 'stripped')
     void this.page.pull()
+  }
+
+  /** The request failed (busy() set the status error): the span it was for says so too. */
+  private failed(at: Pending): void {
+    if (!at.stale) pulse(this.page.view, at.from, at.to, 'failed', FAIL_MS)
   }
 
   render(): void {

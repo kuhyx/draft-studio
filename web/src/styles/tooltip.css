@@ -32,6 +32,15 @@ ds-tip[popover]:popover-open {
 .tip-text {
   white-space: nowrap;
 }
+/* An error sentence (status.ts, tooltip.ts): wraps, danger frame. */
+ds-tip[data-kind='error'] {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, var(--surface-2));
+}
+ds-tip[data-kind='error'] .tip-text {
+  white-space: normal;
+  text-align: start;
+}
 
 /* Demo: two sample lines; the target span is selected, then changed. */
 .tip-demo {

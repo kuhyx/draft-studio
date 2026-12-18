@@ -20,6 +20,22 @@ describe('status slot', () => {
     expect(el.dataset.error).toBeUndefined()
     expect(el.querySelector('.dot')).not.toBeNull()
   })
+
+  it('an error tells the page (ds-error) so the tooltip can pop its sentence; other states do not', () => {
+    const el = document.createElement('span')
+    document.body.append(el)
+    const seen: EventTarget[] = []
+    const hear = (e: Event) => {
+      if (e.target) seen.push(e.target)
+    }
+    document.addEventListener('ds-error', hear)
+    setStatus(el, 'busy')
+    setStatus(el, 'error', 'claude')
+    setStatus(el, 'saved')
+    document.removeEventListener('ds-error', hear)
+    el.remove()
+    expect(seen).toEqual([el])
+  })
 })
 
 describe('icons', () => {

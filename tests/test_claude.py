@@ -82,6 +82,8 @@ def test_cli_intake_argv_isolated(monkeypatch: pytest.MonkeyPatch) -> None:
         assert flag in argv
     assert argv[argv.index("--tools") + 1] == ""
     assert argv[argv.index("--setting-sources") + 1] == ""
+    # a managed defaultMode bypassPermissions makes --restricted exit 1 unless the mode is named
+    assert argv[argv.index("--permission-mode") + 1] == "dontAsk"
     assert "--bare" not in argv  # --bare forces an API key; subscription only
     assert rec.kw["timeout"] == 300
 

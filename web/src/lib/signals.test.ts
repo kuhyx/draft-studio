@@ -1,6 +1,7 @@
 import { EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { icon } from './icons'
 import { addSignal, clearSignal, pulse, signalExtensions, signals, signalsOf } from './signals'
 
 const doc = 'alpha beta gamma'
@@ -60,6 +61,18 @@ describe('signal view', () => {
     expect(glyphs(view)).toEqual([['gone', true]])
     vi.runAllTimers()
     expect(glyphs(view)).toEqual([])
+  })
+
+  it('a failed request shows an alert glyph of its own on the span', () => {
+    const view = mkView()
+    view.dispatch(addSignal(view.state, 6, 10, 'failed').spec)
+    view.dispatch(addSignal(view.state, 11, 16, 'overlap').spec)
+    expect(marks(view)).toEqual([['failed', 'beta'], ['overlap', 'gamma']])
+    const [failed, overlap] = [...view.dom.querySelectorAll('.cm-signal-glyph')].map((g) => g.innerHTML)
+    const alert = document.createElement('span')
+    alert.innerHTML = icon('alert')
+    expect(failed).toBe(alert.innerHTML)
+    expect(failed).not.toBe(overlap)
   })
 
   it('a pulse outliving its view does nothing', () => {

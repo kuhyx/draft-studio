@@ -50,6 +50,7 @@ def test_cli_argv_env_and_prompt(monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     assert f"{P}send_message" in denied and DELETE in denied
     assert {"Glob", "Bash", "Write", "Edit"} <= set(denied) and "--add-dir" not in argv
     assert "--strict-mcp-config" not in argv and "--bare" not in argv
+    assert argv[argv.index("--permission-mode") + 1] == "dontAsk"
     prompt = argv[argv.index("-p") + 1]
     assert json.dumps(PLAIN.payload(), ensure_ascii=False) in prompt and "never send" in prompt.lower()
     env = rec.kw["env"]

@@ -140,9 +140,25 @@ textarea {
   color: var(--success);
 }
 .status[data-status='error'] {
-  color: var(--danger);
-  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  /* Solid badge plus a ring that pulses a few times: a faint icon was missed. */
+  color: var(--on-fill);
+  background: var(--danger);
   border-radius: 50%;
+  cursor: help;
+}
+/* status.ts re-adds .shake on every error, which restarts both animations. */
+.status.shake[data-status='error'] {
+  animation:
+    shake 0.4s,
+    ds-error-ring 1.2s ease-out 4;
+}
+@keyframes ds-error-ring {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 60%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 12px transparent;
+  }
 }
 .shake {
   animation: shake 0.4s;
@@ -162,7 +178,8 @@ textarea {
 }
 @media (prefers-reduced-motion: reduce) {
   .shake,
-  .status[data-status='busy'] .icon {
+  .status[data-status='busy'] .icon,
+  .status.shake[data-status='error'] {
     animation: none;
   }
 }

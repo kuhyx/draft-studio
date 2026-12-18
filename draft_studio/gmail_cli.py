@@ -19,7 +19,7 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-from draft_studio.claude import ClaudeError, parse_result
+from draft_studio.claude import PERMISSION_ARGS, ClaudeError, parse_result
 from draft_studio.mail import GmailError, Json, Mail
 from draft_studio.store import default_data_dir
 from draft_studio.transcript import Plan, calls, check
@@ -120,6 +120,7 @@ class CliGmail:
             "--model",
             self.model,
             "--restricted",
+            *PERMISSION_ARGS,
             "--setting-sources",
             "",
             "--no-session-persistence",

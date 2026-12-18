@@ -73,7 +73,9 @@ subscription (never the API, never `--bare`).
   `locales/<tag>.json` (one file per language, may set `"dir": "rtl"`).
   Exception kuhy asked for (2026-11-20): the `<ds-tip>` bubble
   (`web/src/lib/tooltip.ts`) shows a short `tips` word on hover, focus and
-  long-press, plus a demo for ask/rewrite/change/accept/reject. Every locale
+  long-press, plus a demo for ask/rewrite/change/accept/reject. The same bubble pops the
+  status error's `errors` sentence for 6 s when it happens (2026-12-18: a lone red icon was missed;
+  `status.ts` `ds-error` event), and a failed ask/rewrite pulses an alert glyph on its span. Every locale
   keeps the same `tips` keys (`tests/test_locales.py`); do not strip them.
 - Gmail: only draft tools are allowed (`draft_studio/gmail.py`); never send.
 - Screenshot capture (`draft_studio/capture/`) only reads pages: clicks named elements, types only

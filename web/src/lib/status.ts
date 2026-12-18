@@ -1,4 +1,4 @@
-/** The status slot: saved dot, spinner, done tick or error icon (no text). */
+/** The status slot: saved dot, spinner, done tick or error icon; an error also pops its sentence (tooltip.ts). */
 import { errorText, label } from './i18n'
 import { icon } from './icons'
 
@@ -21,6 +21,8 @@ export function setStatus(el: HTMLElement, kind: StatusKind, code = ''): void {
     el.classList.remove('shake')
     el.getBoundingClientRect() // reflow: restart the shake animation
     el.classList.add('shake')
+    // The tooltip bubble (tooltip.ts) shows the error sentence for a while: an icon alone was missed.
+    el.dispatchEvent(new CustomEvent('ds-error', { bubbles: true }))
   } else {
     el.removeAttribute('role')
     delete el.dataset.error

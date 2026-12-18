@@ -167,5 +167,15 @@ def test_c23_claude_failure_keeps_text(env: Env) -> None:
     assert env.b.js("document.querySelector('#status').getAttribute('aria-label')").startswith(
         "Claude could not"
     )
+    # An icon alone was missed (2026-12-18): the sentence pops in the tip bubble, the span shows an alert glyph.
+    env.b.wait(
+        "(() => { const t = document.querySelector('ds-tip'); return t?.matches(':popover-open')"
+        " && t.dataset.kind === 'error' && t.textContent.startsWith('Claude could not') })()",
+        what="error bubble",
+    )
+    env.b.wait(
+        "document.querySelector('.cm-signal-glyph[data-signal=\"failed\"]') !== null", what="failed glyph"
+    )
+    assert env.b.js("document.body.dataset.signal") == "failed"
     assert env.doc() == before
     env.shot("c23-error")

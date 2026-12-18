@@ -3,6 +3,9 @@
  * (`.icon-btn[data-label]`). It opens on mouse hover, keyboard focus and a
  * touch long-press, shows the short `tips` word from the locale catalog, and
  * for the five editing actions (DEMOS) a looping demo of a built-in sample.
+ * The status slot in error (`.status[data-error]`, status.ts) shows its error
+ * sentence instead, on hover and focus, and pops it for ERROR_MS when the error
+ * happens (`ds-error` event): a lone red icon in the corner was missed.
  *
  * Trade-offs:
  * - The bubble is a manual popover so it renders in the top layer, above the
@@ -13,16 +16,24 @@
  *   cancels the touch (preventDefault on touchend), so neither the click nor
  *   the mousedown handlers (hunk accept/reject) fire. A quick tap acts at once.
  */
-import { tip } from './i18n'
+import { errorText, tip } from './i18n'
 import { icon } from './icons'
 import { DEMOS, placeTip } from './tipPlace'
 
-const TARGET = '.icon-btn[data-label]'
+const TARGET = '.icon-btn[data-label], .status[data-error]'
+/** How long a new error's sentence stays up by itself. */
+export const ERROR_MS = 6000
 const HOVER_MS = 150
 const LONG_PRESS_MS = 500
 const MOVE_PX = 10
 
 type Input = 'mouse' | 'touch'
+
+/** The bubble's words: the error sentence for a status in error, else the tip word. */
+function words(target: HTMLElement): string {
+  const code = target.dataset.error
+  return code === undefined ? tip(target.dataset.label ?? '') : errorText(code)
+}
 
 function el(tag: string, cls: string, html = ''): HTMLElement {
   const e = document.createElement(tag)
@@ -66,7 +77,9 @@ export class DsTip extends HTMLElement {
     const key = target.dataset.label ?? ''
     this.target = target
     this.input = input
-    this.text.textContent = tip(key)
+    this.text.textContent = words(target)
+    if (target.dataset.error === undefined) delete this.dataset.kind
+    else this.dataset.kind = 'error'
     this.demo.hidden = !DEMOS.has(key)
     this.demo.dataset.demo = key
     // Rebuild so the loop restarts from its first frame on every open.
@@ -79,7 +92,7 @@ export class DsTip extends HTMLElement {
 
   /** Re-read the text after a locale switch while the bubble is open. */
   refresh(): void {
-    if (this.target) this.text.textContent = tip(this.target.dataset.label ?? '')
+    if (this.target) this.text.textContent = words(this.target)
   }
 
   hide(): void {
@@ -183,6 +196,17 @@ export function installTips(doc: Document): DsTip {
   doc.addEventListener('contextmenu', (e) => {
     if (find(e.target)) e.preventDefault()
   }, true)
+  let errorTimer: ReturnType<typeof setTimeout> | undefined
+  doc.addEventListener('ds-error', (e) => {
+    const t = e.target instanceof HTMLElement ? e.target : null
+    if (!t) return
+    clearTimeout(errorTimer)
+    bubble.show(t, 'mouse')
+    errorTimer = setTimeout(() => {
+      // Still the error's bubble and not hovered: let it go (a hover keeps it, as for any tip).
+      if (bubble.current === t && !t.matches(':hover')) bubble.hide()
+    }, ERROR_MS)
+  })
   addEventListener('scroll', () => {
     if (bubble.current && !press.on) bubble.hide()
   }, { capture: true, passive: true })
