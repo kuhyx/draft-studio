@@ -5,11 +5,14 @@
  */
 import { api, StaleError } from './api'
 import type { EditorCore } from './editorCore'
-import { type HunkPick, resolutions } from './editorState'
+import { dropPending, type HunkPick, resolutions } from './editorState'
 
 export async function resolveHunks(page: EditorCore, action: 'accept' | 'reject', which: HunkPick): Promise<void> {
   const jobs = resolutions(page.view.state, action, which)
   if (jobs.length === 0) return
+  // A whole reject is an undo step here (kuhy 2026-12-19: reject all could not be undone): undo brings it back.
+  const whole = action === 'reject' ? jobs.filter((j) => j.text === undefined).map((j) => j.id) : []
+  if (whole.length > 0) page.view.dispatch({ effects: dropPending.of(whole) })
   await page.busy(async () => {
     for (const { id, rev, text } of jobs) {
       try {

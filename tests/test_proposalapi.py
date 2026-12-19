@@ -196,3 +196,41 @@ def test_a_released_held_answer_lands_once_whoever_polls(app: App) -> None:
     assert (rel["outcome"], rel["proposal"]) == ("ok", p["id"])
     held(app, did)
     assert len(proposals(app, did)) == 1
+
+
+def test_a_save_revives_a_proposal_an_undo_brought_back_and_drops_it_again(app: App) -> None:
+    """kuhy 2026-12-19: select all + backspace, or reject all, lost the proposals for good."""
+    did = draft(app)
+    ask(app, did, "alpha beta gamma")
+    (p,) = proposals(app, did)
+    _, state = app.call("PUT", f"/api/drafts/{did}", {"text": ""})
+    assert state["proposals"] == [] and state["gone"] == {"1": "stale"}
+    back = {k: p[k] for k in ("id", "rev", "from", "to", "replacement")}
+    _, state = app.call("PUT", f"/api/drafts/{did}", {"text": TEXT, "revive": [back]})
+    (q,) = state["proposals"]
+    assert (q["id"], q["from"], q["to"], q["replacement"], q["rev"]) == (
+        1,
+        p["from"],
+        p["to"],
+        p["replacement"],
+        p["rev"] + 1,
+    )
+    assert state["gone"] == {}
+    _, state = app.call("PUT", f"/api/drafts/{did}", {"drop": [1]})  # redo of the drop, no text change
+    assert state["proposals"] == [] and state["gone"] == {"1": "rejected"}
+    _, state = app.call("PUT", f"/api/drafts/{did}", {"revive": [{**back, "rev": 2}]})  # undo of a reject
+    assert [x["id"] for x in state["proposals"]] == [1]
+
+
+def test_revive_skips_what_never_went_away_or_no_longer_fits(app: App) -> None:
+    did = draft(app)
+    ask(app, did, "alpha beta gamma")
+    (p,) = proposals(app, did)
+    item = {k: p[k] for k in ("id", "rev", "from", "to", "replacement")}
+    _, state = app.call("PUT", f"/api/drafts/{did}", {"revive": [{**item, "id": 9}]})  # never pending
+    assert [x["id"] for x in state["proposals"]] == [1]
+    resolve(app, did, 1, "accept")
+    _, state = app.call("PUT", f"/api/drafts/{did}", {"revive": [item]})  # accepted: not a drop
+    assert state["proposals"] == []
+    assert app.call("PUT", f"/api/drafts/{did}", {"revive": [{"id": "x"}]})[0] == 400
+    assert app.call("PUT", f"/api/drafts/{did}", {"drop": "1"})[0] == 400

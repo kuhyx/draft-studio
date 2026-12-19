@@ -83,6 +83,12 @@ interface Pending {
   readonly list: readonly Proposal[]
 }
 const setPending = StateEffect.define<Pending>()
+/** Undo/redo of a drop: bring these proposals back (positions on the doc after the step). */
+export const revivePending = StateEffect.define<readonly Proposal[]>({
+  map: (list, m) => list.map((p) => mapProposal(p, m)),
+})
+/** Drop these proposals here (a reject, or redo of a drop); undo brings them back. */
+export const dropPending = StateEffect.define<readonly number[]>()
 
 const mapHunk = (h: Hunk, m: ChangeDesc): Hunk => ({
   from: m.mapPos(h.from, 1),
@@ -102,16 +108,43 @@ export const proposals = StateField.define<Pending>({
   create: () => ({ list: [] }),
   update(value, tr) {
     for (const e of tr.effects) if (e.is(setPending)) return e.value
-    if (!tr.docChanged || value.list.length === 0) return value
+    let list = value.list
     // Your edit touching a span makes that proposal stale: drop it, no merge. The others move along.
-    const kept = value.list.filter((p) => !tr.changes.touchesRange(p.from, p.to))
-    return { list: kept.map((p) => mapProposal(p, tr.changes)) }
+    if (tr.docChanged && list.length > 0) {
+      list = list.filter((p) => !tr.changes.touchesRange(p.from, p.to)).map((p) => mapProposal(p, tr.changes))
+    }
+    for (const e of tr.effects) {
+      if (e.is(dropPending)) list = list.filter((p) => !e.value.includes(p.id))
+      if (e.is(revivePending)) {
+        const back = e.value.filter((p) => !list.some((q) => q.id === p.id || overlaps(q, p.from, p.to)))
+        list = [...list, ...back].toSorted((a, b) => a.from - b.from)
+      }
+    }
+    return list === value.list ? value : { list }
   },
+})
+
+/**
+ * Undo/redo also brings back what a step dropped (kuhy 2026-12-19: select all + backspace, or reject
+ * all, lost every proposal for good): a step that dropped proposals records them, one that brought
+ * some back records their drop. The server's own list (setPending) is never a step.
+ */
+const pendingHistory = invertedEffects.of((tr) => {
+  if (tr.effects.some((e) => e.is(setPending))) return []
+  const before = tr.startState.field(proposals).list
+  const after = tr.state.field(proposals).list
+  if (before === after) return []
+  const dropped = before.filter((p) => !after.some((q) => q.id === p.id))
+  const added = after.filter((p) => !before.some((q) => q.id === p.id)).map((p) => p.id)
+  return [
+    ...(dropped.length > 0 ? [revivePending.of(dropped)] : []),
+    ...(added.length > 0 ? [dropPending.of(added)] : []),
+  ]
 })
 
 export const proposalsOf = (state: EditorState): readonly Proposal[] => state.field(proposals).list
 
-export const authorshipExtensions: Extension = [authorship, authorshipHistory, proposals]
+export const authorshipExtensions: Extension = [authorship, authorshipHistory, proposals, pendingHistory]
 
 /** Accept or reject was clicked: `which` hunks (the page asks the server, editorResolve.ts). */
 export type Resolver = (action: 'accept' | 'reject', which: HunkPick) => void
@@ -160,6 +193,9 @@ export function syncProposals(state: EditorState, server: readonly ServerProposa
 function appliedTo(state: EditorState, from: number, to: number, hunks: readonly Hunk[]): string {
   return applyHunks(state.sliceDoc(from, to), hunks.map((h) => ({ ...h, from: h.from - from, to: h.to - from })))
 }
+
+/** What proposal `p` proposes for its span, as the server stores it (`replacement`). */
+export const replacementOf = (state: EditorState, p: Proposal): string => appliedTo(state, p.from, p.to, p.hunks)
 
 export interface ReviseTarget {
   readonly from: number

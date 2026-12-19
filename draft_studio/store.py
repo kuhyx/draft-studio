@@ -164,11 +164,19 @@ class Store(AssetStore):
             if job is not None:
                 meta["landed"] = with_landing(meta.get("landed", []), job)
                 changed = True
+            pending = proposals.read(path)
+            mapped = proposals.remap(pending, before["text"], text) if remap else pending
+            # An undo/redo in the editor brought proposals back or dropped them again (proposals.revived).
+            mapped = proposals.dropped(
+                proposals.revived(mapped, patch.get("revive", []), text), patch.get("drop", [])
+            )
+            if mapped is not pending:
+                proposals.write(path, mapped)
             if not changed:
+                if mapped is not pending:
+                    self.feed.bump(draft_id)
                 return _state(path, meta, text)
             meta["version"] += 1
-            if remap and text != before["text"]:
-                proposals.write(path, proposals.remap(proposals.read(path), before["text"], text))
             _write_atomic(path / "draft.md", text)
             self._put_meta(draft_id, meta)
             self._append(

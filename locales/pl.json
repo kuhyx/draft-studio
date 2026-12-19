@@ -47,7 +47,11 @@
     "offline": "Serwer draft studio jest niedostępny.",
     "not-found": "Ten szkic nie istnieje.",
     "bad-response": "Serwer odesłał nieoczekiwaną odpowiedź.",
-    "server": "Coś poszło nie tak."
+    "server": "Coś poszło nie tak.",
+    "not-approved": "Najpierw zatwierdź szkic: do Gmaila trafia tylko zatwierdzony tekst.",
+    "missing-asset": "Brakuje obrazka z tego szkicu.",
+    "no-recipient": "Najpierw dodaj adresata.",
+    "too-large": "Wiadomość jest za duża."
   },
   "tips": {
     "newMail": "Mail",

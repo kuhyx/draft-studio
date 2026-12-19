@@ -1,12 +1,15 @@
-import { history } from '@codemirror/commands'
+import { history, redo, undo, undoDepth } from '@codemirror/commands'
+import type { Transaction } from '@codemirror/state'
 import { ChangeSet, EditorState } from '@codemirror/state'
 import { describe, expect, it } from 'vitest'
 import {
   authorshipExtensions,
+  dropPending,
   loadDoc,
   type Proposal,
   proposalsOf,
   resolutions,
+  replacementOf,
   reviseTarget,
   resolver,
   type ServerProposal,
@@ -32,6 +35,14 @@ const show = (box: Box, list: readonly ServerProposal[]) => {
   box.s = box.s.update(syncProposals(box.s, list, box.local)).state
 }
 const two = () => mk([A, B])
+const run = (cmd: typeof undo) => (s: EditorState): Transaction => {
+  let out: Transaction | null = null
+  cmd({ state: s, dispatch: (tr) => { out = tr } })
+  if (!out) throw new Error('nothing to run')
+  return out
+}
+const undoTr = run(undo)
+const redoTr = run(redo)
 const ids = (box: Box) => proposalsOf(box.s).map((p) => p.id)
 const first = (box: Box): Proposal => {
   const p = proposalsOf(box.s).at(0)
@@ -131,5 +142,34 @@ describe('commenting on a pending proposal', () => {
     const box = two()
     expect(reviseTarget(box.s, 0, 8)).toMatchObject({ from: 0, to: 18, previous: 'mine one 2 three' })
     expect(reviseTarget(box.s, 14, 30)).toEqual({ from: 5, to: 36, ids: [1, 2], previous: 'one 2 three and four 5 six' })
+  })
+})
+
+describe('undo brings dropped proposals back (kuhy 2026-12-19)', () => {
+  it('select all + backspace drops every proposal; undo restores them, redo drops them again', () => {
+    const box = two()
+    type(box, 0, doc.length, '')
+    expect(ids(box)).toEqual([])
+    box.s = box.s.update(undoTr(box.s)).state
+    expect(box.s.doc.toString()).toBe(doc)
+    expect(ids(box)).toEqual([1, 2])
+    expect(first(box).hunks.map((h) => h.insert)).toEqual(['2'])
+    box.s = box.s.update(redoTr(box.s)).state
+    expect(ids(box)).toEqual([])
+  })
+
+  it('a reject (dropPending) is an undo step of its own', () => {
+    const box = two()
+    box.s = box.s.update({ effects: dropPending.of([1, 2]) }).state
+    expect(ids(box)).toEqual([])
+    box.s = box.s.update(undoTr(box.s)).state
+    expect(ids(box)).toEqual([1, 2])
+    expect(replacementOf(box.s, first(box))).toBe('one 2 three')
+  })
+
+  it('the server list arriving is never an undo step', () => {
+    const box = mk()
+    show(box, [A])
+    expect(undoDepth(box.s)).toBe(0)
   })
 })

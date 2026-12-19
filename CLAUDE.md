@@ -18,6 +18,10 @@ subscription (never the API, never `--bare`).
   them: the span widens to the union and Claude gets its old replacement
   (`previous` in `/propose`); a revision of a proposal kuhy rejected is dropped.
   No silent drops: both drops pulse a cross on the span (`web/src/lib/signals.ts`).
+  No drop is final either (kuhy 2026-12-19: select all + backspace and reject all lost every
+  proposal): undo brings back what a step dropped, a whole reject is an undo step
+  (`editorState.ts` `pendingHistory`), and the next save carries `revive`/`drop` so the server
+  keeps them (`proposals.py` `revived`/`dropped`; E2E `tests/e2e/test_undo_proposals.py`).
 - No fake images (kuhy: "fake images are worse than no image at all"): `api.py`
   strips from Claude's answer every image link the draft does not hold
   (`draft_studio/links.py` `strip_invented`), keeps the rest of the text, logs

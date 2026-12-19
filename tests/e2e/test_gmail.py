@@ -104,6 +104,9 @@ def test_c24_c25_gmail_needs_approval_then_updates(studio: Studio) -> None:
     did, _ = studio.open_mail("Hi Ann,\n**see** you.")
     studio.press("error")  # not approved yet: nothing reaches Gmail
     assert studio.box() == {}
+    # kuhy 2026-12-19: this said "Something went wrong"; it names the reason now.
+    assert studio.b.js("document.querySelector('#status').dataset.error") == "not-approved"
+    assert "Approve" in studio.b.js("document.querySelector('#status').getAttribute('aria-label')")
     studio.approve(did)
     studio.press("done")
     box = studio.box()

@@ -47,7 +47,11 @@
     "offline": "The draft studio server is not reachable.",
     "not-found": "This draft does not exist.",
     "bad-response": "The server sent an unexpected answer.",
-    "server": "Something went wrong."
+    "server": "Something went wrong.",
+    "not-approved": "Approve the draft first: only approved text goes to Gmail.",
+    "missing-asset": "An image of this draft is missing.",
+    "no-recipient": "Add a recipient first.",
+    "too-large": "The mail is too large."
   },
   "tips": {
     "newMail": "Mail",

@@ -217,6 +217,46 @@ def rejected(data: Json, p: Json, replacement: str | None, span: str) -> Json:
     return {**data, "list": out, "gone": _recent({**data["gone"], str(p["id"]): "rejected"})}
 
 
+def revived(data: Json, items: object, text: str) -> Json:
+    """`data` with proposals an undo in the editor brought back (`revive` of a save, positions on `text`).
+
+    Only one that an edit or a reject took away comes back (its id is in `gone` as stale or rejected),
+    inside the text and clear of every pending span; anything else is skipped (kuhy 2026-12-19).
+    """
+    if not isinstance(items, list):
+        raise ValueError("revive must be a list")
+    size, out, gone = width(text), list(data["list"]), dict(data["gone"])
+    for item in items:
+        if not isinstance(item, dict):
+            raise ValueError("bad revive")
+        pid, start, end, rep = item.get("id"), item.get("from"), item.get("to"), item.get("replacement")
+        if not (
+            isinstance(pid, int) and isinstance(start, int) and isinstance(end, int) and isinstance(rep, str)
+        ):
+            raise ValueError("bad revive")
+        clear = all(end <= q["from"] or q["to"] <= start for q in out)
+        if gone.get(str(pid)) not in ("stale", "rejected") or not 0 <= start <= end <= size or not clear:
+            continue
+        missing = [str(m) for m in item.get("missing", []) if isinstance(m, str)]
+        new = {"id": pid, "from": start, "to": end, "replacement": rep, "rev": int(item.get("rev", 0)) + 1}
+        out.append({**new, "missing": missing} if missing else new)
+        del gone[str(pid)]
+    if len(out) == len(data["list"]):
+        return data
+    return {**data, "list": sorted(out, key=lambda p: p["from"]), "gone": gone}
+
+
+def dropped(data: Json, ids: object) -> Json:
+    """`data` without the proposals a redo in the editor dropped again (`drop` of a save)."""
+    if not isinstance(ids, list) or not all(isinstance(i, int) for i in ids):
+        raise ValueError("drop must be a list of ids")
+    hit = [p for p in data["list"] if p["id"] in ids]
+    if not hit:
+        return data
+    gone = _recent({**data["gone"], **{str(p["id"]): "rejected" for p in hit}})
+    return {**data, "list": [p for p in data["list"] if p["id"] not in ids], "gone": gone}
+
+
 def claude_after(ranges: list[list[int]], start: int, end: int, size: int) -> list[list[int]]:
     """Claude's ranges once [start, end) became `size` units of Claude text (an accepted proposal)."""
     delta = size - (end - start)

@@ -9,7 +9,7 @@ import { api, ApiError, type Author, type DraftState, StaleError } from './api'
 import { inWork } from './approve'
 import { $, type Hold, type Pending } from './editorDom'
 import { applyRemote, showProposals } from './editorRemote'
-import { authorship, loadDoc, remoteEdit, serverLoad } from './editorState'
+import { authorship, dropPending, loadDoc, proposalsOf, remoteEdit, replacementOf, revivePending, serverLoad } from './editorState'
 import { createEditor, type SelectionAction } from './editorView'
 import type { HunkPick } from './editorState'
 import { setStatus } from './status'
@@ -33,6 +33,9 @@ export abstract class EditorCore {
   /** Saved version the undo walk stands on; +Infinity once the text moved on. */
   cursor: number
   readonly pending = new Set<Pending>()
+  /** Proposals an undo brought back / a redo dropped again here: the next save tells the server. */
+  revive = new Set<number>()
+  drop = new Set<number>()
   /** Answers the server holds, by held id; the status stays busy while any is held. */
   readonly holds = new Map<string, Hold>()
   /**
@@ -101,6 +104,7 @@ export abstract class EditorCore {
       if (tr.annotation(serverLoad)) this.rebased(this.state.meta.version, tr.newDoc.toString(), ChangeSet.empty(tr.newDoc.length))
       else if (!tr.annotation(remoteEdit)) this.local = this.local.compose(tr.changes)
     }
+    this.noteRevivals(u)
     // Another tab's text maps pending spans (its edit there makes them stale) but is not unsaved here.
     const remote = u.transactions.some((t) => t.annotation(remoteEdit))
     if (u.docChanged) {
@@ -109,7 +113,24 @@ export abstract class EditorCore {
         this.cursor = Number.POSITIVE_INFINITY
       }
     }
-    if (!remote && (u.docChanged || u.startState.field(authorship) !== u.state.field(authorship))) this.schedule()
+    const moved = this.revive.size + this.drop.size > 0
+    if (!remote && (u.docChanged || moved || u.startState.field(authorship) !== u.state.field(authorship))) this.schedule()
+  }
+
+  private move(id: number, from: Set<number>, to: Set<number>): void {
+    from.delete(id)
+    to.add(id)
+  }
+
+  /** An undo/redo step that brought proposals back or dropped them (editorState.ts `pendingHistory`). */
+  private noteRevivals(u: ViewUpdate): void {
+    for (const tr of u.transactions) {
+      if (!tr.effects.some((e) => e.is(revivePending) || e.is(dropPending))) continue
+      const before = new Set(proposalsOf(tr.startState).map((p) => p.id))
+      const after = new Set(proposalsOf(tr.state).map((p) => p.id))
+      for (const id of after) if (!before.has(id)) this.move(id, this.drop, this.revive)
+      for (const id of before) if (!after.has(id)) this.move(id, this.revive, this.drop)
+    }
   }
 
   schedule(): void {
@@ -136,12 +157,21 @@ export abstract class EditorCore {
       ? { text: this.text(), claude: this.view.state.field(authorship).ranges, base: this.base.version }
       : {}
     const sent = this.local
+    const state = this.view.state
+    const revive = proposalsOf(state)
+      .filter((p) => this.revive.has(p.id))
+      .map((p) => ({ id: p.id, rev: p.rev, from: p.from, to: p.to, replacement: replacementOf(state, p), missing: p.missing }))
+    const drop = [...this.drop]
+    this.revive = new Set()
+    this.drop = new Set()
     this.local = ChangeSet.empty(this.view.state.doc.length)
     this.flying = true
     this.sent = this.text()
     this.keep()
     const patch = {
       ...body,
+      ...(this.docLoaded && revive.length > 0 ? { revive } : {}),
+      ...(this.docLoaded && drop.length > 0 ? { drop } : {}),
       to: this.to.value,
       subject: this.subject.value,
       toAuthor: this.toAuthor,
@@ -162,6 +192,8 @@ export abstract class EditorCore {
       .catch((err: unknown) => {
         this.flying = false
         this.local = sent.compose(this.local)
+        for (const p of revive) if (!this.drop.has(p.id)) this.revive.add(p.id)
+        for (const id of drop) if (!this.revive.has(id)) this.drop.add(id)
         this.dirty = true
         // Another tab saved first: take its state under these edits and save again.
         if (err instanceof StaleError) this.rebase(err.state)
@@ -205,6 +237,8 @@ export abstract class EditorCore {
 
   /** Show the server's pending proposals (state `s`) on this doc: only while this tab grew from `s` (editorRemote.ts). */
   syncProposals(s: DraftState): void {
+    // An undone drop not saved yet would vanish again under the server's older list: wait for its save.
+    if (this.revive.size + this.drop.size > 0) return
     if (this.docLoaded && this.base.version === s.meta.version) showProposals(this.view, s.proposals, this.local)
   }
 
