@@ -90,3 +90,27 @@ def test_comment_elsewhere_keeps_both_pending(env: Env, draft: str) -> None:
     assert env.doc() == TEXT.replace("four five", "four five rewritten")
     assert "rewritten" in env.tinted()
     env.saved(draft)
+
+
+def test_enter_in_instruction_adds_a_line(env: Env, draft: str) -> None:
+    """Enter in the change form breaks the line; only the send button sends."""
+    env.select_text("four five")
+    env.b.click(".sel-toolbar .sel-change")
+    env.b.wait("document.activeElement?.tagName === 'TEXTAREA'")
+    env.b.type("first")
+    for kind in ("keyDown", "keyUp"):  # a real Enter: keyDown with text, as a keyboard sends it
+        env.b.call(
+            "Input.dispatchKeyEvent",
+            type=kind,
+            key="Enter",
+            code="Enter",
+            windowsVirtualKeyCode=13,
+            text="\r",
+        )
+    env.b.type("second")
+    assert env.b.js("document.activeElement.value") == "first\nsecond"
+    assert not env.b.js("document.body.dataset.busy")
+    assert not env.b.js("document.querySelector('.sel-form').hidden")
+    env.b.click(".sel-toolbar .sel-submit")
+    env.idle()
+    env.b.wait("document.querySelector('.cm-hunk') !== null", what="diff shown")

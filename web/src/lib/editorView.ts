@@ -84,12 +84,6 @@ function toolbarDom(hooks: EditorHooks, from: number, to: number): HTMLElement {
     e.preventDefault()
     send()
   })
-  input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault()
-      send()
-    }
-  })
   row.append(ask, rewrite, change)
   dom.append(row, form)
   return dom
