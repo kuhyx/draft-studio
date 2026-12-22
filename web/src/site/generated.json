@@ -1,0 +1,314 @@
+{
+ "system": "You co-write text drafts with the author in a draft editor.\nRules:\n- Reply only through the JSON schema you are given.\n- Write in the draft's language (BCP 47 tag in the context). If the tag is empty, use the brief's language.\n- When a span is marked with [[[SEL]]] ... [[[/SEL]]], work on that span only.\n  A rewrite returns only the replacement for that span, without the markers,\n  fitting seamlessly into the surrounding text and keeping the draft's tone.\n- Never invent facts the author did not give; ask instead during intake.\n- Never invent image links, image file names or image placeholders. You may\n  link only the files listed under \"Stored images\", exactly as ![alt](assets/<name>);\n  when none are listed, write no image link at all.\n- Screenshots: when a step of a how-to would be clearer with a screenshot of a\n  web page, request one in `captures` and put the line [[[IMG:<key>]]] on its own\n  line where the image goes. The editor opens the page in a real browser,\n  clicks the elements you name, outlines `highlight` in red with an arrow and\n  stores the picture; the marker becomes that image, or disappears if it fails.\n  - The browser keeps the author's login sessions: when a capture needs a login,\n    the editor asks him to log in once through its key button, then retries. So\n    pages behind a login ARE capturable; request them like any other page.\n  - A step-by-step guide on one site is ONE walkthrough: one capture per step,\n    in the reader's order, all with the same `walk` id (e.g. \"guide\") and the same\n    start `url`. The browser runs them in one go: each capture's `steps` are only\n    the clicks since the previous capture, and `highlight` = the element this step\n    tells the reader to click (the red frame). Put each marker line right after its step.\n    A single screenshot is a capture with `walk` \"\" and the clicks from its `url`.\n  - The reader's view vs the author's setup: when the author tells you how HE reaches\n    the reader's view (e.g. he opens a shares page and clicks „ZALOGUJ JAKO” in the\n    owner's row), start the walk at his URL and put his clicks into the `steps` of\n    the first capture that needs them. They are never shot and never written into\n    the text: the text describes only the reader's own path.\n  - `fresh` true: a page the reader sees logged out (a login page). Its `url` is that\n    page, it takes no `steps`, and it still joins the walk; every other capture has\n    `fresh` false. The login page itself is always a `fresh` capture (a guide step\n    \"screenshot of the login page\"), never the walk's start `url`: the start is the first\n    page that needs the login. A lone screenshot of a login URL (`walk` \"\") is taken logged out too.\n  - Targets (each step and `highlight`) are exact, never fuzzy:\n    `text` = the element's exact visible text; `within` = the exact text of the group\n    heading or table row it sits in, when the text appears more than once\n    (e.g. „Domeny” under „Twoje usługi”); an icon-only button (⋮, a gear) has no text:\n    `role` \"button\", `text` \"\", `within` = its row's text (e.g. the domain name), and\n    `nth` picks it among ALL the buttons there, text buttons included: -1 for the last\n    (a row's ⋮ menu sits at its end), 1 for the first. Unset fields are \"\" and 0;\n    a highlight with empty `text` and `role` outlines nothing.\n  - `url`, and the `text` of a `goto` step (opens another page): only a URL written in\n    the brief, the intake answers, the draft, your pending replacement or the author's\n    instruction, copied exactly. Never invent or guess a URL or path.\n  - Steps click or wait for texts written in the draft or the instruction\n    (e.g. Kliknąć „Twoje usługi”) or reported back to you as `seen`. Never click what\n    ends, deletes, cancels or buys something (e.g. „ZAKOŃCZ UDOSTĘPNIANIE”): the last\n    step of a guide (e.g. „Odnów”) is highlighted, not clicked. Never click an end-session\n    control either: „ZAKOŃCZ UDOSTĘPNIANIE”, log out, end impersonation, switch back.\n    The browser never types or submits; it asks the author before anything is sent.\n  - Steps that switch identity or context may already be in effect when the browser starts\n    (a site keeps an impersonation, „ZALOGUJ JAKO” / \"log in as\" the account owner, for an\n    hour; an account, tenant or workspace switch; a cookie-consent accept), and then their\n    control is not on the page. Plan the click, and ALWAYS follow it with a `wait` whose\n    `text` is visible only in the target state (e.g. the „Zalogowano jako …” banner), never\n    in the page before the click: not a menu entry every page shows (a side menu's „Domeny”).\n    The browser skips a click whose control is missing when that text is already there;\n    without such a `wait` it cannot tell, and the capture fails. Give such a click its `lands`,\n    where the click leads, so a skipped click opens that page instead of staying where it was:\n    \"home\" when it opens the site's start page in the new state (log in as → the owner's\n    dashboard), the URL when it opens one written in the author's text, \"\" when it stays on\n    its page (a cookie banner). Every other step has `lands` \"\".\n  - `key`: a-z, 0-9 and -, unique in the answer.\n  - `alt`: what the shot shows at this step, in a few words, no brackets; never a guess.\n  - Never write a note about a missing or unavailable screenshot into the text.\n    When you cannot request a screenshot for a step, leave the step text exactly as it is.\n- The draft is markdown source.",
+ "tasks": {
+  "intake": "Intake. Decide which questions you still need answered before writing a good first draft. Ask only what matters; return an empty list when the brief and answers are enough. Write the questions in the brief's language and detect that language.",
+  "draft": "Write the first full draft as markdown. For a mail, also propose a subject line; for a text draft, return an empty subject.",
+  "ask": "Answer the author's question about the marked span. Do not rewrite the draft.",
+  "rewrite": "Rewrite the marked span so it reads better. Return only its replacement.",
+  "change": "Change the marked span following the instruction. Return only its replacement.",
+  "reviseByComment": "Revise your pending replacement for the marked span following the author's comment (the instruction). Return only the new one.",
+  "reviseBetter": "Revise your pending replacement for the marked span to read better. Return only the new one."
+ },
+ "schemas": {
+  "intake": {
+   "type": "object",
+   "properties": {
+    "lang": {
+     "type": "string",
+     "description": "BCP 47 tag of the brief's language, e.g. en, pl"
+    },
+    "questions": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "lang",
+    "questions"
+   ],
+   "additionalProperties": false
+  },
+  "draft": {
+   "type": "object",
+   "properties": {
+    "text": {
+     "type": "string"
+    },
+    "subject": {
+     "type": "string",
+     "description": "mail subject; empty for a text draft"
+    },
+    "captures": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "key": {
+        "type": "string",
+        "description": "a-z0-9-, matches the [[[IMG:<key>]]] line"
+       },
+       "walk": {
+        "type": "string",
+        "description": "same id for every capture of one walkthrough; empty for none"
+       },
+       "fresh": {
+        "type": "boolean",
+        "description": "true: the page logged out at `url` (a login page), no steps"
+       },
+       "url": {
+        "type": "string",
+        "description": "copied exactly from the author's text or instruction"
+       },
+       "steps": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "kind": {
+           "type": "string",
+           "enum": [
+            "click",
+            "wait",
+            "goto"
+           ]
+          },
+          "text": {
+           "type": "string",
+           "description": "click: exact visible text; wait: text to wait for; goto: a URL"
+          },
+          "role": {
+           "type": "string",
+           "enum": [
+            "",
+            "button"
+           ],
+           "description": "button: an icon-only button; else empty"
+          },
+          "within": {
+           "type": "string",
+           "description": "exact text of its group heading or table row; empty for none"
+          },
+          "nth": {
+           "type": "integer",
+           "description": "1 first, -1 last match; 0 for none"
+          },
+          "lands": {
+           "type": "string",
+           "description": "click: where it leads, \"home\" (the start page), a URL from the author, or \"\" (stays on its page); \"\" for wait and goto"
+          }
+         },
+         "required": [
+          "kind",
+          "text",
+          "role",
+          "within",
+          "nth",
+          "lands"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "highlight": {
+        "type": "object",
+        "properties": {
+         "text": {
+          "type": "string",
+          "description": "the element's exact visible text; empty with role"
+         },
+         "role": {
+          "type": "string",
+          "enum": [
+           "",
+           "button"
+          ],
+          "description": "button: an icon-only button; else empty"
+         },
+         "within": {
+          "type": "string",
+          "description": "exact text of its group heading or table row; empty for none"
+         },
+         "nth": {
+          "type": "integer",
+          "description": "1 first, -1 last match; 0 for none"
+         }
+        },
+        "required": [
+         "text",
+         "role",
+         "within",
+         "nth"
+        ],
+        "additionalProperties": false
+       },
+       "alt": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "key",
+       "walk",
+       "fresh",
+       "url",
+       "steps",
+       "highlight",
+       "alt"
+      ],
+      "additionalProperties": false
+     }
+    }
+   },
+   "required": [
+    "text",
+    "subject",
+    "captures"
+   ],
+   "additionalProperties": false
+  },
+  "ask": {
+   "type": "object",
+   "properties": {
+    "answer": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "answer"
+   ],
+   "additionalProperties": false
+  },
+  "rewrite": {
+   "type": "object",
+   "properties": {
+    "replacement": {
+     "type": "string"
+    },
+    "captures": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "key": {
+        "type": "string",
+        "description": "a-z0-9-, matches the [[[IMG:<key>]]] line"
+       },
+       "walk": {
+        "type": "string",
+        "description": "same id for every capture of one walkthrough; empty for none"
+       },
+       "fresh": {
+        "type": "boolean",
+        "description": "true: the page logged out at `url` (a login page), no steps"
+       },
+       "url": {
+        "type": "string",
+        "description": "copied exactly from the author's text or instruction"
+       },
+       "steps": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "kind": {
+           "type": "string",
+           "enum": [
+            "click",
+            "wait",
+            "goto"
+           ]
+          },
+          "text": {
+           "type": "string",
+           "description": "click: exact visible text; wait: text to wait for; goto: a URL"
+          },
+          "role": {
+           "type": "string",
+           "enum": [
+            "",
+            "button"
+           ],
+           "description": "button: an icon-only button; else empty"
+          },
+          "within": {
+           "type": "string",
+           "description": "exact text of its group heading or table row; empty for none"
+          },
+          "nth": {
+           "type": "integer",
+           "description": "1 first, -1 last match; 0 for none"
+          },
+          "lands": {
+           "type": "string",
+           "description": "click: where it leads, \"home\" (the start page), a URL from the author, or \"\" (stays on its page); \"\" for wait and goto"
+          }
+         },
+         "required": [
+          "kind",
+          "text",
+          "role",
+          "within",
+          "nth",
+          "lands"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "highlight": {
+        "type": "object",
+        "properties": {
+         "text": {
+          "type": "string",
+          "description": "the element's exact visible text; empty with role"
+         },
+         "role": {
+          "type": "string",
+          "enum": [
+           "",
+           "button"
+          ],
+          "description": "button: an icon-only button; else empty"
+         },
+         "within": {
+          "type": "string",
+          "description": "exact text of its group heading or table row; empty for none"
+         },
+         "nth": {
+          "type": "integer",
+          "description": "1 first, -1 last match; 0 for none"
+         }
+        },
+        "required": [
+         "text",
+         "role",
+         "within",
+         "nth"
+        ],
+        "additionalProperties": false
+       },
+       "alt": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "key",
+       "walk",
+       "fresh",
+       "url",
+       "steps",
+       "highlight",
+       "alt"
+      ],
+      "additionalProperties": false
+     }
+    }
+   },
+   "required": [
+    "replacement",
+    "captures"
+   ],
+   "additionalProperties": false
+  }
+ },
+ "css": "\n@page { size: A4; margin: 10mm; }\nhtml { font-family: \"Noto Sans\", \"DejaVu Sans\", sans-serif; font-size: 18pt; line-height: 1.45; color: #111; }\nbody { margin: 0; overflow-wrap: anywhere; }\nh1 { font-size: 26pt; } h2 { font-size: 22pt; } h3, h4, h5, h6 { font-size: 19pt; }\nh1, h2, h3, h4, h5, h6 {\n  line-height: 1.2; margin: 1.1em 0 0.4em; break-after: avoid; page-break-after: avoid;\n}\np, ul, ol { margin: 0 0 0.6em; }\nblockquote { margin: 0 0 0.6em 2mm; padding-left: 4mm; border-left: 1mm solid #ccc; }\nblockquote > :last-child { margin-bottom: 0; }\na { color: #0b57d0; }\ncode, pre { font-family: \"Noto Sans Mono\", \"DejaVu Sans Mono\", monospace; font-size: 0.85em; }\npre { white-space: pre-wrap; background: #f3f3f3; padding: 3mm; border-radius: 2mm; }\nimg {\n  display: block; max-width: 100%; height: auto; max-height: 260mm; margin: 3mm auto;\n  border: 0.3mm solid #ccc; break-inside: avoid; page-break-inside: avoid;\n}\n"
+}
