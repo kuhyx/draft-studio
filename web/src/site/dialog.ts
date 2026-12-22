@@ -19,9 +19,9 @@ export function askChatbot<T>(prompt: string, parse: (reply: string) => T): Prom
     <textarea id="chatbot-reply" rows="6" dir="auto" data-label="pasteReply" aria-label="${label('pasteReply')}" placeholder='{ … }'></textarea>
     <div class="chatbot-row">${button('chatbot-paste', 'pasteReply', PASTE)}<span id="chatbot-error" class="chatbot-error" role="alert"></span><span class="grow"></span>${button('chatbot-apply', 'applyReply', icon('approve'), true)}</div>`
   document.body.append(box)
-  const el = <E extends HTMLElement>(id: string) => box.querySelector(`#${id}`) as E
-  const shown = el<HTMLTextAreaElement>('chatbot-prompt')
-  const reply = el<HTMLTextAreaElement>('chatbot-reply')
+  const el = (id: string) => box.querySelector(`#${id}`)!
+  const shown = el('chatbot-prompt') as HTMLTextAreaElement
+  const reply = el('chatbot-reply') as HTMLTextAreaElement
   shown.value = prompt
   box.showModal()
   return new Promise((resolve) => {

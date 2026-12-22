@@ -45,9 +45,12 @@ export function findImageRefs(text: string): ImageRef[] {
   return out
 }
 
+/** Browser version only (site/store.ts): data URLs of stored images, keyed `<draftId>/<name>`. */
+export const assetSources = new Map<string, string>()
+
 /** The page lives at /d/?id=…, so a relative `assets/x` would miss: build the API path. */
 export function assetUrl(draftId: string, name: string): string {
-  return `/api/drafts/${encodeURIComponent(draftId)}/assets/${encodeURIComponent(name)}`
+  return assetSources.get(`${draftId}/${name}`) ?? `/api/drafts/${encodeURIComponent(draftId)}/assets/${encodeURIComponent(name)}`
 }
 
 /** Insert references on their own line(s) at pos; the cursor lands on the line after. */

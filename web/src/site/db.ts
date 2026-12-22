@@ -39,7 +39,7 @@ export const keys = async (prefix: string) =>
 /** One read-change-write at a time, across tabs where the browser has Web Locks. */
 let queue: Promise<unknown> = Promise.resolve()
 export function locked<T>(work: () => Promise<T>): Promise<T> {
-  if ('locks' in navigator) return navigator.locks.request(NAME, work) as Promise<T>
+  if ('locks' in navigator) return navigator.locks.request(NAME, work)
   const next = queue.then(work, work)
   queue = next.catch(() => undefined)
   return next

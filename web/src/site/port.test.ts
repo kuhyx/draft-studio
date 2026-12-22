@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import cases from './cases.json'
-import cases from './cases.json'
 import spec from './generated.json'
 import { restore, stripInvented, substitute } from './links'
 import { parse, render, taskFor, type Ctx } from './prompt'

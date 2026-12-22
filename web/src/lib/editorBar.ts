@@ -1,5 +1,5 @@
 /** Editor bar actions on the whole draft: the approve toggle, the Gmail draft, the PDF export and the WhatsApp copy. */
-import { api, type DraftState } from './api'
+import { api, hasGmail, type DraftState } from './api'
 import { inWork, paintApprove, paintExport, toggleApproval } from './approve'
 import { copyApproved, flashIcon } from './copyText'
 import { $, type EditorCore } from './editorCore'
@@ -22,7 +22,7 @@ export class EditorBar {
 
   /** Show the approval as the server reported it; the buttons live only while the editor shows. */
   paint(s: DraftState): void {
-    this.gmailBtn.hidden = s.meta.kind !== 'mail'
+    this.gmailBtn.hidden = !hasGmail || s.meta.kind !== 'mail'
     this.approveBtn.hidden = !inWork(s.meta.phase)
     paintApprove(this.approveBtn, s.approved)
     this.pdfBtn.hidden = !inWork(s.meta.phase)

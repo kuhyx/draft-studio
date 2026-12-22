@@ -17,7 +17,7 @@ export async function bootList(): Promise<void> {
     api
       .create(kind)
       .then((meta) => {
-        location.href = `/d/?id=${meta.id}`
+        location.href = `${import.meta.env.BASE_URL}d/?id=${meta.id}`
       })
       .catch(fail)
   }
@@ -46,7 +46,7 @@ function row(d: ListItem, refresh: () => Promise<void>, fail: (e: unknown) => vo
   li.dataset.id = d.id
   li.dataset.kind = d.kind
   const open = document.createElement('a')
-  open.href = `/d/?id=${d.id}`
+  open.href = `${import.meta.env.BASE_URL}d/?id=${d.id}`
   open.className = 'draft-open'
   open.setAttribute('aria-label', label('open'))
   open.innerHTML = icon(d.kind)

@@ -39,7 +39,12 @@
     "saved": "Zapisano",
     "unsaved": "Zapisywanie",
     "done": "Gotowe",
-    "error": "Błąd"
+    "error": "Błąd",
+    "copyPrompt": "Skopiuj polecenie dla swojego chatbota",
+    "promptText": "Polecenie dla chatbota",
+    "pasteReply": "Wklej odpowiedź chatbota",
+    "applyReply": "Zastosuj odpowiedź",
+    "badReply": "To nie jest oczekiwana odpowiedź. Wklej całą odpowiedź chatbota."
   },
   "errors": {
     "claude": "Claude nie mógł odpowiedzieć. Twój tekst się nie zmienił.",
@@ -51,7 +56,15 @@
     "not-approved": "Najpierw zatwierdź szkic: do Gmaila trafia tylko zatwierdzony tekst.",
     "missing-asset": "Brakuje obrazka z tego szkicu.",
     "no-recipient": "Najpierw dodaj adresata.",
-    "too-large": "Wiadomość jest za duża."
+    "too-large": "Wiadomość jest za duża.",
+    "cancelled": "Anulowano. Twój tekst się nie zmienił.",
+    "bad-reply": "Nie udało się odczytać odpowiedzi.",
+    "no-proposal": "Tej zmiany już nie ma.",
+    "bad-brief": "Najpierw napisz, czego potrzebujesz.",
+    "bad-question": "Najpierw napisz pytanie.",
+    "bad-image": "Ten plik nie jest obrazem PNG, JPEG, GIF ani WebP.",
+    "bad-phase": "Szkic nie jest gotowy na ten krok.",
+    "stale": "Szkic się zmienił. Spróbuj jeszcze raz."
   },
   "tips": {
     "newMail": "Mail",
@@ -94,6 +107,9 @@
     "allowRest": "Zezwól-reszcie",
     "denyRest": "Odmów-reszcie",
     "sendGrant": "Wyślij",
-    "preflight": "Preflight"
+    "preflight": "Preflight",
+    "copyPrompt": "Kopiuj",
+    "pasteReply": "Wklej",
+    "applyReply": "Zastosuj"
   }
 }

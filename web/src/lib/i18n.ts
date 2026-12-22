@@ -59,7 +59,7 @@ export function applyCatalog(root: Document, tag: string, catalog: Catalog): voi
 }
 
 export async function loadLocale(tag: string): Promise<Catalog> {
-  const resp = await fetch(`/locales/${encodeURIComponent(tag)}.json`)
+  const resp = await fetch(`${import.meta.env.BASE_URL}locales/${encodeURIComponent(tag)}.json`)
   return parseCatalog(await resp.json())
 }
 

@@ -3,7 +3,7 @@
  * intakeapi.py, proposalapi.py, approval.py, assets.py) over IndexedDB. Claude is replaced by the visitor's
  * own chatbot (dialog.ts). Positions are UTF-16 units, which is what JS strings count.
  */
-import { ApiError, StaleError, stateSchema } from '../lib/api'
+import { ApiError, StaleError } from '../lib/api'
 import type { DraftState, Kind, ListItem, Meta, Proposal, Step, Version } from '../lib/api'
 import { assetSources } from '../lib/images'
 import * as db from './db'
@@ -17,6 +17,7 @@ import { apply, assetKey, assets, change, copy, key, now, read, seeded, stateOf,
 
 export { ApiError, StaleError, stateSchema, fileName } from '../lib/api'
 export type * from '../lib/api'
+export const hasGmail: boolean = false
 
 const LOCALES = ['en', 'pl']
 const MAX_ASSET_BYTES = 10 * 1024 * 1024

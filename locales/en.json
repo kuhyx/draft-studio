@@ -39,7 +39,12 @@
     "saved": "Saved",
     "unsaved": "Saving",
     "done": "Done",
-    "error": "Error"
+    "error": "Error",
+    "copyPrompt": "Copy the prompt for your chatbot",
+    "promptText": "Prompt for your chatbot",
+    "pasteReply": "Paste the chatbot's reply",
+    "applyReply": "Apply the reply",
+    "badReply": "This is not the expected reply. Paste the whole answer of the chatbot."
   },
   "errors": {
     "claude": "Claude could not answer. Your text is unchanged.",
@@ -51,7 +56,15 @@
     "not-approved": "Approve the draft first: only approved text goes to Gmail.",
     "missing-asset": "An image of this draft is missing.",
     "no-recipient": "Add a recipient first.",
-    "too-large": "The mail is too large."
+    "too-large": "The mail is too large.",
+    "cancelled": "Cancelled. Your text is unchanged.",
+    "bad-reply": "The reply could not be read.",
+    "no-proposal": "This change does not exist any more.",
+    "bad-brief": "Write what you need first.",
+    "bad-question": "Write a question first.",
+    "bad-image": "This file is not a PNG, JPEG, GIF or WebP image.",
+    "bad-phase": "This draft is not ready for that step.",
+    "stale": "The draft changed. Try again."
   },
   "tips": {
     "newMail": "Mail",
@@ -94,6 +107,9 @@
     "allowRest": "Allow-rest",
     "denyRest": "Deny-rest",
     "sendGrant": "Send",
-    "preflight": "Preflight"
+    "preflight": "Preflight",
+    "copyPrompt": "Copy",
+    "pasteReply": "Paste",
+    "applyReply": "Apply"
   }
 }

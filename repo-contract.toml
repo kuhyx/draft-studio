@@ -1,0 +1,12 @@
+# Repo-contract settings, read by ~/src/utils/repo_contract.
+# [site_app]: the browser version served at kuhy.duckdns.org/apps
+# (rules: ~/src/utils/site_app/CLAUDE.md).
+
+[site_app]
+name = "draft-studio"
+title = "Draft Studio"
+summary = "Write drafts with your own chatbot and accept or drop each changed word."
+kind = "tool"
+build = "scripts/build_site_app.sh"
+dist = "build/site"
+limits = "No built-in model: you paste your own chatbot's reply. No Gmail drafts, no web screenshots."
