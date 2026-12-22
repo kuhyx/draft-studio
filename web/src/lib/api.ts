@@ -108,7 +108,7 @@ async function pdf(id: string): Promise<{ blob: Blob; name: string }> {
 const d = (id: string) => `/api/drafts/${encodeURIComponent(id)}`
 
 /** The server can save Gmail drafts; the browser version (site/api.ts) cannot. */
-export const hasGmail: boolean = true
+export const hasGmail = Boolean(1)
 
 export const api = {
   list: async () => (await call(z.object({ drafts: z.array(listItemSchema) }), 'GET', '/api/drafts')).drafts,

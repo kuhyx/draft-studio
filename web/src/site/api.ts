@@ -17,7 +17,7 @@ import { apply, assetKey, assets, change, copy, key, now, read, seeded, stateOf,
 
 export { ApiError, StaleError, stateSchema, fileName } from '../lib/api'
 export type * from '../lib/api'
-export const hasGmail: boolean = false
+export const hasGmail = Boolean(0)
 
 const LOCALES = ['en', 'pl']
 const MAX_ASSET_BYTES = 10 * 1024 * 1024
