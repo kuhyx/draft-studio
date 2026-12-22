@@ -6,6 +6,7 @@
 import { ApiError, StaleError } from '../lib/api'
 import type { DraftState, Kind, ListItem, Meta, Proposal, Step, Version } from '../lib/api'
 import { assetSources } from '../lib/images'
+import './touch.css'
 import * as db from './db'
 import { askChatbot } from './dialog'
 import { exportDocument, titleOf } from './exportDoc'
