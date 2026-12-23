@@ -14,6 +14,7 @@ import { changed } from './feed'
 import { missingAssets, restore as keepImages, stripInvented, substitute } from './links'
 import { fullPrompt, MAX_INTAKE_ROUNDS, parse, type Ctx, type Step as ModelStep } from './prompt'
 import { accepted, add, changes, claudeAfter, empty, rejected, shift } from './proposals'
+import { previewOf } from './preview'
 import { apply, assetKey, assets, change, copy, key, now, read, seeded, stateOf, type Record_ } from './store'
 
 export { ApiError, StaleError, stateSchema, fileName } from '../lib/api'
@@ -179,7 +180,7 @@ export const api = {
     const records = await Promise.all((await db.keys('draft:')).map((k) => db.get<Record_>(k)))
     return records
       .filter((r) => r !== undefined)
-      .map((r) => ({ ...copy(r.meta), preview: r.text.slice(0, 120) }))
+      .map((r) => ({ ...copy(r.meta), preview: previewOf(r.text) }))
       .sort((a, b) => b.updated - a.updated)
   },
   create: async (kind: Kind): Promise<Meta> => {
