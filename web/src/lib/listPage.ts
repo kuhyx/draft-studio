@@ -42,12 +42,12 @@ export async function bootList(): Promise<void> {
 
 function row(d: ListItem, refresh: () => Promise<void>, fail: (e: unknown) => void): HTMLElement {
   const li = document.createElement('li')
-  li.className = 'draft-row'
+  li.className = 'card draft-row'
   li.dataset.id = d.id
   li.dataset.kind = d.kind
   const open = document.createElement('a')
   open.href = `${import.meta.env.BASE_URL}d/?id=${d.id}`
-  open.className = 'draft-open'
+  open.className = 'list-row draft-open'
   open.setAttribute('aria-label', label('open'))
   open.innerHTML = icon(d.kind)
   const preview = document.createElement('span')

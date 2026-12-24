@@ -20,7 +20,7 @@ import { errorText, tip } from './i18n'
 import { icon } from './icons'
 import { DEMOS, placeTip } from './tipPlace'
 
-const TARGET = '.icon-btn[data-label], .status[data-error]'
+const TARGET = ':is(.icon-btn, .btn-primary, .btn-small, .reason)[data-label], .status[data-error]'
 /** How long a new error's sentence stays up by itself. */
 export const ERROR_MS = 6000
 const HOVER_MS = 150

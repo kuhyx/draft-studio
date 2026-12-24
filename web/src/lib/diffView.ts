@@ -46,8 +46,8 @@ class InsertWidget extends WidgetType {
     const ins = document.createElement('ins')
     ins.className = 'cm-ins'
     ins.textContent = this.text
-    const ok = iconButton('check', 'acceptHunk', 'hunk-accept')
-    const no = iconButton('x', 'rejectHunk', 'hunk-reject')
+    const ok = iconButton('check', 'acceptHunk', 'btn-small hunk-accept')
+    const no = iconButton('x', 'rejectHunk', 'btn-small hunk-reject')
     wrap.append(ins, ...pair(view, { id: this.id, hunks: [this.index] }, ok, no))
     return wrap
   }
@@ -86,8 +86,8 @@ class AllWidget extends WidgetType {
   toDOM(view: EditorView): HTMLElement {
     const wrap = document.createElement('span')
     wrap.className = 'cm-hunk-all'
-    const ok = iconButton('checkAll', 'acceptAll', 'accept-all')
-    const no = iconButton('xAll', 'rejectAll', 'reject-all')
+    const ok = iconButton('checkAll', 'acceptAll', 'btn-small accept-all')
+    const no = iconButton('xAll', 'rejectAll', 'btn-small reject-all')
     wrap.append(...pair(view, 'all', ok, no))
     return wrap
   }

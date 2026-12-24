@@ -30,7 +30,7 @@ function pairRow(r: CaptureRequest, row: GrantRow, i: number, s: RowsState): HTM
   box.dataset.i = String(i)
   const lead = el('span', 'pair-lead')
   const [name, key] = reasonOf(r.reason)
-  lead.append(glyph(name, key))
+  lead.append(glyph(name, key, p === 'a' ? 'is-success' : p === 'd' ? 'is-danger' : 'is-warning'))
   if (row.preflight) lead.append(glyph('preflight', 'preflight', 'preflight'))
   const act = el('div', 'pair-act')
   act.append(
@@ -56,7 +56,7 @@ export function grantBody(r: CaptureRequest, rows: readonly GrantRow[], s: RowsS
     button('checkAll', 'allowRest', 'grant', 'allow-rest', all || s.sent),
     dots,
     el('span', 'grow'),
-    button(s.sent ? 'spinner' : 'send', 'sendGrant', 'send', 'send', !all || s.sent),
+    button(s.sent ? 'spinner' : 'send', 'sendGrant', 'btn-primary send', 'send', !all || s.sent),
   )
   return [pairs, bar]
 }

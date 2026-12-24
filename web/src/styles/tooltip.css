@@ -2,7 +2,10 @@
 
 /* Tooltip bubble (<ds-tip>, web/src/lib/tooltip.ts): one per page, a manual
    popover in the top layer, placed by JS. Never hit-testable. */
-.icon-btn {
+.icon-btn,
+.btn-primary,
+.btn-small {
+  /* one-look: no callout on a long press, which opens the tooltip */
   -webkit-touch-callout: none;
   user-select: none;
 }

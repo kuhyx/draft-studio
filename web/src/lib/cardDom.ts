@@ -30,7 +30,7 @@ export function button(name: string, key: string, cls: string, act: string, disa
 
 /** A glyph with a tip but no action (reason, busy): same bubble as the buttons. */
 export function glyph(name: string, key: string, cls = ''): HTMLElement {
-  const g = el('span', `icon-btn reason ${cls}`.trim())
+  const g = el('span', `pill reason ${cls}`.trim())
   g.dataset.label = key
   g.setAttribute('role', 'img')
   g.setAttribute('aria-label', label(key))
@@ -49,7 +49,7 @@ export function detailNodes(detail: string): Node[] {
 
 /** The clamped detail line (3 lines, 2 on a phone); a click opens it whole. */
 export function detailButton(text: string, open: boolean): HTMLElement {
-  const detail = el('button', open ? 'detail open' : 'detail')
+  const detail = el('button', open ? 'bare detail open' : 'bare detail')
   Object.assign(detail, { type: 'button', dir: 'auto' })
   detail.dataset.act = 'detail'
   const txt = el('span', 'txt')

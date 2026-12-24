@@ -20,16 +20,16 @@ import Icon from '../../components/Icon.astro'
     <kuhy-credit placement="below"></kuhy-credit>
   </header>
   <section id="mail-fields" class="mail-fields" hidden>
-    <label class="field"><Icon name="to" /><input id="to" type="email" data-label="to" autocomplete="off" /></label>
-    <label class="field"><Icon name="subject" /><input id="subject" data-label="subject" autocomplete="off" /></label>
+    <label class="icon-field"><Icon name="to" /><input id="to" type="email" data-label="to" autocomplete="off" /></label>
+    <label class="icon-field"><Icon name="subject" /><input id="subject" data-label="subject" autocomplete="off" /></label>
   </section>
   <form id="brief-form" class="intake" hidden>
     <textarea id="brief" rows="6" data-label="brief"></textarea>
-    <button class="icon-btn primary" type="submit" data-label="sendBrief"><Icon name="send" /></button>
+    <button class="btn-primary" type="submit" data-label="sendBrief"><Icon name="send" /></button>
   </form>
   <form id="intake-form" class="intake" hidden>
     <div id="questions" class="questions"></div>
-    <button class="icon-btn primary" type="submit" data-label="sendAnswers"><Icon name="send" /></button>
+    <button class="btn-primary" type="submit" data-label="sendAnswers"><Icon name="send" /></button>
   </form>
   <main id="work" class="work" hidden>
     <div id="editor" class="editor"></div>

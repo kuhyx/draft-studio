@@ -12,7 +12,7 @@ export function askChatbot<T>(prompt: string, parse: (reply: string) => T): Prom
   box.id = 'chatbot'
   box.className = 'chatbot'
   const button = (id: string, name: string, svg: string, primary = false) =>
-    `<button id="${id}" type="button" class="icon-btn${primary ? ' primary' : ''}" data-label="${name}" aria-label="${label(name)}">${svg}</button>`
+    `<button id="${id}" type="button" class="${primary ? 'btn-primary' : 'icon-btn'}" data-label="${name}" aria-label="${label(name)}">${svg}</button>`
   box.innerHTML = `
     <div class="chatbot-row">${button('chatbot-copy', 'copyPrompt', COPY, true)}<span class="chatbot-flow" aria-hidden="true">${COPY}${ARROW}${CHAT}${ARROW}${PASTE}</span><span class="grow"></span>${button('chatbot-close', 'cancel', icon('x'))}</div>
     <textarea id="chatbot-prompt" readonly rows="6" dir="auto" data-label="promptText" aria-label="${label('promptText')}"></textarea>

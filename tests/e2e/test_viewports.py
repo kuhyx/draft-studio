@@ -39,7 +39,7 @@ CHECK = """((sel) => {
   }
   return out;
 })"""
-CONTROLS = "header .icon-btn, header input, #to, #subject, .draft-row .delete, .cm-content, .ask-card"
+CONTROLS = "header .icon-btn, header input, #to, #subject, .draft-row .delete, .cm-scroller, .ask-card"
 
 
 def post(base: str, path: str, body: object, method: str = "POST") -> dict[str, object]:

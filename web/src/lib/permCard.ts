@@ -74,7 +74,7 @@ function requestRow(r: CaptureRequest, s: CardState): HTMLElement {
   } else {
     const [name, key] = reasonOf(r.reason)
     const info = el('div', 'req-info')
-    info.append(glyph(name, key), detailButton(r.detail, s.opened.has(r.id)))
+    info.append(glyph(name, key, 'is-warning'), detailButton(r.detail, s.opened.has(r.id)))
     body.append(info, decisions(r.id, busy, 'req-actions'))
   }
   row.append(shot, body)
@@ -121,7 +121,7 @@ function failedRows(h: Held, s: CardState): HTMLElement[] {
 }
 
 export function heldCard(h: Held, hue: string, s: CardState): HTMLElement {
-  const card = el('section', 'held')
+  const card = el('section', 'card held')
   card.dataset.held = h.id
   card.style.setProperty('--hc', hue)
   card.append(...h.requests.map((r) => requestRow(r, s)), ...h.login.map((o) => loginRow(h.id, o, s)))

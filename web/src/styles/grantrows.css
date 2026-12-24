@@ -28,17 +28,6 @@
   justify-items: center;
   gap: var(--space-1);
 }
-.held .pair .reason.icon-btn,
-.held .pair .reason.icon-btn:hover {
-  background: color-mix(in srgb, var(--st) 18%, transparent);
-  color: var(--st);
-}
-.held .pair .reason.preflight.icon-btn {
-  inline-size: 1.5rem;
-  block-size: 1.5rem;
-  background: transparent;
-  color: var(--text-muted);
-}
 .pair.d .detail {
   color: var(--text-muted);
 }
@@ -51,16 +40,6 @@
 .pair-act {
   display: flex;
   gap: var(--space-1);
-}
-.held .pair .icon-btn[aria-pressed='true'].grant {
-  background: var(--success);
-  border-color: var(--success);
-  color: var(--on-fill);
-}
-.held .pair .icon-btn[aria-pressed='true'].deny {
-  background: var(--danger);
-  border-color: var(--danger);
-  color: var(--on-fill);
 }
 .held .pair .icon-btn[aria-pressed='false']:not(:hover).dim {
   opacity: 0.45;
@@ -94,18 +73,10 @@
 .dots i.d {
   background: var(--danger);
 }
-.held .grant-bar .icon-btn.send {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-fill);
-}
-.held .grant-bar .icon-btn.send:disabled {
-  opacity: 0.4;
-}
-.held .req.locked .icon-btn.send:disabled {
+.held .req.locked .send:disabled {
   opacity: 1;
 }
-.req.locked .icon-btn.send .icon {
+.req.locked .send .icon {
   animation: spin 0.9s linear infinite;
 }
 
@@ -113,7 +84,7 @@
   .req:has(.pairs) .req-body {
     display: contents;
   }
-  .req:has(.pairs) .shot.icon-btn {
+  .req:has(.pairs) .shot {
     grid-column: 1;
     grid-row: 1;
   }

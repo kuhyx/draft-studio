@@ -45,13 +45,6 @@
   inline-size: min(96vw, 1280px);
   max-block-size: 96dvh;
   padding: var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface-1);
-  color: var(--text);
-}
-.shot-view::backdrop {
-  background: color-mix(in srgb, var(--bg) 78%, transparent);
 }
 .shot-box {
   position: relative;

@@ -1,6 +1,5 @@
 /* Site build only: strangers open this on phones. A long first line must not push the row off screen, and
-   targets reach 44px under a finger. The inline hunk buttons grow their hit area up and down only: side by
-   side, a wider one would take its neighbour's taps. */
+   targets reach 44px under a finger. */
 #drafts {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -8,21 +7,7 @@
   flex-shrink: 0;
 }
 @media (pointer: coarse) {
-  .icon-btn {
-    inline-size: 2.75rem;
-    block-size: 2.75rem;
-  }
   .draft-open {
     min-block-size: 2.75rem;
-  }
-  .cm-hunk .icon-btn,
-  .cm-hunk-all .icon-btn {
-    position: relative;
-  }
-  .cm-hunk .icon-btn::after,
-  .cm-hunk-all .icon-btn::after {
-    content: '';
-    position: absolute;
-    inset: -10px 0;
   }
 }

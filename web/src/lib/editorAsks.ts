@@ -90,7 +90,7 @@ export class EditorAsks {
 
 function askCard(a: Ask): HTMLElement {
   const card = document.createElement('article')
-  card.className = 'ask-card'
+  card.className = 'card ask-card'
   const quote = document.createElement('blockquote')
   quote.textContent = a.span
   const q = document.createElement('p')
