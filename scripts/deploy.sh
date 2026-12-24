@@ -6,6 +6,7 @@
 # DS_WEB (dir holding dist), DS_BUILD (build id), DS_DIST_SRC (prebuilt dist: copied, not built),
 # DS_NO_PULL=1 (no git).
 set -euo pipefail
+shopt -s inherit_errexit # stage runs in $(...): a build that fails or is still queued (75) must stop the deploy
 
 readonly REPO="${DS_REPO:-$HOME/src/draft-studio}"
 readonly REMOTE="https://github.com/kuhyx/draft-studio.git"
