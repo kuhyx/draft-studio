@@ -10,3 +10,6 @@ kind = "tool"
 build = "scripts/build_site_app.sh"
 dist = "build/site"
 limits = "No built-in model: you paste your own chatbot's reply. No Gmail drafts, no web screenshots."
+
+[site_app.android]
+label = "Drafts"
