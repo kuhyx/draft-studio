@@ -206,7 +206,7 @@ importers:
         version: 6.44.3
       '@kuhyx/kuhy-credit':
         specifier: github:kuhyx/utils#kuhy-credit-v0.3.0&path:kuhy_credit/web
-        version: https://codeload.github.com/kuhyx/utils/tar.gz/c3946412729991bf1e9c3b6a5cc55dbe80419fc0#path:kuhy_credit/web
+        version: https://codeload.github.com/kuhyx/utils/tar.gz/de2312429cdf1b94db318be698a7b9dc3a009f3e#path:kuhy_credit/web
       '@kuhyx/web-ui':
         specifier: github:kuhyx/utils#web_ui-v0.5.0&path:/web_ui
         version: https://codeload.github.com/kuhyx/utils/tar.gz/decf5824e609b099f9455be93c4d09b4c1fd6cae#path:/web_ui(astro@7.5.1(@types/node@26.6.12)(@typescript-eslint/types@8.75.0)(yaml@2.9.1))
@@ -867,8 +867,8 @@ packages:
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
-  '@kuhyx/kuhy-credit@https://codeload.github.com/kuhyx/utils/tar.gz/c3946412729991bf1e9c3b6a5cc55dbe80419fc0#path:kuhy_credit/web':
-    resolution: {gitHosted: true, integrity: sha512-XplMnwV6o8n3JS9juJGetBJhcn0PksNbp5gBQPs73NbXLsqxw3Cit04ke/xLFZjOufreRtCh1JMsOQzIza7Xiw==, path: kuhy_credit/web, tarball: https://codeload.github.com/kuhyx/utils/tar.gz/c3946412729991bf1e9c3b6a5cc55dbe80419fc0}
+  '@kuhyx/kuhy-credit@https://codeload.github.com/kuhyx/utils/tar.gz/de2312429cdf1b94db318be698a7b9dc3a009f3e#path:kuhy_credit/web':
+    resolution: {gitHosted: true, integrity: sha512-PVCfbjgdrx7i6qx95E8tkAR5pZqJit/5IL1HmuVf0v8NH+zcl6PvKlV5UMigt0A81G2T9Fb828nxGZuCkje/WQ==, path: kuhy_credit/web, tarball: https://codeload.github.com/kuhyx/utils/tar.gz/de2312429cdf1b94db318be698a7b9dc3a009f3e}
     version: 0.3.0
     engines: {node: '>=24', pnpm: '>=10'}
 
@@ -3279,7 +3279,7 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@kuhyx/kuhy-credit@https://codeload.github.com/kuhyx/utils/tar.gz/c3946412729991bf1e9c3b6a5cc55dbe80419fc0#path:kuhy_credit/web': {}
+  '@kuhyx/kuhy-credit@https://codeload.github.com/kuhyx/utils/tar.gz/de2312429cdf1b94db318be698a7b9dc3a009f3e#path:kuhy_credit/web': {}
 
   '@kuhyx/web-ui@https://codeload.github.com/kuhyx/utils/tar.gz/decf5824e609b099f9455be93c4d09b4c1fd6cae#path:/web_ui(astro@7.5.1(@types/node@26.6.12)(@typescript-eslint/types@8.75.0)(yaml@2.9.1))':
     dependencies:
