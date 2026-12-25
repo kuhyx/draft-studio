@@ -122,6 +122,16 @@ void main() {
     }
   });
 
+  test('leading slashes count as one, as in Python', () async {
+    for (final path in ['//api/drafts', '///api/drafts']) {
+      final answer = await _raw(
+        app,
+        get(path, ['Host: 127.0.0.1:${app.port}']),
+      );
+      expect(_status(answer), 'HTTP/1.1 200 OK', reason: path);
+    }
+  });
+
   test('a proposal number too long for an int is not found', () async {
     final id = await _make(app);
     final short = await app.call(

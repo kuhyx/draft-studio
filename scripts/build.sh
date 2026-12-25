@@ -20,6 +20,13 @@ build_id() {
 }
 
 main() {
+    # The Python deploy.sh pulls and keeps running its old text: it asks for a web/dist.<id>
+    # here and would then install a unit pointing at a release/live it never made. Stop it
+    # before its swap.
+    if [[ "$OUT" == */web/dist.* ]]; then
+        echo "this deploy.sh is older than the checkout: run scripts/deploy.sh again" >&2
+        exit 1
+    fi
     local build="${DS_BUILD:-}"
     [[ -n "$build" ]] || build="$(build_id)"
     rm -rf "$OUT"

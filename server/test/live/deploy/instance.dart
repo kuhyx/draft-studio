@@ -187,8 +187,8 @@ class Instance {
   }
 
   /// A first release `b1`, live, and the unit serving it.
-  Future<void> start() async {
-    await prepare();
+  Future<void> start({String chromium = fakeChromium}) async {
+    await prepare(chromium: chromium);
     await makeSource('b1');
     Directory(releases).createSync();
     await check(['cp', '-a', source, p.join(releases, 'build.b1')]);
@@ -217,8 +217,12 @@ class Instance {
       return await () async {
         final request = await client.open(method, '127.0.0.1', port, path);
         if (body != null) {
-          request.headers.contentType = ContentType.json;
-          request.add(utf8.encode(jsonEncode(body)));
+          // With a length: like Python's, the server reads no chunked body.
+          final bytes = utf8.encode(jsonEncode(body));
+          request
+            ..headers.contentType = ContentType.json
+            ..contentLength = bytes.length
+            ..add(bytes);
         }
         final response = await request.close();
         final text = await utf8.decodeStream(response);

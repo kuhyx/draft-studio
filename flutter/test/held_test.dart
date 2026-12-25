@@ -1,10 +1,10 @@
 import 'package:draft_studio/src/draft_editor.dart';
 import 'package:draft_studio/src/held.dart';
+import 'package:draft_studio/src/held_card.dart';
 import 'package:draft_studio/src/models.dart';
 import 'package:draft_studio/src/notice.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:relay_http_flutter/relay_http_flutter.dart';
 
 import 'support/editor_screen.dart';
 import 'support/fake_server.dart';
@@ -198,6 +198,8 @@ void main() {
     await press(tester, find.text('Allow'));
     expect(find.text(DraftNotice.profileBusy.text), findsOneWidget);
     expect(find.text('Claude waits for you'), findsOneWidget);
+    final answers = tester.widget<HeldCard>(find.byType(HeldCard)).answers;
+    expect(answers.refusalOf('r1'), 'profile-busy');
     ScaffoldMessenger.of(tester.element(find.text('Claude waits for you')))
         .removeCurrentSnackBar();
     // He decided on the PC meanwhile.

@@ -32,7 +32,7 @@ class Desk {
     required BuildWatch watch,
     Random? random,
   }) async {
-    final owner = (random ?? Random.secure()).nextInt(1 << 32);
+    final owner = (random ?? Random.secure()).nextInt(1 << 30);
     final copies = await TabCopies.open(
       browser,
       place: DraftSeed.listed(id: id, isMail: false).place,
@@ -57,7 +57,7 @@ class Desk {
   static const _slowest = Duration(seconds: 15);
 
   /// How long to wait before the server is tried again.
-  static const retryAfter = Duration(seconds: 3);
+  static const retryAfter = Duration(seconds: 2);
 
   final List<StreamSubscription<void>> _hears = [];
   Timer? _ask;

@@ -101,7 +101,7 @@ class HeldAnswer {
     required this.logins,
     required this.isBusy,
     required this.tries,
-    required this.failed,
+    required this.failedShots,
   });
 
   static HeldAnswer? _from(Object? json) => switch (json) {
@@ -123,13 +123,13 @@ class HeldAnswer {
         logins: [...logins.whereType<String>()],
         isBusy: busy,
         tries: tries,
-        failed: [
+        failedShots: [
           for (final shot in failed)
             if (shot case {
               'key': final String key,
               'reason': final String reason,
             })
-              '$key ($reason)',
+              (key, reason),
         ],
       ),
     _ => null,
@@ -154,7 +154,12 @@ class HeldAnswer {
   final int tries;
 
   /// The screenshots that could not be taken, when none could.
-  final List<String> failed;
+  final List<(String key, String reason)> failedShots;
+
+  /// [failedShots] as words: `key (reason)`.
+  List<String> get failed => [
+    for (final (key, reason) in failedShots) '$key ($reason)',
+  ];
 }
 
 /// An answer that waits no longer.

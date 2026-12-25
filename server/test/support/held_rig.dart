@@ -192,16 +192,7 @@ class Rig {
   }
 
   /// The job files of one [op].
-  List<Json> jobsOf(String op) {
-    final dir = Directory(p.join(data, 'jobs'));
-    if (!dir.existsSync()) return [];
-    final paths = [for (final e in dir.listSync()) p.join(e.path, 'job.json')]
-      ..sort();
-    return [
-      for (final path in paths)
-        if (File(path).existsSync()) readJson(path)! as Json,
-    ].where((j) => j['op'] == op).toList();
-  }
+  List<Json> jobsOf(String op) => jobsUnder(data, op);
 
   /// A plain draft holding [text].
   String textDraft(String text, {String brief = 'Guide'}) {
@@ -262,6 +253,18 @@ class Rig {
   /// `POST /api/captures/<rid>/deny`.
   Future<(int, Json)> deny(String rid) =>
       _decision('deny', rid, <String, Object?>{});
+}
+
+/// The job files of one [op] under the data folder [data].
+List<Json> jobsUnder(String data, String op) {
+  final dir = Directory(p.join(data, 'jobs'));
+  if (!dir.existsSync()) return [];
+  final paths = [for (final e in dir.listSync()) p.join(e.path, 'job.json')]
+    ..sort();
+  return [
+    for (final path in paths)
+      if (File(path).existsSync()) readJson(path)! as Json,
+  ].where((j) => j['op'] == op).toList();
 }
 
 /// The request id of the first card of a held view.

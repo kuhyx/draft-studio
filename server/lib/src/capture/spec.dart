@@ -230,12 +230,13 @@ base class Grant {
   };
 
   static List<Request> _requests(Json raw) => [
-    for (final pair in raw['requests']! as List<Object?>)
-      if (pair case [final String method, final String url])
-        (method, url)
-      else
-        throw const ValueError('not a (method, url) pair'),
+    for (final pair in raw['requests']! as List<Object?>) _request(pair),
   ];
+
+  static Request _request(Object? pair) {
+    if (pair case [final String method, final String url]) return (method, url);
+    throw const ValueError('not a (method, url) pair');
+  }
 
   @override
   bool operator ==(Object other) =>

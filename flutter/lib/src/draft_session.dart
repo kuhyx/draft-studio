@@ -19,6 +19,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 export 'package:draft_studio/src/session_types.dart';
 
+part 'session_hunks.dart';
 part 'session_saved.dart';
 
 /// Holds a draft open. Every edit counts at once and is kept on the device;
@@ -59,6 +60,7 @@ class DraftSession extends ChangeNotifier {
   late final WorkingCopy _copy;
   DraftApi? _api;
   DraftStatus _status = DraftStatus.local;
+  String? _refusal;
   final List<DraftJob> _jobs = [];
   final Map<String, Future<Uint8List?>> _pictures = {};
   Timer? _pause;
@@ -126,6 +128,9 @@ class DraftSession extends ChangeNotifier {
   /// Where the text is.
   DraftStatus get status => _status;
 
+  /// The code of what the server refused last; null once it answers well.
+  String? get refusal => _refusal;
+
   /// Claude's answers that wait for the owner.
   late final HeldAnswers held = HeldAnswers(this);
 
@@ -159,7 +164,10 @@ class DraftSession extends ChangeNotifier {
     Uint8List bytes, {
     required int Function() caret,
   }) async {
-    if (bytes.length > maxPictureBytes) return DraftNotice.tooLarge;
+    if (bytes.length > maxPictureBytes) {
+      _refusal = null;
+      return DraftNotice.tooLarge;
+    }
     return await work(DraftJob.picture, (api, id) async {
       final stored = await api.addPicture(id, name, bytes);
       _pictures[stored] = Future.syncValue(bytes);
@@ -247,6 +255,7 @@ class DraftSession extends ChangeNotifier {
     final api = _api;
     if (api == null) return;
     _pause?.cancel();
+    _refusal = null;
     if (_copy.isDirty) _show(DraftStatus.saving);
     try {
       if (_unsure) {
@@ -262,7 +271,8 @@ class DraftSession extends ChangeNotifier {
       }
       _show(_copy.isDirty ? DraftStatus.saving : DraftStatus.saved);
       _saveSoon();
-    } on DraftApiException {
+    } on DraftApiException catch (error) {
+      _refusal = error.code;
       _unsure = true;
       _show(DraftStatus.refused);
     } on Exception {
@@ -393,6 +403,10 @@ class DraftSession extends ChangeNotifier {
   ) => work(DraftJob.brief, (api, id) async {
     final outcome = await send(api, id);
     await sync();
+    // The first text lost a picture: all of it says so.
+    if (outcome == Outcome.partial) {
+      signals.pulse(SignalKind.stripped, (0, body.text.length));
+    }
     return switch (outcome) {
       Outcome.held => DraftNotice.held,
       Outcome.partial => DraftNotice.shotMissing,
@@ -438,7 +452,7 @@ class DraftSession extends ChangeNotifier {
       }
       return await task(api, server.id);
     } on DraftApiException catch (error) {
-      return DraftNotice.fromCode(error.code);
+      return DraftNotice.fromCode(_refusal = error.code);
     } on PcException catch (error) {
       return error.mayHaveRun ? DraftNotice.stillWorking : DraftNotice.offline;
     } on Exception {

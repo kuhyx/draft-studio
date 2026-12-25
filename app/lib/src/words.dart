@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:draft_studio_app/src/browser.dart';
@@ -85,6 +86,10 @@ class WordsKeeper extends ValueNotifier<Words> {
   final http.Client _http;
   final Browser _browser;
   bool _closed = false;
+  final Completer<void> _loaded = Completer();
+
+  /// Done once [load] has ended, with words or without.
+  Future<void> get loaded => _loaded.future;
 
   Future<Object?> _get(String path) async =>
       jsonDecode(utf8.decode((await _http.get(Uri.parse(path))).bodyBytes));
@@ -119,6 +124,7 @@ class WordsKeeper extends ValueNotifier<Words> {
     } on Exception {
       // The keys stand in for the words.
     }
+    _loaded.complete();
   }
 
   /// Goes to the next language and remembers it.

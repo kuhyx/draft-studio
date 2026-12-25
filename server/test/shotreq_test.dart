@@ -1,5 +1,7 @@
 // Claude's screenshot requests: parsing, the URL allowlist, alt text, marker
 // swapping.
+import 'package:draft_studio_server/src/json.dart';
+import 'package:draft_studio_server/src/shotaim.dart';
 import 'package:draft_studio_server/src/shotreq.dart';
 import 'package:test/test.dart';
 
@@ -37,6 +39,18 @@ void main() {
       'alt': 'a',
     }, key: 'a');
     expect('${shot.toJson()['steps']}', isNot(contains('nowhere')));
+  });
+
+  test('a step needs an aim, and a click lands on a page or nowhere', () {
+    for (final step in <Json>[
+      {'kind': 'click', 'text': '', 'role': ''},
+      {'kind': 'click', 'text': 'Zapisz', 'lands': 'nowhere'},
+    ]) {
+      expect(
+        () => parseStep(step),
+        throwsA(isA<ShotError>().having((e) => e.code, 'code', 'bad-spec')),
+      );
+    }
   });
 
   test('parse a shot and its two shapes', () {

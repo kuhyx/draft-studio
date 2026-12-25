@@ -1,8 +1,127 @@
 # Deploy model: restart details (split out of CLAUDE.md)
 
-- Restart effects: none lost. A request that waits on Claude (brief, intake, ask, propose) is a job file `<data>/jobs/<id>/job.json` (`draft_studio/jobs.py`); its `claude -p` runs in its own `systemd-run --user` unit (`detach.py`, `callrun.py`, `durable.py`), which a restart of the server unit does not stop (the draft-studio unit has KillMode control-group: `start_new_session` alone would die with it). The next server replays running jobs (`boot.py`, `resume_jobs`): finished calls come from the job's journal, unfinished ones are waited for, a dead one is started once more then marked failed (`GET /api/busy`, `POST /api/jobs/<id>/retry`). What lands carries the job id in the same atomic write (`Store.save(job=)`, a proposal's `proposals.json`, a held record), and `jobapi.replay` skips a job whose answer landed (`Store.landed`; `HeldStore.by_job` for a held one), so a brief, intake, ask or propose replay lands once (`tests/test_landing.py`); only the history line of a proposal can be lost, never doubled. SIGTERM waits up to 15 s for a job that is writing its answer. Permission cards and held answers are files: answerable after a restart (`tests/test_restart_cards.py`). Open tabs reconnect the SSE stream and refresh; a new build reloads a tab only after its edits are saved.
-- The login window is a unit of its own (`loginwin.py`, `ds-login-<hold>-*`) with `<data>/login-window.json`; a new server adopts a live one, waits for it, runs the hold's retry once, and runs the retry of one that died meanwhile (`tests/deploy_live/test_login_live.py`). That retry is the held-retry job (op `retry`, body `{hold, window}`, `Resumable.retry_held`), the same one `POST /api/drafts/<id>/held {"retry": id}` runs for the card's retry button (no login window needed); the job writes its id into the record with its result, and an adopting server whose window already has a retry job (`Jobs.find`, running or done) only clears the window file: never two retries (`tests/test_held_retry.py`).
-- Grant and deny are jobs too (`draft_studio/heldjobs.py`, ops `grant`/`deny`, body `{rid, body}`): the job file is written before the request is claimed and covers the capture re-run and the held slot's move. A restart in between leaves the job `running`; the next server replays it: nothing to do when the slot no longer waits on that request, else the same decision runs again from the stored record (`PendingStore.claim(resume=True)`), queued behind a running capture (`RESUME_WAIT_S`). A granted request a hold waits on is never pruned at boot (`HeldStore.waiting_requests`). One grant, one write (kuhy, 2026-11-27): the guard journals each granted (method, URL) into the request's record, fsync'd, right before it lets the write leave (`capture/spent.py`, `PendingStore.spend`; a record it cannot write fails the request, `unjournaled`). A replay drops the journaled pairs from every grant and from the walk's reuse, and fails them in that run only like a denial, no card, shots still taken; a walk that cannot go on without the write fails, and Claude's fix run cards it again for kuhy. Fail closed: a pair granted twice and sent once is not sent again. E2E `tests/e2e/test_restart_grant.py` (exactly one write) (`DRAFT_STUDIO_JOBS=files`: job files, Claude in-process), unit `tests/test_held_jobs.py`, `tests/test_held_once.py`.
-- Never stuck (kuhy, 2026-11-27): at boot, after the job replays started, `Resumable.resume_held` runs `draft_studio/heldsweep.py` once: a held record no replayed job owns whose request was decided by a run nobody finished is asked again as a new capture (a fresh card, nothing sent), busy/new slots get the retry job, a fully resolved record is released. A grant, deny or retry that fails for good (replay or live) drops what it waited on as `failed` (`HeldApi.abandon`): the hold shows as failed with retry and dismiss. Tests `tests/test_held_sweep.py`.
-- Retry without a login window (kuhy, 2026-11-27): a login row on the permission card also has an icon-only retry (`permCard.ts` `loginRow`, existing `retry` glyph and locale label) that calls the held retry route (`POST /api/drafts/<id>/held {"retry": id}`, a job); it re-runs the hold's login captures at once, so a login that already holds (cookies came late, window closed by hand) needs no window. Test `web/src/lib/permCard.test.ts`.
-- Chromium capture is killed with the unit by design (it holds the only network guard); the cut run is the job's replay.
+## You lose no work when the server starts again
+
+- Each request that waits on Claude has a job file, `<data>/jobs/<id>/job.json`.
+  - You get such a file for `brief`, `intake`, `ask` and `propose` (`server/lib/src/jobs.dart`).
+- The server puts its `claude -p` call in its own `systemd-run --user` `unit`.
+  - You can find this in `detach.dart`, `callrun.dart` and `durable.dart`.
+  - A server stop does not stop that call.
+  - You will find `KillMode` set to `control-group` for the `draft-studio` `unit`.
+  - So a stop would kill a child that the server just cuts loose.
+- The next server plays the live jobs again (`boot.dart`, `resume.dart` `resumeJobs`).
+  - It reads each done call from the log of the job.
+  - It gives each live call the time to end.
+  - It starts a dead call once more, and then marks it failed.
+  - You can use `GET /api/busy` and `POST /api/jobs/<id>/retry`.
+- The server adds the job tag to what it saves, in one `atomic` write.
+  - You get this for `Store.save(job:)`, a `proposals.json` entry and a `held` entry.
+  - The `replay` step in `jobapi.dart` skips a job when the server has its text.
+  - It asks `Store.landed`, or `HeldStore.byJob` for a `held` entry.
+  - So a new play saves each `brief`, `intake`, `ask` or `propose` once.
+  - You can read `server/test/landing_test.dart`.
+- You can lose only one thing, the log line of a `proposal`.
+  - The app never writes that line twice.
+- After `SIGTERM`, the server gives the write of Claude's text up to 15 seconds.
+- The app keeps ask cards and each held text as files.
+  - So you can still use them after the server starts again.
+  - You can read `server/test/restart_cards_test.dart`.
+- Each live tab joins the `SSE` stream again and loads fresh data.
+  - A new build loads a tab again only after the tab saves its edits.
+
+## A server stop leaves the sign in window live
+
+- The server gives the sign in window its own `unit` (`loginwin.dart`, `ds-login-<hold>-*`).
+  - The app tracks it in `<data>/login-window.json`.
+- A new server takes on a live window and waits for it.
+  - Then it gives the hold one new try.
+  - It also gives a new try for a window that died in the gap.
+  - You can read `server/test/live/deploy/login_test.dart`.
+- The server runs that new try as the `held-retry` job.
+  - Its op is `retry`, it sends `{hold, window}`, and it calls `Resumable.retryHeld`.
+  - The card button starts the same job with `POST /api/drafts/<id>/held {"retry": id}`.
+  - You need no sign in window for that button.
+- The job writes its own tag into the entry that it saves.
+- A new server may find that its window already has such a job.
+  - It asks `Jobs.find` for a `running` or `done` job.
+  - Then it only clears the window file.
+  - So you never get two new tries (`server/test/held_retry_test.dart`).
+
+## The server runs each grant and `deny` as a job
+
+- You can find their code in `heldjobs.dart`.
+  - It has the ops `grant` and `deny`, and it takes `{rid, body}`.
+- The server writes the job file before it claims the request.
+  - You use that file for the new shot run and the `held` slot move.
+- A server stop half way leaves the job `running`.
+  - The next server plays it again.
+  - It does nothing when the slot does not wait on that request.
+  - Or else it runs the same choice again from the saved entry.
+  - It makes the call `PendingStore.claim(resume: true)`.
+  - A live shot run makes the job wait in line (`resumeWaitS` in `capture/service.dart`).
+- At boot, the server keeps each request that has a grant.
+  - You get this for each such request that a hold waits for.
+  - You can find this list in `HeldStore.waitingRequests`.
+
+## One grant lets one write pass
+
+- The user set this rule on 2026-11-27.
+- The guard logs each pair of `method` and URL that has a grant.
+  - It puts the log in the entry of the request.
+  - It calls `fsync` on that log right before it lets the write leave.
+  - You can find this in `capture/spent.dart` and `PendingStore.spend`.
+  - If the guard cannot write the entry, it fails the request as `unjournaled`.
+- A new play drops the logged pairs from each grant.
+  - It also drops them from the grants that the walk can `reuse`.
+  - It fails them in that run only, like a `deny`.
+  - It shows no card, and it still takes the shots.
+  - The server fails a walk that needs the write to go on.
+  - Then Claude's fix run makes a card for the user again.
+- The guard fails closed.
+  - It never sends a pair again that got two grants and left once.
+- You can run `server/test/heldjobs_test.dart`, which checks for exactly one write.
+- With `DRAFT_STUDIO_JOBS=files`, the server keeps job files and runs Claude in-process.
+
+## The server never leaves a hold stuck
+
+- The user set this rule on 2026-11-27.
+- At boot, `Resumable.resumeHeld` runs `heldsweep.dart` once.
+  - It does this after it starts the job `replay` runs.
+- This check needs two facts on a `held` entry.
+  - No job from the `replay` owns that entry.
+  - A run took the choice on its request.
+  - No one saw that run to its end.
+  - Then the check makes a new shot request, with a fresh card.
+  - The check sends nothing.
+- The check gives the `retry` job to `busy` or new slots.
+  - It frees each entry that has all its slots done.
+- A grant, `deny` or new try can hit a fail that lasts.
+  - You get the same rule in a `replay` and live.
+  - Then `HeldApi.abandon` drops what the job waits for as `failed`.
+  - The app shows the hold as failed, with `retry` and `dismiss` buttons.
+  - You can read `server/test/heldjobs_test.dart` and `held_edges_test.dart`.
+
+## You can give a hold a new try with no window
+
+- The user set this rule on 2026-11-27.
+- A sign in row on the ask card also has a `retry` button.
+  - That button shows just a small mark.
+  - You can find it in `app/lib/src/held_cards.dart` and `flutter/lib/src/held_card.dart`.
+  - It takes the `retry` sign and text name that we have.
+- The button calls `POST /api/drafts/<id>/held {"retry": id}`, which is a job.
+  - The job runs the sign in shots of the hold again at once.
+  - You may already have a sign in that holds.
+  - You may get late `cookies`, or you may shut the window by hand.
+  - You need no window for such a hold.
+
+## You should know these facts on a new start
+
+- The design kills the `Chromium` shot run when the `unit` stops.
+  - You find the only network guard in that `unit`.
+  - The server plays the job back to do the cut run again.
+- You may have a repo copy that the Python `deploy.sh` last set up.
+  - On that copy, the first run of the new script pulls the code.
+  - Then `scripts/build.sh` stops the run by design.
+  - That old script would set up a bad `unit`.
+  - The `unit` would point at a `release/live` that you do not have.
+  - You must run `scripts/deploy.sh` again.

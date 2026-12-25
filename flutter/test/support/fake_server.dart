@@ -71,6 +71,8 @@ class FakeServer {
         ? _asset(path)
         : path.startsWith('captures/')
         ? _capture(path, body)
+        : path.contains('/proposals/')
+        ? _resolve(path, body)
         : _answer(path.split('/').last, body);
     await after?.call(path);
     return answer;
@@ -103,6 +105,26 @@ class FakeServer {
     null => reply({'error': 'not-found'}, 404),
     final bytes => http.Response.bytes(bytes, 200),
   };
+
+  /// Accepts or rejects a part of one proposal; the rest goes on waiting.
+  http.Response _resolve(String path, Json body) {
+    final [..., id, action] = path.split('/');
+    final one = proposals.firstWhere((p) => '${p['id']}' == id);
+    if (one['rev'] != body['rev']) {
+      return reply({'error': 'stale', 'state': state}, 409);
+    }
+    final next = {...one, 'rev': (one['rev']! as int) + 1};
+    proposals = [...proposals]..remove(one);
+    if (action == 'reject') {
+      proposals.add({...next, 'replacement': body['replacement']});
+    } else {
+      final (from, to) = (one['from']! as int, one['to']! as int);
+      final words = body['text']! as String;
+      write(text.replaceRange(from, to, words));
+      proposals.add({...next, 'to': from + words.length});
+    }
+    return reply(state);
+  }
 
   http.Response _capture(String path, Json body) {
     if (path.endsWith('/shot')) return _asset('shot');

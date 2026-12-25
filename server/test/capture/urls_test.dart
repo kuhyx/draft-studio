@@ -74,4 +74,16 @@ void main() {
     expect(urlencode([('a b', 'é*~_.-/')]), 'a+b=%C3%A9%2A~_.-%2F');
     expect(urlencode([('*', '\n')], safe: '*'), '*=%0A');
   });
+
+  test('a host is lowered as Python lowers it', () {
+    for (final (host, lowered) in [
+      ('İ.pl', 'i̇.pl'),
+      ('AΣ-x.pl', 'aς-x.pl'),
+      ('AΣ.pl', 'aσ.pl'),
+      ('AΣA', 'aσa'),
+      ('Σ', 'σ'),
+    ]) {
+      expect(hostname(urlsplit('http://$host/')), lowered, reason: host);
+    }
+  });
 }

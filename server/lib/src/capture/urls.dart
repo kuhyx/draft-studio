@@ -114,6 +114,16 @@ SplitUrl urlsplit(String url) {
   );
 }
 
+/// A capital sigma that ends a word, which Python lowers to "ς".
+final _finalSigma = RegExp(
+  r'(?<=\p{Cased}\p{Case_Ignorable}*)Σ(?!\p{Case_Ignorable}*\p{Cased})',
+  unicode: true,
+);
+
+/// Python's `str.lower`: Dart drops the dot of "İ" and knows no final sigma.
+String _lower(String text) =>
+    text.replaceAll(_finalSigma, 'ς').replaceAll('İ', 'i̇').toLowerCase();
+
 /// Python's `.hostname`: lowercased (but for an IPv6 zone), or null.
 String? hostname(SplitUrl url) {
   final hostAndPort = _hostPart(url.netloc);
@@ -123,7 +133,7 @@ String? hostname(SplitUrl url) {
       : _partition(hostAndPort, ':').$1;
   if (host.isEmpty) return null;
   final (name, zoned, zone) = _partition(host, '%');
-  return '${name.toLowerCase()}${zoned ? '%$zone' : ''}';
+  return '${_lower(name)}${zoned ? '%$zone' : ''}';
 }
 
 const _usesNetloc = {

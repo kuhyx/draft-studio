@@ -18,8 +18,10 @@ import 'package:draft_studio_server/src/capture/cookiejar.dart';
 import 'package:draft_studio_server/src/capture/loginwatch.dart';
 import 'package:draft_studio_server/src/capture/policy.dart' as policy;
 import 'package:draft_studio_server/src/capture/private.dart';
+import 'package:draft_studio_server/src/capture/urls.dart';
 import 'package:draft_studio_server/src/capture/wire.dart' as wire;
 import 'package:draft_studio_server/src/clock.dart';
+import 'package:draft_studio_server/src/errors.dart';
 import 'package:draft_studio_server/src/store.dart';
 import 'package:path/path.dart' as p;
 
@@ -49,7 +51,12 @@ typedef Watch = Future<String> Function(
 
 /// True when the login for [url] must run in a window without DevTools.
 bool plainLogin(String url) {
-  final host = Uri.tryParse(url)?.host.toLowerCase() ?? '';
+  final String host;
+  try {
+    host = hostname(urlsplit(url)) ?? '';
+  } on ValueError {
+    return false;
+  }
   return plainLoginDomains.any((d) => host == d || host.endsWith('.$d'));
 }
 

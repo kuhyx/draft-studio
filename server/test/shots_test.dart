@@ -129,7 +129,7 @@ void main() {
       {'key': 'shot-1', 'reason': 'no-target'},
     ]);
     expect(rig.launcher.runs, 1);
-    rig.claude.onFix = (_) => throw ClaudeError('down');
+    rig.claude.onFix = (_) => throw const ClaudeError('down');
     final again = await ask('Otworzyć $url i kliknąć „Nic”.');
     expect(failedOf(again.$1, again.$2), isNotEmpty);
   });

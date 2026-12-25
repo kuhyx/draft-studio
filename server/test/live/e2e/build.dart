@@ -48,10 +48,12 @@ Future<void> _run(List<String> argv, String folder) async {
   }
 }
 
-/// The built page, `app/build/web`.
+/// The built page, in a folder of these tests (never the one a live unit
+/// serves). A build that fails leaves the last good one in place.
 Future<String> buildPage() async {
   final app = p.join(repo, 'app');
-  final web = p.join(app, 'build', 'web');
+  final web = p.join(scratchRoot, 'web');
+  final next = p.join(scratchRoot, 'web-next');
   final stamp = File(p.join(web, '.e2e-stamp'));
   final sources = [
     for (final name in ['lib', 'web', 'fonts', 'pubspec.yaml', 'pubspec.lock'])
@@ -59,20 +61,30 @@ Future<String> buildPage() async {
     p.join(repo, 'flutter', 'lib'),
     p.join(repo, 'flutter', 'pubspec.yaml'),
   ];
-  if (!_newerThan(stamp, sources)) {
-    // Stamped with the start: an edit made during the build builds again.
-    final started = DateTime.now();
+  if (_newerThan(stamp, sources)) return web;
+  // Stamped with the start: an edit made during the build builds again.
+  final started = DateTime.now();
+  try {
     await _run([
       'flutter',
       'build',
       'web',
       '--release',
       '--no-web-resources-cdn',
+      '-o',
+      next,
     ], app);
-    stamp
-      ..writeAsStringSync('')
-      ..setLastModifiedSync(started);
+  } on StateError catch (e) {
+    if (!stamp.existsSync()) rethrow;
+    stderr.writeln('THE PAGE DID NOT BUILD, testing the last good one: $e');
+    return web;
   }
+  final old = Directory(web);
+  if (old.existsSync()) old.deleteSync(recursive: true);
+  Directory(next).renameSync(web);
+  stamp
+    ..writeAsStringSync('')
+    ..setLastModifiedSync(started);
   return web;
 }
 

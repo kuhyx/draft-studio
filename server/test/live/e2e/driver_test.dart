@@ -15,7 +15,8 @@ void main() {
     expect(await browser.foreign(), isEmpty);
     expect(b.requests.where((u) => u.endsWith('/main.dart.js')), isNotEmpty);
     expect(await b.js('window.__e2e.all().length > 0'), isTrue);
-    expect(await b.find('newMail', role: 'button'), isNotNull);
+    final byName = await b.find('New mail draft', role: 'button');
+    expect(await b.find('#newMail', role: 'button'), byName);
   });
 
   test('a request for another host is caught', () async {

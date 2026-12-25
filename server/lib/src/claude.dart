@@ -321,7 +321,9 @@ Json parseResult(String stdout) {
       .lastOrNull;
   return switch (last) {
     null => throw const ClaudeError('claude returned no result'),
-    {'is_error': true} => throw ClaudeError('claude error: ${last['result']}'),
+    _ when truthy(last['is_error']) => throw ClaudeError(
+      'claude error: ${last['result']}',
+    ),
     {'structured_output': final Json out} => out,
     _ => throw const ClaudeError('claude returned no structured output'),
   };

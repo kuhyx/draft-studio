@@ -336,6 +336,9 @@ void main() {
     expect(login.plainLogin('https://google.com'), isTrue);
     expect(login.plainLogin('https://notgoogle.com'), isFalse);
     expect(login.plainLogin('https://panel.example.pl'), isFalse);
+    // Read as Python's urlsplit reads it: a bad port does not hide the host.
+    expect(login.plainLogin('https://Google.com:abc/'), isTrue);
+    expect(login.plainLogin('http://[/'), isFalse);
     expect(
       login.loginArgv('c', 'p', 'https://panel.example.pl'),
       contains('--remote-debugging-port=0'),

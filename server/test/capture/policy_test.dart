@@ -100,7 +100,7 @@ void main() {
       ('𝐃pay', 'pay'),
     ]) {
       expect(
-        policy.refusal(policy.Target(ref: 'e1', tag: 'button', text: label)),
+        policy.refusal(policy.Target(ref: 1, tag: 'button', text: label)),
         policy.Refusal('deny-list', stem),
         reason: label,
       );
@@ -204,5 +204,11 @@ void main() {
         reason: '$body',
       );
     }
+  });
+
+  // Python's lower() keeps the dot of "İ" and misses this; Dart stops, which
+  // is the stricter of the two.
+  test('a login path in dotted capitals still counts', () {
+    expect(policy.isLoginUrl('https://h/LOG\u0130N'), isTrue);
   });
 }

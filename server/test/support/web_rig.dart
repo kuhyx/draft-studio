@@ -4,10 +4,15 @@ library;
 
 import 'dart:convert';
 
+import 'package:draft_studio_server/src/api.dart';
+import 'package:draft_studio_server/src/capture/service.dart';
 import 'package:draft_studio_server/src/claude.dart';
-import 'package:draft_studio_server/src/json.dart';
 import 'package:draft_studio_server/src/jobs.dart';
+import 'package:draft_studio_server/src/json.dart';
 import 'package:draft_studio_server/src/loginwin.dart';
+import 'package:draft_studio_server/src/server.dart';
+import 'package:draft_studio_server/src/store.dart';
+import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
 import 'app.dart';
@@ -53,6 +58,32 @@ class Web {
       spawn: spawn,
     );
     return Web._(app, claude, launcher);
+  }
+
+  /// A new server over the same data folder, as after a restart: everything
+  /// held in memory is gone, [launcher] included.
+  Future<Web> restart() async {
+    await app.close();
+    final root = app.root;
+    final store = Store(p.join(root, 'data'));
+    final next = FakeLauncher(launcher.make);
+    final server = await makeServer(
+      Deps(
+        store: store,
+        claude: claude,
+        gmail: app.gmail,
+        dist: p.join(root, 'dist'),
+        locales: p.join(root, 'locales'),
+        build: 'abc123',
+      ),
+      0,
+      captures: CaptureService(store, launcher: next),
+      spawn: (origin, dataDir, unit) =>
+          fail('a test tried to open a real login window'),
+    );
+    final served = App(server, store, app.gmail, root);
+    addTearDown(served.close);
+    return Web._(served, claude, next);
   }
 
   /// A plain draft holding [text].

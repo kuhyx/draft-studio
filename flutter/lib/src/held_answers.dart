@@ -17,7 +17,8 @@ class HeldAnswers extends ChangeNotifier {
 
   final DraftSession _session;
   final Set<String> _running = {};
-  final Map<String, int> _logins = {};
+  final Map<String, String> _logins = {};
+  final Map<String, String> _refused = {};
   final Map<String, Future<Uint8List?>> _shots = {};
   List<HeldAnswer> _list = const [];
   DraftApi? _api;
@@ -36,7 +37,20 @@ class HeldAnswers extends ChangeNotifier {
 
   /// Whether a window for [origin] is open on the PC, as far as is known.
   bool isLoggingIn(HeldAnswer answer, String origin) =>
-      _logins['${answer.id} $origin'] == answer.tries;
+      _logins['${answer.id} $origin'] == _waitsOn(answer);
+
+  /// Changes when a login, a retry or a decision moved [answer].
+  static String _waitsOn(HeldAnswer answer) => [
+    for (final request in answer.requests) request.id,
+    ...answer.logins,
+    answer.isBusy,
+    answer.tries,
+    ...answer.failed,
+  ].join('\n');
+
+  /// The server's code for refusing the last decision about [id]; null when
+  /// it did not.
+  String? refusalOf(String id) => _refused[id];
 
   /// Done when the list says all that is known.
   Future<void> get settled => _looking ?? Future.value();
@@ -67,12 +81,13 @@ class HeldAnswers extends ChangeNotifier {
         await api.collect(id, [for (final one in released) one.id]);
         await _session.sync();
         for (final one in released) {
-          final span = before
-              .where((was) => was.id == one.id)
-              .firstOrNull
-              ?.span;
-          if ((one.signal, span) case (final kind?, final span?)) {
-            _session.signals.pulse(kind, span);
+          final was = before.where((was) => was.id == one.id).firstOrNull;
+          if ((one.signal, was) case (final kind?, final was?)) {
+            // One with no place was the first text: all of it is marked.
+            _session.signals.pulse(
+              kind,
+              was.span ?? (0, _session.body.text.length),
+            );
           }
           onNews?.call(switch (one.outcome) {
             Outcome.dropped => DraftNotice.dropped,
@@ -142,7 +157,7 @@ class HeldAnswers extends ChangeNotifier {
   Future<DraftNotice?> login(HeldAnswer answer, String origin) =>
       _actOn(answer, (api, id) async {
         await api.login(id, answer.id, origin);
-        _logins['${answer.id} $origin'] = answer.tries;
+        _logins['${answer.id} $origin'] = _waitsOn(answer);
       }, done: DraftNotice.loginOpen);
 
   Future<DraftNotice?> _actOn(
@@ -166,13 +181,14 @@ class HeldAnswers extends ChangeNotifier {
     DraftNotice? done,
   }) async {
     _running.add(key);
+    _refused.remove(key);
     _tell();
     final notice = await _session.work(DraftJob.load, (api, id) async {
       String? refusal;
       try {
         await task(api, id);
       } on DraftApiException catch (error) {
-        refusal = error.code;
+        refusal = _refused[key] = error.code;
       } finally {
         await look(api, id);
       }

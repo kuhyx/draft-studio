@@ -22,12 +22,16 @@ class PageServer {
   /// Each request as `GET /path`.
   final List<String> calls = [];
 
+  /// A request waits for what this gives for its path.
+  Future<void>? Function(String path)? hold;
+
   /// With true nothing answers.
   bool dead = false;
 
   late final http.Client client = MockClient((request) async {
     final path = request.url.path;
     calls.add('${request.method} $path');
+    await hold?.call(path);
     if (dead) throw http.ClientException('no server');
     final answer = answers[path]?.call(request) ?? _page(path);
     if (answer is http.Response) return answer;
@@ -56,7 +60,9 @@ Future<void> pumpPage(
   required PageServer server,
   Size size = const Size(1280, 800),
   String at = '/',
+  Future<void>? Function(String path)? hold,
 }) async {
+  server.hold = hold ?? server.hold;
   tester.view
     ..devicePixelRatio = 1
     ..physicalSize = size;

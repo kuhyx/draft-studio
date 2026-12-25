@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:design_system/design_system.dart';
+import 'package:draft_studio_app/src/browser.dart';
 import 'package:draft_studio_app/src/studio.dart';
 import 'package:draft_studio_app/src/tip_demo.dart';
 import 'package:draft_studio_app/src/tip_place.dart';
@@ -27,6 +29,8 @@ class TipLayer extends StatefulWidget {
 /// Shows and hides the bubble; a [Tip] calls it.
 class TipLayerState extends State<TipLayer> {
   final ValueNotifier<Rect?> _at = ValueNotifier(null);
+  final GlobalKey _bubble = GlobalKey();
+  late Browser _browser;
   TipState? _shown;
   bool _byFinger = false;
   bool _following = false;
@@ -38,6 +42,35 @@ class TipLayerState extends State<TipLayer> {
   void initState() {
     super.initState();
     HardwareKeyboard.instance.addHandler(_key);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _browser = Studio.of(context).browser;
+  }
+
+  /// The bubble is painted on a canvas and hidden from screen readers, so the
+  /// tests in a real browser read it here: `data-tip`, its rect on the window.
+  void _report(TipState target) {
+    final box = _bubble.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return;
+    final rect = MatrixUtils.transformRect(
+      box.getTransformTo(null),
+      Offset.zero & box.size,
+    );
+    final Tip(:label, :error) = target.widget;
+    _browser.mark(
+      'tip',
+      jsonEncode({
+        'label': label,
+        'demo': error == null && demoLabels.contains(label),
+        'l': rect.left,
+        't': rect.top,
+        'r': rect.right,
+        'b': rect.bottom,
+      }),
+    );
   }
 
   bool _key(KeyEvent event) {
@@ -59,6 +92,7 @@ class TipLayerState extends State<TipLayer> {
   void hide([TipState? target]) {
     if (_shown == null || (target != null && target != _shown)) return;
     setState(() => _shown = null);
+    _browser.mark('tip', null);
   }
 
   /// Moves the bubble with its control. It asks for no frame of its own:
@@ -71,6 +105,7 @@ class TipLayerState extends State<TipLayer> {
       if (!mounted || target == null) return;
       final place = target.place;
       if (place == null) return hide();
+      _report(target);
       _at.value = place;
       _follow();
     });
@@ -98,10 +133,13 @@ class TipLayerState extends State<TipLayer> {
             child: ExcludeSemantics(
               child: CustomSingleChildLayout(
                 delegate: _Placed(_at, above: _byFinger || target.widget.above),
-                child: _Bubble(
-                  target.widget.label,
-                  target.widget.error,
-                  key: ObjectKey(target),
+                child: KeyedSubtree(
+                  key: _bubble,
+                  child: _Bubble(
+                    target.widget.label,
+                    target.widget.error,
+                    key: ObjectKey(target),
+                  ),
                 ),
               ),
             ),
@@ -229,12 +267,14 @@ class TipState extends State<Tip> {
   /// The pointer is on the control.
   bool get hovered => _hovered;
 
-  /// Where the control is on the page, or null when it is gone.
+  /// Where the control is inside the [TipLayer], or null when it is gone.
+  /// Not on the window: a very wide screen scales the whole page.
   Rect? get place {
     if (!mounted) return null;
     final box = context.findRenderObject();
     if (box is! RenderBox || !box.attached || !box.hasSize) return null;
-    return box.localToGlobal(Offset.zero) & box.size;
+    final page = _layer?.context.findRenderObject();
+    return box.localToGlobal(Offset.zero, ancestor: page) & box.size;
   }
 
   /// Opens the bubble.

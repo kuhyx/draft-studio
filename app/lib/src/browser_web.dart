@@ -27,6 +27,10 @@ class WebBrowser implements Browser {
   ];
 
   @override
+  String localTime(DateTime at) =>
+      _Date(at.millisecondsSinceEpoch).toLocaleString();
+
+  @override
   String? read(String key) => web.window.localStorage.getItem(key);
 
   @override
@@ -170,6 +174,13 @@ class WebBrowser implements Browser {
       ..click();
     web.URL.revokeObjectURL(url);
   }
+}
+
+@JS('Date')
+extension type _Date._(JSObject _) implements JSObject {
+  external factory(int milliseconds);
+
+  external String toLocaleString();
 }
 
 class _Line implements TabLine {

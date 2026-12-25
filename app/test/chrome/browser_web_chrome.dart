@@ -1,0 +1,141 @@
+// The two files only a browser can run: `flutter test --platform chrome
+// test/chrome/browser_web_chrome.dart`. Not named _test: the VM run would
+// load it.
+@TestOn('browser')
+library;
+
+import 'dart:async';
+import 'dart:js_interop';
+import 'dart:typed_data';
+
+import 'package:draft_studio_app/main.dart' as page;
+import 'package:draft_studio_app/src/app.dart';
+import 'package:draft_studio_app/src/browser.dart';
+import 'package:draft_studio_app/src/browser_web.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:web/web.dart' as web;
+
+void main() {
+  final browser = WebBrowser();
+
+  test('the page knows where it came from and what the user reads', () {
+    expect(browser.origin.host, isNotEmpty);
+    expect(browser.build, '');
+    final meta = web.HTMLMetaElement()
+      ..name = 'build'
+      ..content = 'b1';
+    web.document.head!.append(meta);
+    expect(browser.build, 'b1');
+    meta.remove();
+    expect(browser.languages, isNotEmpty);
+    expect(browser.localTime(DateTime(2026, 12, 25)), contains('2026'));
+  });
+
+  test('the store keeps, lists and removes; marks go on the body', () {
+    expect(browser.write('t/a', 'x'), isTrue);
+    expect(browser.read('t/a'), 'x');
+    expect(browser.keys('t/'), ['t/a']);
+    expect(browser.write('t/a', null), isTrue);
+    expect(browser.read('t/a'), isNull);
+    // Far past any quota.
+    expect(browser.write('t/big', 'x' * (20 * 1024 * 1024)), isFalse);
+    browser.mark('t', 'v');
+    expect(web.document.body!.getAttribute('data-t'), 'v');
+    browser.mark('t', null);
+    expect(web.document.body!.hasAttribute('data-t'), isFalse);
+  });
+
+  test('a line reaches the other tabs, a lock shows while held', () async {
+    final one = browser.line('t-line');
+    final other = browser.line('t-line');
+    final heard = other.heard.first;
+    one.say('hi');
+    expect(await heard, 'hi');
+    final end = Completer<void>();
+    final held = browser.whileHeld('t-lock', () => end.future);
+    expect(await browser.heldLocks(), contains('t-lock'));
+    end.complete();
+    await held;
+    expect(await browser.heldLocks(), isNot(contains('t-lock')));
+  });
+
+  test('leaving fires, pasted and dropped pictures arrive', () async {
+    final left = browser.leaving.first;
+    web.window.dispatchEvent(web.Event('pagehide'));
+    await left;
+
+    web.DataTransfer data() => web.DataTransfer()
+      ..items.add(
+        web.File(
+          [
+            Uint8List.fromList([1, 2]).toJS,
+          ].toJS,
+          'a.png',
+          web.FilePropertyBag(type: 'image/png'),
+        ),
+      );
+    final got = <IncomingFiles>[];
+    final heard = browser.files.listen(got.add);
+    web.document.body!
+      ..dispatchEvent(
+        web.ClipboardEvent(
+          'paste',
+          web.ClipboardEventInit(clipboardData: data(), bubbles: true),
+        ),
+      )
+      ..dispatchEvent(
+        web.DragEvent(
+          'dragover',
+          web.DragEventInit(bubbles: true, cancelable: true),
+        ),
+      )
+      ..dispatchEvent(
+        web.DragEvent(
+          'drop',
+          web.DragEventInit(
+            dataTransfer: data(),
+            clientX: 3,
+            clientY: 4,
+            bubbles: true,
+            cancelable: true,
+          ),
+        ),
+      )
+      // Text alone is the field's business.
+      ..dispatchEvent(
+        web.ClipboardEvent(
+          'paste',
+          web.ClipboardEventInit(
+            clipboardData: web.DataTransfer(),
+            bubbles: true,
+          ),
+        ),
+      );
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(got, hasLength(2));
+    expect(got.first.at, isNull);
+    expect(got.first.files.single.bytes, [1, 2]);
+    expect(got.last.at, (x: 3.0, y: 4.0));
+    await heard.cancel();
+  });
+
+  test('a download, a worker that is not there, an event stream', () async {
+    browser
+      ..download('a.txt', 'text/plain', Uint8List.fromList([1]))
+      ..startWorker('/no-such-worker.js', () {});
+    web.window.navigator.serviceWorker.dispatchEvent(
+      web.Event('controllerchange'),
+    );
+    final events = browser.events('/no-such-stream').listen((_) {});
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    await events.cancel();
+  });
+
+  testWidgets('main starts the page', (tester) async {
+    page.main();
+    await tester.pump();
+    expect(find.byType(DraftStudioApp), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+}

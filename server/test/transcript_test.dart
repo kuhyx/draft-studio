@@ -136,6 +136,21 @@ void main() {
     });
   }
 
+  test('an is_error that Python takes as true is an error', () {
+    for (final (flag, error) in <(Object?, bool)>[
+      (1, true),
+      ('true', true),
+      (null, false),
+      (0, false),
+      ('', false),
+      (<Object?>[], false),
+    ]) {
+      final printed = transcript([call(createDraft)])
+          .replaceFirst('"is_error":false', '"is_error":${jsonEncode(flag)}');
+      expect(calls(printed).single.error, error, reason: '$flag');
+    }
+  });
+
   test('refuses transcripts of another shape', () {
     Json wrap(Json block) => {
       'message': {

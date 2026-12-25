@@ -18,29 +18,32 @@ List<File> _files(String folder) => [
   ...Directory(folder).listSync(recursive: true).whereType<File>(),
 ];
 
-/// The data-label keys of icon-only buttons, from the pages and the TypeScript
-/// that builds buttons.
-Set<String> _iconButtonLabels() {
-  final keys = <String>{};
-  for (final file in _files('../web/src')) {
-    if (file.path.endsWith('.astro')) {
-      final tags = RegExp(r'<(?:button|a)\b[^>]*>');
-      for (final tag in tags.allMatches(file.readAsStringSync())) {
-        final label = RegExp('data-label="([^"]+)"').firstMatch(tag[0]!);
-        if (tag[0]!.contains('icon-btn') && label != null) keys.add(label[1]!);
-      }
-    } else if (file.path.endsWith('.ts') && !file.path.endsWith('.test.ts')) {
-      final source = file.readAsStringSync();
-      for (final pattern in [
-        RegExp(r"iconButton\('[^']+', '([^']+)'"),
-        RegExp(r"dataset\.label = '([^']+)'"),
-      ]) {
-        keys.addAll([for (final m in pattern.allMatches(source)) m[1]!]);
-      }
+/// The arguments of every `LineButton(...)` call in [source].
+Iterable<String> _lineButtons(String source) sync* {
+  for (final call in RegExp(r'LineButton\(').allMatches(source)) {
+    var depth = 1;
+    var end = call.end;
+    while (depth > 0) {
+      if (source[end] == '(') depth++;
+      if (source[end] == ')') depth--;
+      end++;
     }
+    yield source.substring(call.end, end - 1);
   }
-  return keys;
 }
+
+/// The label keys of the icon-only buttons of the page (`LineButton`).
+Set<String> _iconButtonLabels() => {
+  for (final file in _files('../app/lib'))
+    if (file.path.endsWith('.dart'))
+      for (final button in _lineButtons(file.readAsStringSync()))
+        if (RegExp(r'\blabel: ([^,]+),').firstMatch(button) case final label?)
+          // A label picked by a condition names both keys after the `?`.
+          for (final key in RegExp(
+            "'([^']+)'",
+          ).allMatches(label[1]!.split(' ? ').last))
+            key[1]!,
+};
 
 void main() {
   final locales = [
@@ -64,8 +67,7 @@ void main() {
   });
 
   test('every icon button has a short tip', () {
-    final buttons = _iconButtonLabels()
-      ..removeAll({'instruction', 'kindMail', 'kindText'});
+    final buttons = _iconButtonLabels();
     expect(
       buttons,
       containsAll([

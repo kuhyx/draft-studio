@@ -35,6 +35,9 @@ abstract interface class Browser {
   /// The languages the user reads, best first, as `pl` or `en-GB`.
   List<String> get languages;
 
+  /// [at] as the browser writes a date and time in the user's locale.
+  String localTime(DateTime at);
+
   /// The stored value of [key], or null.
   String? read(String key);
 

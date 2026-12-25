@@ -4,7 +4,7 @@ library;
 
 import 'dart:typed_data';
 
-import 'package:draft_studio_server/src/capture/page.dart';
+import 'package:draft_studio_server/src/capture/policy.dart';
 import 'package:draft_studio_server/src/capture/volatile.dart';
 import 'package:draft_studio_server/src/json.dart';
 

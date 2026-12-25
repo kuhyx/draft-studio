@@ -9,6 +9,13 @@ import 'package:draft_studio_server/src/atomic.dart';
 /// A JSON object.
 typedef Json = Map<String, Object?>;
 
+/// Python's truth of a JSON value: what a flag from outside counts as.
+bool truthy(Object? value) => switch (value) {
+  null || false || 0 || '' => false,
+  List(isEmpty: true) || Map(isEmpty: true) => false,
+  _ => true,
+};
+
 /// The JSON object [text] holds; a [FormatException] for anything else.
 Json jsonObject(String text) => switch (jsonDecode(text)) {
   final Json object => object,

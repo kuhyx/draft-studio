@@ -2,8 +2,19 @@
 /// runner reads.
 library;
 
+import 'dart:math';
+
 import 'package:draft_studio_server/src/claude.dart';
 import 'package:draft_studio_server/src/json.dart';
+
+// `sel` is stored in code points, as the Python server wrote it, so that a call
+// in flight when one server replaces the other marks the same words. In memory
+// it counts UTF-16 units.
+int _points(String text, int units) =>
+    text.substring(0, min(units, text.length)).runes.length;
+
+int _units(String text, int points) =>
+    String.fromCharCodes(text.runes.take(points)).length;
 
 /// [ctx] as plain JSON.
 Json ctxToJson(Context ctx) => {
@@ -14,7 +25,10 @@ Json ctxToJson(Context ctx) => {
   'text': ctx.text,
   'subject': ctx.subject,
   'sel': switch (ctx.sel) {
-    (final start, final end) => [start, end],
+    (final start, final end) => [
+      _points(ctx.text, start),
+      _points(ctx.text, end),
+    ],
     null => null,
   },
   'instruction': ctx.instruction,
@@ -32,7 +46,10 @@ Context ctxFromJson(Json raw) => Context(
   text: raw['text']! as String,
   subject: raw['subject'] as String? ?? '',
   sel: switch (raw['sel']) {
-    [final int start, final int end] => (start, end),
+    [final int start, final int end] => (
+      _units(raw['text']! as String, start),
+      _units(raw['text']! as String, end),
+    ),
     _ => null,
   },
   instruction: raw['instruction'] as String? ?? '',

@@ -49,6 +49,9 @@ class FakeBrowser implements Browser {
   List<String> languages = ['en-GB'];
 
   @override
+  String localTime(DateTime at) => 'local ${at.millisecondsSinceEpoch}';
+
+  @override
   String? read(String key) => stored[key];
 
   @override

@@ -119,6 +119,13 @@ void main() {
     }
   });
 
+  test('the selection is stored in code points, as Python stored it', () {
+    final context = ctx(text: 'a 🐈 cat', sel: (5, 8));
+    final json = ctxToJson(context);
+    expect(json['sel'], [4, 7]);
+    expect(ctxFromJson(json).sel, (5, 8));
+  });
+
   test('a missing process has no start time', () {
     expect(callrun.procStart((1 << 22) + 12345), isNull);
   });

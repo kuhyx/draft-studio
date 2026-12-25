@@ -7,8 +7,21 @@ import 'package:draft_studio_app/src/icons.dart';
 import 'package:draft_studio_app/src/status.dart';
 import 'package:draft_studio_app/src/studio.dart';
 import 'package:draft_studio_app/src/studio_bar.dart';
-import 'package:draft_studio_app/src/words.dart';
 import 'package:material_ui/material_ui.dart';
+
+typedef _Entry = ({DraftItem draft, String title});
+
+final RegExp _strong = RegExp(
+  r'([\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF])|[A-Za-z\u00C0-\u052F]',
+);
+
+/// Which way [words] read, by their first letter; null for no letter, so the
+/// page's own direction holds. The browser's `dir=auto`.
+TextDirection? directionOf(String words) => switch (_strong.firstMatch(words)) {
+  null => null,
+  final found when found[1] != null => TextDirection.rtl,
+  _ => TextDirection.ltr,
+};
 
 /// The list of drafts: make a mail or a text, open one, move one to trash.
 class ListPage extends StatefulWidget {
@@ -21,31 +34,46 @@ class ListPage extends StatefulWidget {
 
 class _ListPageState extends State<ListPage> {
   final StatusLine _status = StatusLine();
-  List<DraftItem> _drafts = const [];
-  Words? _words;
+  List<_Entry> _drafts = const [];
+  bool _started = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final words = Studio.wordsOf(context);
-    if (words == _words) return;
-    _words = words;
-    unawaited(_load());
+    // Once: another language changes the words, not the drafts.
+    if (_started) return;
+    _started = true;
+    unawaited(_start());
   }
 
-  Future<void> _load() async {
-    final Studio(:api, :browser) = Studio.of(context);
-    await _status.guard(() async {
-      final drafts = switch (await api.list()) {
-        {'drafts': final List<Object?> rows} => rows,
-        final List<Object?> rows => rows,
-        _ => throw const FormatException('no list of drafts'),
-      };
-      if (!mounted) return;
-      setState(() => _drafts = [...drafts.map(DraftItem.fromJson)]);
-      _status.value = PageStatus.saved;
-    });
+  /// `ready` says that the words are there too, as on the old page.
+  Future<void> _start() async {
+    final Studio(:words, :browser) = Studio.of(context);
+    await (words.loaded, _load()).wait;
     if (mounted) browser.mark('ready', '1');
+  }
+
+  Future<void> _load() => _status.guard(() async {
+    final drafts = switch (await Studio.of(context).api.list()) {
+      {'drafts': final List<Object?> rows} => [...rows.map(_entry)],
+      _ => throw const FormatException('no list of drafts'),
+    };
+    if (!mounted) return;
+    setState(() => _drafts = drafts);
+    _status.value = PageStatus.saved;
+  });
+
+  /// A draft with nothing in it gets no name: the page shows no text of its
+  /// own, so not the phone's "Empty draft" either.
+  static _Entry _entry(Object? row) {
+    final draft = DraftItem.fromJson(row);
+    final json = row! as Map<String, Object?>;
+    final named = [
+      json['subject'],
+      json['preview'],
+      json['brief'],
+    ].any((value) => value is String && value.trim().isNotEmpty);
+    return (draft: draft, title: named ? draft.title : '');
   }
 
   Future<void> _create({required bool isMail}) => _status.guard(() async {
@@ -110,10 +138,14 @@ class _ListPageState extends State<ListPage> {
                       horizontal: narrow ? AppSpacing.sm : AppSpacing.lg,
                     ),
                     child: DraftRow(
-                      _drafts[at],
+                      _drafts[at].draft,
+                      // Else a row keeps the identifier of the one trashed
+                      // above it: the web semantics node is reused.
+                      key: ValueKey(_drafts[at].draft.id),
+                      title: _drafts[at].title,
                       showTime: !narrow,
-                      onOpen: () => _open(_drafts[at]),
-                      onTrash: () => unawaited(_trash(_drafts[at])),
+                      onOpen: () => _open(_drafts[at].draft),
+                      onTrash: () => unawaited(_trash(_drafts[at].draft)),
                     ),
                   ),
                 ),
@@ -131,6 +163,7 @@ class DraftRow extends StatelessWidget {
   /// Shows [draft].
   const new(
     this.draft, {
+    required this.title,
     required this.showTime,
     required this.onOpen,
     required this.onTrash,
@@ -139,6 +172,9 @@ class DraftRow extends StatelessWidget {
 
   /// The draft.
   final DraftItem draft;
+
+  /// Its first words; empty when it has none.
+  final String title;
 
   /// Whether there is room for the time of the last change.
   final bool showTime;
@@ -154,20 +190,28 @@ class DraftRow extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final words = Studio.wordsOf(context);
-    final title = draft.title;
-    final format = MaterialLocalizations.of(context);
-    final time = draft.updated.toLocal();
-    return AppCard(
-      onTap: onOpen,
-      padding: const EdgeInsets.fromLTRB(24, 12, 8, 12),
-      child: Row(
-        children: [
-          Expanded(
-            child: Semantics(
-              identifier: 'open-${draft.id}',
-              label: words.label('open'),
-              value: title,
-              excludeSemantics: true,
+    final time = showTime
+        ? Studio.of(context).browser.localTime(draft.updated)
+        : null;
+    // The card is one button for a screen reader; the trash lies over it, so
+    // that it stays a button of its own.
+    return Stack(
+      alignment: AlignmentDirectional.centerEnd,
+      children: [
+        Semantics(
+          container: true,
+          button: true,
+          identifier: 'open-${draft.id}',
+          label: words.label('open'),
+          value: title,
+          hint: time,
+          onTap: onOpen,
+          excludeSemantics: true,
+          child: AppCard(
+            onTap: onOpen,
+            padding: const EdgeInsetsDirectional.fromSTEB(24, 12, 64, 12),
+            child: SizedBox(
+              height: 48,
               child: Row(
                 spacing: AppSpacing.md,
                 children: [
@@ -179,28 +223,30 @@ class DraftRow extends StatelessWidget {
                   Expanded(
                     child: Text(
                       title,
+                      textDirection: directionOf(title),
                       maxLines: 1,
                       softWrap: false,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodyLarge,
                     ),
                   ),
+                  if (time != null)
+                    Text(
+                      time,
+                      style: theme.textTheme.bodySmall!.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
                 ],
               ),
             ),
           ),
-          if (showTime)
-            Text(
-              '${format.formatCompactDate(time)}, '
-              '${format.formatTimeOfDay(TimeOfDay.fromDateTime(time))}',
-              style: theme.textTheme.bodySmall!.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
-            ),
-          const SizedBox(width: AppSpacing.sm),
-          LineButton(icon: 'trash', label: 'delete', onPressed: onTrash),
-        ],
-      ),
+        ),
+        Padding(
+          padding: const EdgeInsetsDirectional.only(end: AppSpacing.sm),
+          child: LineButton(icon: 'trash', label: 'delete', onPressed: onTrash),
+        ),
+      ],
     );
   }
 }

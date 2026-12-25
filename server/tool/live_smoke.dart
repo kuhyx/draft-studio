@@ -30,8 +30,10 @@ Future<Json> _gmailProbe(String binary) async {
       [
         binary,
         '-p',
-        'Call the Gmail list_drafts tool once with maxResults 1. Reply with '
-            'only the number of drafts.',
+        [
+          'Call the Gmail list_drafts tool once with maxResults 1.',
+          'Reply with only the number of drafts.',
+        ].join(' '),
         '--model',
         'sonnet',
         '--restricted',
@@ -41,8 +43,12 @@ Future<Json> _gmailProbe(String binary) async {
         '--allowedTools',
         _listDrafts,
         '--disallowedTools',
-        'mcp__claude_ai_Gmail__send_message,'
-            'mcp__claude_ai_Gmail__create_draft,WebSearch,WebFetch',
+        [
+          'mcp__claude_ai_Gmail__send_message',
+          'mcp__claude_ai_Gmail__create_draft',
+          'WebSearch',
+          'WebFetch',
+        ].join(','),
         '--output-format',
         'json',
       ],

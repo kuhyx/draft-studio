@@ -104,6 +104,7 @@ final class App {
 /// `setUp`.
 Future<App> startApp({
   Claude? claude,
+  Gmail? mail,
   Jobs? Function(String data)? jobs,
   Launcher? launcher,
   SpawnWindow? spawn,
@@ -129,7 +130,7 @@ Future<App> startApp({
   final deps = Deps(
     store: store,
     claude: claude ?? FakeClaude(),
-    gmail: gmail,
+    gmail: mail ?? gmail,
     dist: dist,
     locales: locales,
     build: 'abc123',

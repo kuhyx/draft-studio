@@ -28,6 +28,8 @@ class LineButton extends StatefulWidget {
     this.color,
     this.above = false,
     this.autofocus = false,
+    this.pressed,
+    this.spin = false,
     super.key,
   });
 
@@ -52,6 +54,12 @@ class LineButton extends StatefulWidget {
   /// Takes the keyboard focus when it appears.
   final bool autofocus;
 
+  /// For a button that stays down: whether it is. Null for any other.
+  final bool? pressed;
+
+  /// Its work is under way: the icon turns.
+  final bool spin;
+
   @override
   State<LineButton> createState() => _LineButtonState();
 }
@@ -68,6 +76,7 @@ class _LineButtonState extends State<LineButton> {
     final primary = widget.look == LineButtonLook.primary;
     final small = widget.look == LineButtonLook.small;
     final on = widget.onPressed != null;
+    final down = widget.pressed ?? false;
     final back = switch (widget.look) {
       LineButtonLook.primary => colors.primary,
       LineButtonLook.small => colors.surfaceContainer,
@@ -80,26 +89,32 @@ class _LineButtonState extends State<LineButton> {
           LineButtonLook.small => colors.onSurface,
           LineButtonLook.plain => colors.onSurfaceVariant,
         };
+    final fill = down
+        ? Color.alphaBlend(color.withValues(alpha: 0.24), back)
+        : back;
+    final icon = LineIcon(
+      widget.icon,
+      size: widget.look == LineButtonLook.plain ? 24 : 20,
+      color: color,
+    );
     final face = DecoratedBox(
       decoration: BoxDecoration(
         color: _hovered && on
-            ? Color.alphaBlend(colors.onSurface.withValues(alpha: 0.08), back)
-            : back,
+            ? Color.alphaBlend(colors.onSurface.withValues(alpha: 0.08), fill)
+            : fill,
         border: Border.all(
-          color: small ? colors.outline : colors.outline.withValues(alpha: 0),
+          color: down
+              ? color
+              : small
+              ? colors.outline
+              : colors.outline.withValues(alpha: 0),
         ),
         borderRadius: BorderRadius.circular(AppRadius.sm),
       ),
       child: SizedBox(
         width: primary ? 70 : (small ? 46 : 48),
         height: small ? 32 : 48,
-        child: Center(
-          child: LineIcon(
-            widget.icon,
-            size: widget.look == LineButtonLook.plain ? 24 : 20,
-            color: color,
-          ),
-        ),
+        child: Center(child: widget.spin ? Spinning(child: icon) : icon),
       ),
     );
     return Tip(
@@ -109,6 +124,7 @@ class _LineButtonState extends State<LineButton> {
         container: true,
         button: true,
         enabled: on,
+        toggled: widget.pressed,
         identifier: widget.label,
         label: Studio.wordsOf(context).label(widget.label),
         onTap: on ? _press : null,
@@ -128,7 +144,7 @@ class _LineButtonState extends State<LineButton> {
             excludeFromSemantics: true,
             onTap: on ? _press : null,
             child: Opacity(
-              opacity: on ? 1 : 0.5,
+              opacity: on || widget.spin || down ? 1 : 0.5,
               child: DecoratedBox(
                 position: DecorationPosition.foreground,
                 decoration: BoxDecoration(
@@ -149,4 +165,34 @@ class _LineButtonState extends State<LineButton> {
       ),
     );
   }
+}
+
+/// Turns [child] around and around: something is under way.
+class Spinning extends StatefulWidget {
+  /// Turns [child].
+  const new({required this.child, super.key});
+
+  /// What turns.
+  final Widget child;
+
+  @override
+  State<Spinning> createState() => _SpinningState();
+}
+
+class _SpinningState extends State<Spinning>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _turns = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _turns.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      RotationTransition(turns: _turns, child: widget.child);
 }

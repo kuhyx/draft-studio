@@ -11,6 +11,7 @@ typedef Node = ({
   String name,
   String role,
   String? value,
+  String id,
   double x,
   double y,
   double w,
@@ -45,7 +46,8 @@ const _keys = <String, (String, int)>{
 String _query(String? label, String? role, {required bool contains}) =>
     'window.__e2e.find(${jsonEncode(label)}, ${jsonEncode(role)}, $contains)';
 
-/// Finding and using controls.
+/// Finding and using controls. A label starting with `#` is a semantics
+/// identifier (`#newMail`, `#status-saved`); with `contains` it is its start.
 extension Controls on Tab {
   /// Every visible control that matches.
   Future<List<Node>> all({
@@ -64,6 +66,7 @@ extension Controls on Tab {
             name: n['name']! as String,
             role: n['role']! as String,
             value: n['value'] as String?,
+            id: n['id']! as String,
             x: (n['x']! as num).toDouble(),
             y: (n['y']! as num).toDouble(),
             w: (n['w']! as num).toDouble(),
@@ -193,9 +196,24 @@ extension Controls on Tab {
     }
   }
 
-  /// The text of a field.
-  Future<String> fieldText(String label, {int nth = 0}) async =>
-      (await find(label, role: 'textbox', nth: nth)).value ?? '';
+  /// Gives a field the focus, unless it has it. The press lands in its far
+  /// corner, so in a long text the cursor goes to the end.
+  Future<void> focus(String label, {int nth = 0}) async {
+    final node = await find(label, role: 'textbox', nth: nth);
+    final field = '${_query(label, 'textbox', contains: false)}[$nth]';
+    if (await js('window.__e2e.focused() !== $field') == true) {
+      await clickAt(node.x + node.w - 4, node.y + node.h - 4);
+      await wait('window.__e2e.focused() === $field', what: 'focus on $label');
+    }
+    // The page writes the value into the field a frame later.
+    await js('new Promise(r => setTimeout(r, 150))');
+  }
+
+  /// The text of a field, which the page fills only while it has the focus.
+  Future<String> fieldText(String label, {int nth = 0}) async {
+    await focus(label, nth: nth);
+    return focusedText();
+  }
 
   /// What the focused field holds.
   Future<String> focusedText() async =>
@@ -229,7 +247,9 @@ extension Controls on Tab {
   Future<void> select(int start, int end) async {
     final text = await focusedText();
     int steps(int from, int to) => text.substring(from, to).runes.length;
-    await key('Home', modifiers: ctrl);
+    // Ctrl+Home only goes to the start of the line here; this goes to the top.
+    await selectAll();
+    await key('ArrowLeft');
     for (var i = 0; i < steps(0, start); i++) {
       await key('ArrowRight');
     }

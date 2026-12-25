@@ -48,13 +48,6 @@ final Map<int, String> _folds = () {
   return folds;
 }();
 
-/// Python's truthiness, for what a page script hands over.
-bool _truthy(Object? value) => switch (value) {
-  null || false || 0 || '' => false,
-  List(isEmpty: true) || Map(isEmpty: true) => false,
-  _ => true,
-};
-
 /// The element a click would hit, as the page script describes it.
 @immutable
 final class Target {
@@ -73,7 +66,7 @@ final class Target {
 
   /// From the page script's plain object; unknown keys are ignored.
   factory fromJs(Json raw) {
-    String word(String key) => _truthy(raw[key]) ? '${raw[key]}' : '';
+    String word(String key) => truthy(raw[key]) ? '${raw[key]}' : '';
     return Target(
       ref: (raw['ref']! as num).toInt(),
       tag: word('tag'),
@@ -81,9 +74,9 @@ final class Target {
       aria: word('aria'),
       title: word('title'),
       value: word('value'),
-      submit: _truthy(raw['submit']),
-      field: _truthy(raw['field']),
-      secret: _truthy(raw['secret']),
+      submit: truthy(raw['submit']),
+      field: truthy(raw['field']),
+      secret: truthy(raw['secret']),
     );
   }
 

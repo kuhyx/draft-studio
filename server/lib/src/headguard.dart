@@ -21,6 +21,8 @@ enum _State { head, body, chunkSize, chunkData, chunkEnd, trailer, raw }
 final RegExp _dots = RegExp(r'^(?:\.|%2e){1,2}$', caseSensitive: false);
 final RegExp _dot = RegExp(r'\.|%2e', caseSensitive: false);
 
+final RegExp _slashes = RegExp('^//+');
+
 // A dot segment is encoded twice, so it stays the plain text Python saw.
 String _keepDots(String requestLine) {
   final parts = requestLine.split(' ');
@@ -29,6 +31,8 @@ String _keepDots(String requestLine) {
   final end = query < 0 ? parts[1].length : query;
   final path = parts[1]
       .substring(0, end)
+      // As Python's http.server does; `Uri` would read `//api` as a host.
+      .replaceFirst(_slashes, '/')
       .split('/')
       .map((s) => _dots.hasMatch(s) ? s.replaceAll(_dot, '%252E') : s)
       .join('/');

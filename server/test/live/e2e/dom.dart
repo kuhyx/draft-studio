@@ -29,6 +29,13 @@ window.__e2e = {
     return this.all().filter(e => {
       if (role !== null && this.role(e) !== role) return false;
       if (label === null) return true;
+      if (label.startsWith('#')) {
+        const own = e.closest('[flt-semantics-identifier]');
+        const id = own === e || e.tagName !== 'FLT-SEMANTICS'
+          ? own?.getAttribute('flt-semantics-identifier') : null;
+        return contains ? !!id?.startsWith(label.slice(1))
+          : id === label.slice(1);
+      }
       const name = this.name(e);
       return contains ? name.includes(label) : name === label;
     }).filter(e => {
@@ -39,6 +46,7 @@ window.__e2e = {
   info(e) {
     const r = e.getBoundingClientRect();
     return {name: this.name(e), role: this.role(e), value: e.value ?? null,
+      id: e.getAttribute('flt-semantics-identifier') ?? '',
       x: r.x, y: r.y, w: r.width, h: r.height,
       disabled: e.getAttribute('aria-disabled') === 'true' || !!e.disabled,
       checked: e.getAttribute('aria-checked') === 'true'};

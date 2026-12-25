@@ -150,13 +150,44 @@ void main() {
   });
 
   test('fixCapture', () async {
-    final Json fixed = {'key': 'shot-1'};
+    final fixed = <String, Object?>{'key': 'shot-1'};
     final cli = _cli(_result({'capture': fixed}));
     expect(await cli.fixCapture(ctx(), {}, {}), fixed);
     await expectLater(
       _cli(_result({'no': 1})).fixCapture(ctx(), {}, {}),
       _claudeError,
     );
+  });
+
+  test('an is_error that Python takes as true is an error', () {
+    String printed(Object? flag) => jsonEncode([
+      {
+        'type': 'result',
+        'is_error': flag,
+        'structured_output': <String, Object?>{},
+      },
+    ]);
+    for (final flag in <Object?>[
+      1,
+      'true',
+      'false',
+      0.5,
+      [0],
+      {'a': 0},
+    ]) {
+      expect(() => parseResult(printed(flag)), _claudeError, reason: '$flag');
+    }
+    for (final flag in <Object?>[
+      null,
+      false,
+      0,
+      0.0,
+      '',
+      <Object?>[],
+      <String, Object?>{},
+    ]) {
+      expect(parseResult(printed(flag)), isEmpty, reason: '$flag');
+    }
   });
 
   test('refuses bad output', () async {

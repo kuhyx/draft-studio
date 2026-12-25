@@ -1,0 +1,192 @@
+import 'dart:async';
+
+import 'package:design_system/design_system.dart';
+import 'package:draft_studio/web.dart';
+import 'package:draft_studio_app/src/browser.dart';
+import 'package:draft_studio_app/src/editor_scope.dart';
+import 'package:draft_studio_app/src/graft_layout.dart';
+import 'package:draft_studio_app/src/grafted_text.dart';
+import 'package:draft_studio_app/src/held_marks.dart';
+import 'package:draft_studio_app/src/hunk_marks.dart';
+import 'package:draft_studio_app/src/list_page.dart';
+import 'package:draft_studio_app/src/picture_intake.dart';
+import 'package:draft_studio_app/src/picture_marks.dart';
+import 'package:draft_studio_app/src/selection_tools.dart';
+import 'package:draft_studio_app/src/signal_marks.dart';
+import 'package:draft_studio_app/src/studio.dart';
+import 'package:draft_studio_app/src/text_marks.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// The text field with its marks, toolbar and pictures.
+class DraftText extends StatefulWidget {
+  /// Shows it for [editor].
+  const new(this.editor, {super.key});
+
+  /// The open draft.
+  final Editor editor;
+
+  @override
+  State<DraftText> createState() => _DraftTextState();
+}
+
+class _DraftTextState extends State<DraftText> {
+  late final GraftedText _text = GraftedText(
+    widget.editor.session.body.text,
+    (text) => widget.editor.session.type(text),
+  );
+  final ScrollController _scroll = ScrollController();
+  final GlobalKey _layout = GlobalKey();
+  late final StreamSubscription<IncomingFiles> _incoming;
+
+  /// The selection that the toolbar shows.
+  Range? _selected;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.editor.textFocus.addListener(_focused);
+    _text.addListener(_select);
+    _incoming = widget.editor.studio.browser.files.listen(_receive);
+  }
+
+  void _focused() => setState(() {});
+
+  /// Building the text moves the selection too; it then has the new one.
+  bool _isBuilding = false;
+
+  void _select() {
+    if (!_isBuilding && _text.selected != _selected) setState(() {});
+  }
+
+  void _receive(IncomingFiles incoming) => unawaited(
+    takePictures(
+      widget.editor,
+      _text,
+      _layout.currentContext?.findRenderObject() as RenderGraftLayout?,
+      incoming,
+    ),
+  );
+
+  @override
+  void dispose() {
+    widget.editor.textFocus.removeListener(_focused);
+    unawaited(_incoming.cancel());
+    _text.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// All grafts in the order of the text; at one place blocks come last.
+  List<TextGraft> _grafts(String text) {
+    final all = [
+      for (final marks in [
+        heldMarks(context, widget.editor),
+        hunkMarks(context, widget.editor),
+        signalMarks(context, widget.editor, _text.toField),
+        pictureMarks(widget.editor),
+      ])
+        ...marks.grafts,
+    ];
+    final placed = [
+      for (final graft in all)
+        if (!graft.isBlock)
+          graft
+        else
+          TextGraft(
+            switch (text.indexOf('\n', graft.at)) {
+              -1 => text.length,
+              final end => end,
+            },
+            graft.child,
+            isBlock: true,
+          ),
+    ].indexed.toList();
+    int order((int, TextGraft) one, (int, TextGraft) two) {
+      final (a, b) = (one.$2, two.$2);
+      if (a.at != b.at) return a.at - b.at;
+      if (a.isBlock != b.isBlock) return a.isBlock ? 1 : -1;
+      return one.$1 - two.$1;
+    }
+
+    return [for (final (_, graft) in placed..sort(order)) graft];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final editor = widget.editor;
+    final body = editor.session.body;
+    final grafts = _grafts(body.text);
+    _isBuilding = true;
+    _text
+      ..showsSelection = editor.textFocus.hasFocus
+      ..show(body.text, [
+        for (final range in body.claude)
+          TextTint(
+            range,
+            TextStyle(backgroundColor: AppPalette.info.withValues(alpha: 0.11)),
+          ),
+        ...heldMarks(context, editor).tints,
+        ...hunkMarks(context, editor).tints,
+      ], grafts);
+    _isBuilding = false;
+    final selected = _selected = _text.selected;
+    final field = Actions(
+      // The page's undo knows Claude's changes too; the field's own does not.
+      actions: {
+        UndoTextIntent: CallbackAction<UndoTextIntent>(
+          onInvoke: (_) => editor.undo(),
+        ),
+        RedoTextIntent: CallbackAction<RedoTextIntent>(
+          onInvoke: (_) => editor.redo(),
+        ),
+      },
+      child: Semantics(
+        label: Studio.wordsOf(context).label('editor'),
+        child: TextField(
+          controller: _text,
+          focusNode: editor.textFocus,
+          maxLines: null,
+          textDirection: directionOf(body.text),
+          decoration: null,
+          // The usual strut holds every line at one height; grafts are taller.
+          strutStyle: StrutStyle.disabled,
+          scrollPhysics: const NeverScrollableScrollPhysics(),
+          style: const TextStyle(fontSize: AppTextSize.body, height: 1.6),
+        ),
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        controller: _scroll,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: box.maxHeight),
+          child: GraftLayout(
+            key: _layout,
+            rooms: _text.rooms,
+            scroll: _scroll,
+            field: field,
+            grafts: [
+              for (final graft in grafts)
+                // A press on a graft leaves focus and selection alone.
+                TextFieldTapRegion(
+                  // A graft keeps its state when others come before it.
+                  key: switch (graft.child.key) {
+                    null => null,
+                    final key => ValueKey(key),
+                  },
+                  child: graft.child,
+                ),
+            ],
+            anchor: selected == null ? null : _text.toField(selected.$1),
+            floating: selected == null
+                ? null
+                : TextFieldTapRegion(
+                    key: ValueKey((selected, body.text)),
+                    child: SelectionTools(editor, selected),
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+}

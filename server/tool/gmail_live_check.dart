@@ -11,9 +11,11 @@
 ///       /tmp/ds-live --port 18796
 ///
 /// Then:
-///     dart run tool/gmail_live_check.dart setup --to <your own address>
-///     dart run tool/gmail_live_check.dart press <id>
-///     dart run tool/gmail_live_check.dart refused <id>
+/// ```sh
+/// dart run tool/gmail_live_check.dart setup --to <your own address>
+/// dart run tool/gmail_live_check.dart press <id>
+/// dart run tool/gmail_live_check.dart refused <id>
+/// ```
 ///
 /// `setup` makes an approved mail with one inline PNG; `press` is the Gmail
 /// button and prints `{"id", "created"}`; `refused` edits the text, and the

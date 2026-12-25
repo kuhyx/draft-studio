@@ -105,6 +105,22 @@ class DraftApi {
     return (Outcome.of(answer), signalOf(answer));
   }
 
+  /// Accepts or rejects a part of [proposal]; the rest goes on waiting. To
+  /// accept, [words] are its stretch with the accepted changes made; to
+  /// reject, with those that are left. Throws [StaleDraft] when Claude revised
+  /// it meanwhile.
+  Future<DraftState> settle(
+    String id,
+    Proposal proposal,
+    String words, {
+    required bool accept,
+  }) async => _state(
+    await _send(
+      'drafts/$id/proposals/${proposal.id}/${accept ? 'accept' : 'reject'}',
+      {'rev': proposal.rev, accept ? 'text' : 'replacement': words},
+    ),
+  );
+
   /// Marks [text] as fit to send, if it is still the text of the draft.
   Future<DraftState> approve(String id, String text) async =>
       _state(await _send('drafts/$id/approve', {'text': text}));

@@ -238,6 +238,16 @@ class WorkingCopy {
       if (other.id != proposal.id) other,
   ]);
 
+  /// Drops all of [shown] in one step.
+  void rejectAll() {
+    if (_shown.isEmpty) return;
+    _mark();
+    _typed = null;
+    _redo.clear();
+    _dropped.addAll([for (final proposal in _shown) proposal.id]);
+    _setBody(_body, keep: const []);
+  }
+
   void _decide(Proposal proposal, Tinted body, List<Proposal> others) {
     _mark();
     _typed = null;

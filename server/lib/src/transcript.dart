@@ -89,7 +89,7 @@ List<Call> calls(String stdout) {
         } else if (block['type'] == 'tool_result') {
           results[block['tool_use_id']] = (
             _text(block['content']),
-            block['is_error'] == true,
+            truthy(block['is_error']),
           );
         }
       }

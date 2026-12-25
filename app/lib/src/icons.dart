@@ -5,11 +5,17 @@ final RegExp _token = RegExp(r'[a-zA-Z]|-?\d*\.?\d+');
 
 /// The drawing of the icon [name]; an unknown name draws the alert icon.
 Path iconPath(String name) => _drawn.putIfAbsent(name, () {
-  final path = Path();
-  final source = iconPaths[name] ?? iconPaths['alert']!;
-  source.split(';').forEach(_Pen(path).draw);
-  return path;
+  return pathOf(iconPaths[name] ?? iconPaths['alert']!);
 });
+
+/// The path of [data], the parts of one drawing split by `;`.
+///
+/// Throws a [FormatException] on a command the icons do not use.
+Path pathOf(String data) {
+  final path = Path();
+  data.split(';').forEach(_Pen(path).draw);
+  return path;
+}
 
 final Map<String, Path> _drawn = {};
 
@@ -68,9 +74,14 @@ class _Pen {
         case 'O':
           final center = Offset(next(), next());
           _path.addOval(Rect.fromCircle(center: center, radius: next()));
-        default:
+        case 'Z':
           _path.close();
           (x, y) = (startX, startY);
+          // It takes no numbers: one that follows belongs to no command.
+          command = '';
+        default:
+          // Reading nothing here would never end.
+          throw FormatException('unknown path command "$command"', data);
       }
     }
   }
