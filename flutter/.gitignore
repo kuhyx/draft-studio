@@ -1,0 +1,6 @@
+.dart_tool/
+.flutter-plugins-dependencies
+build/
+coverage/
+# An app that uses the package has its own lock file.
+pubspec.lock
