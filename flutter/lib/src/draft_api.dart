@@ -4,6 +4,7 @@ library;
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:draft_studio/src/held.dart';
 import 'package:draft_studio/src/models.dart';
 import 'package:http/http.dart' as http;
 
@@ -26,21 +27,6 @@ class StaleDraft extends DraftApiException {
 
   /// The newest state.
   final DraftState state;
-}
-
-/// Where Claude's answer to a rewrite went.
-enum Outcome {
-  /// It waits as a proposal.
-  proposed,
-
-  /// Claude would change nothing.
-  unchanged,
-
-  /// An edit came first.
-  dropped,
-
-  /// It waits for a permission.
-  held,
 }
 
 /// Talks to the server. Uses only GET and POST: the phone's way to the PC
@@ -95,12 +81,7 @@ class DraftApi {
 
   /// Asks for other words; they come with the next state.
   Future<Outcome> propose(String id, Json request) async =>
-      switch (await _send('drafts/$id/propose', request)) {
-        {'held': _} => Outcome.held,
-        {'outcome': 'stale' || 'gone' || 'overlap'} => Outcome.dropped,
-        {'proposal': int()} => Outcome.proposed,
-        _ => Outcome.unchanged,
-      };
+      Outcome.of(await _send('drafts/$id/propose', request));
 
   /// Marks [text] as fit to send, if it is still the text of the draft.
   Future<DraftState> approve(String id, String text) async =>
@@ -126,6 +107,34 @@ class DraftApi {
         {'name': final String stored} => stored,
         _ => throw const DraftApiException('bad-response'),
       };
+
+  /// What waits for the owner. While a screenshot runs, the server answers only
+  /// when it is done.
+  Future<HeldListing> held(String id) async =>
+      _read<HeldListing>(readHeld, await _send('drafts/$id/held'));
+
+  /// Takes the screenshots of [hold] again that could not be taken.
+  Future<void> retryHeld(String id, String hold) =>
+      _send('drafts/$id/held', {'retry': hold});
+
+  /// Lets go of answers that came, or that failed.
+  Future<void> collect(String id, List<String> holds) =>
+      _send('drafts/$id/held', {'collect': holds});
+
+  /// Opens a window on the PC where the owner logs in to [origin].
+  Future<void> login(String id, String hold, String origin) =>
+      _send('drafts/$id/held/$hold/login', {'origin': origin});
+
+  /// Allows [request]: all of it, or [only] these writes.
+  Future<void> grant(String request, {List<List<String>>? only}) =>
+      _send('captures/$request/grant', {'allow': ?only});
+
+  /// Refuses [request].
+  Future<void> deny(String request) =>
+      _send('captures/$request/deny', const {});
+
+  /// The page as [request] found it, with the button outlined.
+  Future<Uint8List> shot(String request) => _bytes('captures/$request/shot');
 
   bool _isHeld(Object? json) => json is Json && json['held'] != null;
 

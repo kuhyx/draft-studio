@@ -24,6 +24,13 @@ class FakeServer {
   /// The pictures by name.
   Map<String, List<int>> assets = {};
 
+  /// What waits for the owner, what came since, and what he decided.
+  List<Json> held = [];
+  List<Json> released = [];
+  final List<(String, Json)> decided = [];
+  final List<Object?> logins = [];
+  void Function() onRetry = () {};
+
   /// The list, and what Claude does with a brief or with answers.
   List<Json> drafts = [];
   Json Function(FakeServer server) start = (server) {
@@ -62,6 +69,8 @@ class FakeServer {
     if (instead != null) return instead;
     final answer = path.contains('/assets/')
         ? _asset(path)
+        : path.startsWith('captures/')
+        ? _capture(path, body)
         : _answer(path.split('/').last, body);
     await after?.call(path);
     return answer;
@@ -95,8 +104,30 @@ class FakeServer {
     final bytes => http.Response.bytes(bytes, 200),
   };
 
+  http.Response _capture(String path, Json body) {
+    if (path.endsWith('/shot')) return _asset('shot');
+    decided.add((path, body));
+    held = [];
+    return reply({'asset': 'x.png'});
+  }
+
+  http.Response _held(Json body) {
+    if (body['retry'] != null) onRetry();
+    if (body['collect'] case final List<Object?> ids) {
+      held.removeWhere((one) => ids.contains(one['id']));
+      released.removeWhere((one) => ids.contains(one['id']));
+      return reply({'collected': ids.length});
+    }
+    return reply({'held': held, 'released': released});
+  }
+
   http.Response _answer(String action, Json body) {
     switch (action) {
+      case 'held':
+        return _held(body);
+      case 'login':
+        logins.add(body['origin']);
+        return reply({'started': true}, 202);
       case 'assets':
         final name = 'new-${body['name']}';
         assets[name] = base64Decode(body['data']! as String);
@@ -166,7 +197,11 @@ class FakeServer {
         if (!approved) return reply({'error': 'not-approved'}, 409);
         return reply({'id': 'g1'});
     }
-    return reply(state);
+    return reply({
+      ...state,
+      if (action == 'open')
+        'holds': [for (final one in held.followedBy(released)) one['id']],
+    });
   }
 
   /// Another device writes [now].

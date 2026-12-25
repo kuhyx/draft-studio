@@ -251,6 +251,7 @@ class Version {
 @immutable
 class DraftState {
   const new _({
+    required this.holds,
     required this.json,
     required this.id,
     required this.version,
@@ -287,6 +288,10 @@ class DraftState {
     }) {
       return DraftState._(
         json: json,
+        holds: switch (json['holds']) {
+          final List<Object?> holds => [...holds.whereType<String>()],
+          _ => const [],
+        },
         id: id,
         version: version,
         to: to,
@@ -311,6 +316,9 @@ class DraftState {
     }
     throw const FormatException('not a draft');
   }
+
+  /// The answers that wait for the owner. Only a draft just opened says so.
+  final List<String> holds;
 
   /// The answer as it came, for the copy on this device.
   final Object? json;
@@ -420,4 +428,27 @@ class DraftSeed {
           'brief': brief,
           'text': text,
         };
+}
+
+/// Where Claude's answer to a rewrite went.
+enum Outcome {
+  /// It waits as a proposal.
+  proposed,
+
+  /// Claude would change nothing.
+  unchanged,
+
+  /// An edit came first.
+  dropped,
+
+  /// It waits for a permission.
+  held;
+
+  /// Reads the server's answer.
+  factory of(Object? json) => switch (json) {
+    {'held': _} => held,
+    {'outcome': 'stale' || 'gone' || 'overlap'} => dropped,
+    {'proposal': int()} => proposed,
+    _ => unchanged,
+  };
 }

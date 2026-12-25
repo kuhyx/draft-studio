@@ -12,6 +12,7 @@ import 'package:draft_studio/src/draft_session.dart';
 import 'package:draft_studio/src/draft_text_controller.dart';
 import 'package:draft_studio/src/editor_tools.dart';
 import 'package:draft_studio/src/edits.dart';
+import 'package:draft_studio/src/held_card.dart';
 import 'package:draft_studio/src/history_sheet.dart';
 import 'package:draft_studio/src/link_banner.dart';
 import 'package:draft_studio/src/models.dart';
@@ -48,6 +49,7 @@ class _DraftEditorState extends State<DraftEditor> {
   late final AppLifecycleListener _life;
   final GlobalKey _changesKey = GlobalKey();
   final GlobalKey _answersKey = GlobalKey();
+  final GlobalKey _heldKey = GlobalKey();
   Timer? _clock;
   LinkState? _link;
 
@@ -60,6 +62,7 @@ class _DraftEditorState extends State<DraftEditor> {
   @override
   void initState() {
     super.initState();
+    _session.held.onNews = _say;
     _life = AppLifecycleListener(
       onShow: _watch,
       onHide: () => _clock?.cancel(),
@@ -69,6 +72,7 @@ class _DraftEditorState extends State<DraftEditor> {
 
   @override
   void dispose() {
+    _session.held.onNews = null;
     _clock?.cancel();
     _life.dispose();
     _text.dispose();
@@ -130,8 +134,14 @@ class _DraftEditorState extends State<DraftEditor> {
         ? await _session.ask(words, selection: scope)
         : await _session.rewrite(words, selection: scope);
     if (!mounted) return;
-    if (notice == null) return _showNews(job);
+    if (notice == null) {
+      return _showNews(job == DraftJob.ask ? _answersKey : _changesKey);
+    }
     _say(notice);
+    if (notice == DraftNotice.held) {
+      await _session.held.settled;
+      return _lead(_heldKey);
+    }
     // He does not have to write it twice.
     if (notice.isError && _asking == null) {
       _open(job, revised: revised, words: words);
@@ -139,12 +149,15 @@ class _DraftEditorState extends State<DraftEditor> {
   }
 
   /// Leads to what came from Claude, but never away from his typing.
-  void _showNews(DraftJob job) {
+  void _showNews(GlobalKey key) {
     if (_focus.hasFocus) {
       showToast(context, 'Claude answered. Look below your text.');
       return;
     }
-    final key = job == DraftJob.ask ? _answersKey : _changesKey;
+    _lead(key);
+  }
+
+  void _lead(GlobalKey key) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (key.currentContext case final news?) {
         Scrollable.ensureVisible(news, duration: AppDuration.slow);
@@ -162,7 +175,7 @@ class _DraftEditorState extends State<DraftEditor> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([_session, _text]),
+    listenable: Listenable.merge([_session, _session.held, _text]),
     builder: (context, _) => SafeArea(
       child: Center(
         child: ConstrainedBox(
@@ -237,6 +250,7 @@ class _DraftEditorState extends State<DraftEditor> {
     return switch (_session.phase) {
       DraftPhase.unknown => [_waiting()],
       DraftPhase.brief => [
+        ..._held(),
         BriefForm(
           brief: _session.brief,
           isBusy: isBusy,
@@ -244,6 +258,7 @@ class _DraftEditorState extends State<DraftEditor> {
         ),
       ],
       DraftPhase.intake => [
+        ..._held(),
         IntakeForm(
           questions: _session.intake,
           isBusy: isBusy,
@@ -253,6 +268,24 @@ class _DraftEditorState extends State<DraftEditor> {
       DraftPhase.written => _written(),
     };
   }
+
+  List<Widget> _held() => [
+    if (_session.held.list.isNotEmpty)
+      _Section(
+        key: _heldKey,
+        title: 'Claude waits for you',
+        children: [
+          for (final answer in _session.held.list)
+            HeldCard(
+              key: ValueKey(answer.id),
+              answers: _session.held,
+              answer: answer,
+              text: _session.body.text,
+              onWork: _do,
+            ),
+        ],
+      ),
+  ];
 
   /// A draft of the list that this device never held.
   Widget _waiting() => switch (_session.status) {
@@ -318,6 +351,7 @@ class _DraftEditorState extends State<DraftEditor> {
     ),
     if (picturesIn(_session.body.text).isNotEmpty)
       PictureStrip(session: _session, text: _session.body.text),
+    ..._held(),
     if (_session.proposals.isNotEmpty)
       _Section(
         key: _changesKey,

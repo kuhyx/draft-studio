@@ -7,6 +7,7 @@ import 'dart:math';
 
 import 'package:draft_studio/src/draft_api.dart';
 import 'package:draft_studio/src/edits.dart';
+import 'package:draft_studio/src/held_answers.dart';
 import 'package:draft_studio/src/models.dart';
 import 'package:draft_studio/src/notice.dart';
 import 'package:draft_studio/src/picture_refs.dart';
@@ -142,6 +143,9 @@ class DraftSession extends ChangeNotifier {
   /// Where the text is.
   DraftStatus get status => _status;
 
+  /// Claude's answers that wait for the owner.
+  late final HeldAnswers held = HeldAnswers(this);
+
   /// What still runs.
   List<DraftJob> get jobs => List.unmodifiable(_jobs);
 
@@ -261,7 +265,11 @@ class DraftSession extends ChangeNotifier {
     _pause?.cancel();
     if (_copy.isDirty) _show(DraftStatus.saving);
     try {
-      if (_unsure) await _adopt(api, await api.open(seed));
+      if (_unsure) {
+        final now = await api.open(seed);
+        await _adopt(api, now);
+        unawaited(held.follow(api, now));
+      }
       _unsure = false;
       // Who types on, or shares the draft with another device, gets a second
       // round; the rest waits for his next pause.
@@ -471,6 +479,7 @@ class DraftSession extends ChangeNotifier {
       unawaited(_run());
     }
     _closed = true;
+    held.dispose();
     super.dispose();
   }
 }

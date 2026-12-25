@@ -6,10 +6,25 @@ enum DraftNotice {
   /// The connection gave up before Claude did.
   stillWorking('Claude still works on it. The answer will appear here.'),
 
-  /// A screenshot waits for a permission.
-  held(
-    'Claude waits for your permission to take a screenshot. '
-    'Give it in Draft Studio on your PC.',
+  /// A screenshot waits for a permission or a login.
+  held('Claude needs you before he can take a screenshot. See what he asks.'),
+
+  /// What waited is here.
+  landed('Claude has his screenshots. His answer is here.'),
+
+  /// What waited is here, but not all of it.
+  shotMissing(
+    'Claude answered, but a screenshot could not be taken.',
+    isError: true,
+  ),
+
+  /// He can log in now.
+  loginOpen('The login window is open on your PC. Claude goes on after it.'),
+
+  /// One browser at a time.
+  profileBusy(
+    'Another screenshot or login runs on your PC. Try again in a moment.',
+    isError: true,
   ),
 
   /// His own edit came first.
@@ -67,6 +82,7 @@ enum DraftNotice {
     'no-recipient' => noRecipient,
     'missing-asset' => missingAsset,
     'bad-image' => badImage,
+    'profile-busy' => profileBusy,
     'too-large' => tooLarge,
     'stale' || 'no-proposal' => stale,
     _ => failed,

@@ -44,14 +44,17 @@ class PictureStrip extends StatelessWidget {
     runSpacing: AppSpacing.sm,
     children: [
       for (final name in picturesIn(text))
-        _Thumb(session.picture(name), key: ValueKey(name)),
+        PictureThumb(session.picture(name), key: ValueKey(name)),
     ],
   );
 }
 
-class _Thumb extends StatelessWidget {
+/// A small [picture] that a tap enlarges.
+class PictureThumb extends StatelessWidget {
+  /// Creates it. Null instead of bytes says that the picture is missing.
   const new(this.picture, {super.key});
 
+  /// The bytes.
   final Future<Uint8List?> picture;
 
   @override
