@@ -11,8 +11,8 @@ Future<void> main(List<String> argv) async {
   switch (argv) {
     case ['callrun', final dir]:
       exitCode = await callrun.main([dir]);
-    case ['capture', 'login', final origin]:
-      exitCode = await login.main([origin]);
+    case ['capture', ...final rest]:
+      exitCode = await login.main(rest);
     default:
       await boot.run(argv);
   }

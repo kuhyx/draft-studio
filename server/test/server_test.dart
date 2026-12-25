@@ -311,6 +311,21 @@ void main() {
     expect((await app.call('POST', '$url/ask', noQuestion)).$1, 400);
   });
 
+  test('a span that starts inside an emoji does not split it', () async {
+    final url = '/api/drafts/${await _draft(app)}';
+    const text = '🐈 kot';
+    await app.call('PUT', url, {'text': text, 'lang': 'pl'});
+    // Offset 1 is between the two halves of the cat: it moves behind it.
+    final body = {'text': text, 'from': 1, 'to': 6};
+    final ask = _obj(
+      await app.call('POST', '$url/ask', {...body, 'question': 'why?'}),
+    );
+    expect(ask['span'], ' kot');
+    expect(ask['from'], 1);
+    final prop = _obj(await app.call('POST', '$url/propose', body));
+    expect(prop['replacement'], ' kot rewritten');
+  });
+
   test('a failing Claude is 502 and the text stays', () async {
     final url = '/api/drafts/${await _draft(app)}';
     await app.call('PUT', url, {'text': 'keep', 'claude': <Object?>[]});

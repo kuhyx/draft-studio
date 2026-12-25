@@ -69,8 +69,8 @@ void main() {
 
   test('the guard lets the granted call through once', () {
     final cdp = FakeCdp();
-    final guard = Guard(cdp, cdp.clock)..begin([('POST', run1)]);
-    guard
+    final guard = Guard(cdp, cdp.clock)
+      ..begin([('POST', run1)])
       ..handle(paused('POST', run2, rid: 'a'))
       // Spent: once.
       ..handle(

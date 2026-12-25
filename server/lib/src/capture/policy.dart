@@ -153,13 +153,20 @@ final class Refusal {
 
 /// Casefolded, diacritics stripped (ł -> l), whitespace collapsed. A non-ASCII
 /// character that folds to no ASCII letter, digit or space stays as it is.
-String normalize(String text) {
+///
+/// Case is folded again after decomposing: "𝐃" only then becomes "D", which
+/// slipped past the deny-list in Python.
+String normalize(String text) => _plain(text, (folded) => folded.toLowerCase());
+
+/// [normalize], with [again] applied to what a non-ASCII character folds to.
+String _plain(String text, String Function(String folded) again) {
   final plain = StringBuffer();
   for (final rune in text.runes) {
     if (rune < 0x80) {
       plain.write(String.fromCharCode(rune).toLowerCase());
     } else {
-      plain.write(_folds[rune] ?? String.fromCharCode(rune));
+      final folded = _folds[rune];
+      plain.write(folded == null ? String.fromCharCode(rune) : again(folded));
     }
   }
   return plain.toString().split(_spaces).where((w) => w.isNotEmpty).join(' ');
@@ -170,9 +177,10 @@ Refusal? refusal(Target target) {
   if (target.field) return Refusal('input', target.tag);
   if (target.submit) return Refusal('submit', target.tag);
   for (final label in [target.text, target.aria, target.title, target.value]) {
-    final plain = normalize(label);
+    // Both forms: a styled capital may also end what stands before a stem.
+    final forms = [normalize(label), _plain(label, (folded) => folded)];
     for (final (stem, pattern) in _denied) {
-      if (pattern.hasMatch(plain)) return Refusal('deny-list', stem);
+      if (forms.any(pattern.hasMatch)) return Refusal('deny-list', stem);
     }
   }
   return null;

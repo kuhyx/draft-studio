@@ -115,4 +115,9 @@ void main() {
     environment['DRAFT_STUDIO_GMAIL'] = 'zzz';
     expect(() => makeGmail(tmp), throwsA(isA<ValueError>()));
   });
+
+  test('a set but empty DRAFT_STUDIO_GMAIL is refused, like in Python', () {
+    environment['DRAFT_STUDIO_GMAIL'] = '';
+    expect(() => makeGmail(tmp), throwsA(isA<ValueError>()));
+  });
 }

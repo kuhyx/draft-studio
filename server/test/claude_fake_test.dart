@@ -170,4 +170,9 @@ void main() {
     environment['DRAFT_STUDIO_CLAUDE'] = 'bogus';
     expect(makeClaude, throwsA(isA<ValueError>()));
   });
+
+  test('a set but empty DRAFT_STUDIO_CLAUDE is refused, like in Python', () {
+    environment['DRAFT_STUDIO_CLAUDE'] = '';
+    expect(makeClaude, throwsA(isA<ValueError>()));
+  });
 }

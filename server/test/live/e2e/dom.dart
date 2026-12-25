@@ -3,7 +3,7 @@
 library;
 
 /// Installed before the page's own scripts as `window.__e2e`.
-const semanticsProbe = r'''
+const semanticsProbe = '''
 window.__e2e = {
   all() {
     const roots = [document, ...[...document.querySelectorAll('*')]

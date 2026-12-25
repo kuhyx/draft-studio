@@ -26,6 +26,10 @@ import 'package:path/path.dart' as p;
 /// The longest a stop waits for answers being written.
 const drain = Duration(seconds: 15);
 
+/// What stops a server that was given no stop of its own. A test sets it: a
+/// real SIGTERM would end the whole test run.
+Stream<Object?> Function() sigterm = ProcessSignal.sigterm.watch;
+
 /// The command line of the server.
 typedef Options = ({int port, String build, String dist, String locales});
 
@@ -98,7 +102,7 @@ Deps makeDeps(Options options) {
 /// Serves until [stop] sends its first event, then finishes what is being
 /// written.
 Future<void> serve(Server server, Jobs? jobs, {Stream<Object?>? stop}) async {
-  await (stop ?? ProcessSignal.sigterm.watch()).first;
+  await (stop ?? sigterm()).first;
   await server.close();
   await jobs?.drain(drain);
 }

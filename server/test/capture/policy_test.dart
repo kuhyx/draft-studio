@@ -92,6 +92,21 @@ void main() {
     expect(policy.normalize('Ω'), 'Ω');
   });
 
+  test('a label in styled letters is read like a plain one', () {
+    expect(policy.normalize('𝐃𝐞𝐥𝐞𝐭𝐞 ㎒'), 'delete mhz');
+    for (final (label, stem) in [
+      ('𝐃𝐞𝐥𝐞𝐭𝐞', 'delete'),
+      ('𝐏𝐀𝐘', 'pay'),
+      ('𝐃pay', 'pay'),
+    ]) {
+      expect(
+        policy.refusal(policy.Target(ref: 'e1', tag: 'button', text: label)),
+        policy.Refusal('deny-list', stem),
+        reason: label,
+      );
+    }
+  });
+
   test('a login page', () {
     for (final (url, password, login) in [
       ('https://panel.example/login', false, true),

@@ -17,6 +17,7 @@ import 'package:draft_studio_server/src/jobs.dart';
 import 'package:draft_studio_server/src/json.dart';
 import 'package:draft_studio_server/src/mail.dart';
 import 'package:draft_studio_server/src/mailhtml.dart' as mailhtml;
+import 'package:draft_studio_server/src/proposals.dart' as proposals;
 import 'package:draft_studio_server/src/shotout.dart';
 import 'package:draft_studio_server/src/shots.dart';
 import 'package:draft_studio_server/src/store.dart';
@@ -143,14 +144,16 @@ class Api implements HeldHost {
       throw ApiError(400, 'bad-question');
     }
     final found = d.store.get(draftId);
+    // A position inside a surrogate pair must not split it.
+    final sel = (proposals.units(text, start), proposals.units(text, end));
     final answer = await d.claude.ask(
-      ctx(draftId, found, text: text, sel: (start, end), instruction: question),
+      ctx(draftId, found, text: text, sel: sel, instruction: question),
     );
     // The store answers a replayed job with what it already wrote.
     return d.store.addAsk(draftId, {
       'from': start,
       'to': end,
-      'span': text.substring(start, end),
+      'span': proposals.cut(text, start, end),
       'question': question,
       'answer': answer,
       ...?d.jobs?.tag(),
@@ -179,7 +182,7 @@ class Api implements HeldHost {
         draftId,
         found,
         text: text,
-        sel: (start, end),
+        sel: (proposals.units(text, start), proposals.units(text, end)),
         instruction: instruction,
         previous: previous,
       ),
@@ -208,7 +211,7 @@ class Api implements HeldHost {
         'previous': previous,
         'revises': revises,
       },
-      'kuhy': '${text.substring(start, end)}\n$previous',
+      'kuhy': '${proposals.cut(text, start, end)}\n$previous',
       'sources': sources,
       'answer': <String, Object?>{'text': out['replacement'], 'subject': ''},
       // A replay finds this answer held (`shots.dart`).

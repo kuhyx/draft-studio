@@ -94,7 +94,7 @@ final class FakeGmail implements Gmail {
 /// Picks the Gmail path from `DRAFT_STUDIO_GMAIL` (cli by default, fake for
 /// tests).
 Gmail makeGmail(String dataDir) =>
-    switch (getenv('DRAFT_STUDIO_GMAIL') ?? 'cli') {
+    switch (environment['DRAFT_STUDIO_GMAIL'] ?? 'cli') {
       'fake' => FakeGmail(p.join(dataDir, 'gmail-fake.json')),
       'cli' => CliGmail(binary: claudeBinary()),
       final mode => throw ValueError(

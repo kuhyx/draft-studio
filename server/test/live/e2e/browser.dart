@@ -134,7 +134,7 @@ class Browser {
   /// Another tab of this browser.
   Future<Tab> newTab() async {
     final made = await _call('Target.createTarget', {'url': 'about:blank'});
-    return _attach(made['targetId']! as String);
+    return await _attach(made['targetId']! as String);
   }
 
   /// Closes one tab; the browser stays.

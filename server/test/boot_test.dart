@@ -147,6 +147,19 @@ void main() {
     await stop.close();
   });
 
+  test('without a stop of its own the server ends on SIGTERM', () async {
+    final term = StreamController<Object?>();
+    final watch = sigterm;
+    sigterm = () => term.stream;
+    addTearDown(() => sigterm = watch);
+    final port = await _freePort();
+    final running = run(['--port', '$port']);
+    await _version(port);
+    term.add(null);
+    await running;
+    await term.close();
+  });
+
   test('a port in use reaches the caller', () async {
     final taken = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(taken.close);

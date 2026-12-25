@@ -278,7 +278,7 @@ void main() {
     expect('$grant $denial', startsWith('Grant('));
     expect('$denial', startsWith('Denial('));
     expect(
-      () => Grant.fromJson({
+      () => Grant.fromJson(const {
         'step': 0,
         'click': false,
         'requests': [

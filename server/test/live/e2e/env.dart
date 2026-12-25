@@ -65,6 +65,6 @@ final class Env {
 Env Function() useEnv({Map<String, String> extra = const {}}) {
   Env? env;
   setUpAll(() async => env = await Env.start(extra: extra));
-  tearDownAll(() async => env?.close());
+  tearDownAll(() async => await env?.close());
   return () => env!;
 }

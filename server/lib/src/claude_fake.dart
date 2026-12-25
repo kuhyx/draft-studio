@@ -273,7 +273,7 @@ class FakeClaude implements Claude {
 
 /// Picks the adapter from `DRAFT_STUDIO_CLAUDE` (cli by default, fake for
 /// tests).
-Claude makeClaude() => switch (getenv('DRAFT_STUDIO_CLAUDE') ?? 'cli') {
+Claude makeClaude() => switch (environment['DRAFT_STUDIO_CLAUDE'] ?? 'cli') {
   'fake' => FakeClaude(),
   'cli' => CliClaude(binary: claudeBinary()),
   final mode => throw ValueError(

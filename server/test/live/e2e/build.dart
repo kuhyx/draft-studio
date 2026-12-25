@@ -7,7 +7,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 /// The repository, seen from `server/`, where `dart test` runs.
-final String repo = p.dirname(p.absolute('.'));
+final String repo = p.dirname(Directory.current.path);
 
 /// Never /tmp (tmpfs): profiles and data folders live under the scratch root.
 final String scratchRoot =

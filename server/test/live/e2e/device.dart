@@ -2,7 +2,6 @@
 library;
 
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:draft_studio_server/src/json.dart';
 
@@ -63,7 +62,7 @@ extension Device on Tab {
     while (node == null) {
       if (DateTime.now().isAfter(until)) throw StateError('no file chooser');
       await js('1');
-      sleep(const Duration(milliseconds: 20));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
     }
     await call('DOM.setFileInputFiles', {
       'files': paths,

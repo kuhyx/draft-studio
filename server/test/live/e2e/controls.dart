@@ -204,7 +204,7 @@ extension Controls on Tab {
   /// Focuses a field and replaces what it holds.
   Future<void> fill(String label, String text, {int nth = 0}) async {
     await click(label, role: 'textbox', nth: nth);
-    await wait("window.__e2e.focused()?.value !== undefined", what: 'focus');
+    await wait('window.__e2e.focused()?.value !== undefined', what: 'focus');
     if ((await focusedText()).isNotEmpty) {
       await selectAll();
       await key('Backspace');

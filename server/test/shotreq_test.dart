@@ -27,14 +27,13 @@ void main() {
       'url': 'https://panel.example/',
       'steps': [
         <String, Object?>{
-          'kind': 'type',
-          'text': 'Domena',
+          'kind': 'goto',
+          'text': 'https://panel.example/dns',
           'role': 'button',
           'lands': 'nowhere',
-          'value': 'x',
         },
       ],
-      'highlight': 'Domena',
+      'highlight': 'DNS',
       'alt': 'a',
     }, key: 'a');
     expect('${shot.toJson()['steps']}', isNot(contains('nowhere')));
