@@ -107,6 +107,38 @@ class Ask {
   final String answer;
 }
 
+/// A text that the draft once had.
+@immutable
+class Version {
+  /// Creates the version.
+  const new({required this.number, required this.at, required this.body});
+
+  /// Reads the texts out of the server's history, oldest first.
+  static List<Version> listFrom(List<Object?> json) => [
+    for (final item in json)
+      if (item case {
+        'v': final int number,
+        'ts': final num seconds,
+        'text': final String text,
+        'claude': final List<Object?> claude,
+      })
+        Version(
+          number: number,
+          at: DateTime.fromMillisecondsSinceEpoch((seconds * 1000).round()),
+          body: Tinted(text, readRanges(claude)),
+        ),
+  ];
+
+  /// Counts the saves.
+  final int number;
+
+  /// When it was saved.
+  final DateTime at;
+
+  /// The text, with Claude's stretches.
+  final Tinted body;
+}
+
 /// A draft as the server holds it.
 @immutable
 class DraftState {

@@ -172,6 +172,15 @@ class WorkingCopy {
     _setBody(Tinted(text, carryRanges(_body.claude, [splice])));
   }
 
+  /// Puts the older text [body] in place, as one step.
+  void restore(Tinted body) {
+    if (body.text == _body.text) return;
+    _mark();
+    _typed = null;
+    _redo.clear();
+    _setBody(body);
+  }
+
   /// The changes inside [proposal], word by word, where they lie in [body].
   List<Splice> hunksOf(Proposal proposal) => [
     for (final Splice(:from, :to, :insert) in diffWords(

@@ -10,7 +10,9 @@ import 'package:draft_studio/src/draft_link.dart';
 import 'package:draft_studio/src/draft_parts.dart';
 import 'package:draft_studio/src/draft_session.dart';
 import 'package:draft_studio/src/draft_text_controller.dart';
+import 'package:draft_studio/src/editor_tools.dart';
 import 'package:draft_studio/src/edits.dart';
+import 'package:draft_studio/src/history_sheet.dart';
 import 'package:draft_studio/src/notice.dart';
 import 'package:draft_studio/src/proposal_card.dart';
 import 'package:material_ui/material_ui.dart';
@@ -211,47 +213,18 @@ class _DraftEditorState extends State<DraftEditor> {
     ),
   );
 
-  Widget _tools() {
-    final isApproved = _session.isApproved;
-    final jobs = _session.jobs;
-    return Row(
-      children: [
-        StatusButton(
-          status: _session.status,
-          onPressed: () => unawaited(_refresh()),
-        ),
-        const Spacer(),
-        IconButton(
-          tooltip: 'Undo',
-          onPressed: _session.canUndo ? _session.undo : null,
-          icon: const Icon(Icons.undo),
-        ),
-        IconButton(
-          tooltip: 'Redo',
-          onPressed: _session.canRedo ? _session.redo : null,
-          icon: const Icon(Icons.redo),
-        ),
-        IconButton(
-          tooltip: isApproved ? 'Take the approval back' : 'Approve this text',
-          isSelected: isApproved,
-          onPressed: jobs.contains(DraftJob.approve)
-              ? null
-              : () =>
-                    unawaited(_do(_session.setApproved(approved: !isApproved))),
-          icon: const Icon(Icons.check_circle_outline),
-          selectedIcon: const Icon(Icons.check_circle),
-        ),
-        if (_session.seed.isMail)
-          IconButton(
-            tooltip: 'Put it in your Gmail drafts',
-            onPressed: jobs.contains(DraftJob.gmail)
-                ? null
-                : () => unawaited(_do(_session.toGmail())),
-            icon: const Icon(Icons.outgoing_mail),
-          ),
-      ],
-    );
-  }
+  Widget _tools() => EditorTools(
+    session: _session,
+    onRefresh: () => unawaited(_refresh()),
+    onDone: _do,
+    more: [
+      MenuLine(
+        Icons.history,
+        'Earlier texts',
+        () => unawaited(_do(pickVersion(context, _session))),
+      ),
+    ],
+  );
 
   List<Widget> _content() => [
     if (_link == LinkState.signIn)

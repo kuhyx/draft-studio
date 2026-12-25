@@ -120,7 +120,9 @@ void main() {
     final server = FakeServer()
       ..write('a')
       ..write('b');
-    expect(await server.api.versions('d1'), [(0, 'a'), (1, 'b')]);
+    final all = await server.api.versions('d1');
+    expect(all.map((v) => (v.number, v.body.text)), [(0, 'a'), (1, 'b')]);
+    expect(all.last.at.difference(all.first.at), const Duration(minutes: 1));
     server.before = (_, _) => reply({'x': 1});
     await expectLater(
       server.api.versions('d1'),

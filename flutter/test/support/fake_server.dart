@@ -137,7 +137,13 @@ class FakeServer {
     approved = approved && now == text;
     text = now;
     version++;
-    history.add({'v': version, 'text': text});
+    history.add({
+      'v': version,
+      'ts': 1798000000 + version * 60,
+      'type': 'save',
+      'text': text,
+      'claude': state['claude'],
+    });
   }
 
   /// Claude proposes [replacement] for [from] to [to].

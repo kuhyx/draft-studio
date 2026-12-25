@@ -56,14 +56,10 @@ class DraftApi {
   Future<DraftState> open(DraftSeed seed) async =>
       _state(await _send('open', seed.toJson()));
 
-  /// Every version of the draft, oldest first: `(version, text)`.
-  Future<List<(int, String)>> versions(String id) async =>
+  /// Every version of the draft, oldest first.
+  Future<List<Version>> versions(String id) async =>
       switch (await _send('drafts/$id/history')) {
-        {'versions': final List<Object?> all} => [
-          for (final item in all)
-            if (item case {'v': final int version, 'text': final String text})
-              (version, text),
-        ],
+        {'versions': final List<Object?> all} => Version.listFrom(all),
         _ => throw const DraftApiException('bad-response'),
       };
 

@@ -45,6 +45,9 @@ enum DraftJob {
 
   /// His own yes or no to the text.
   approve,
+
+  /// Something to look at.
+  load,
 }
 
 /// What a request to Claude is about.
@@ -140,6 +143,9 @@ class DraftSession extends ChangeNotifier {
 
   /// Drops [proposal].
   void reject(Proposal proposal) => _edit((copy) => copy.reject(proposal));
+
+  /// Puts the older text [body] in place.
+  void restore(Tinted body) => _edit((copy) => copy.restore(body));
 
   /// Takes the last step back.
   void undo() => _edit((copy) => copy.undo());
@@ -250,8 +256,9 @@ class DraftSession extends ChangeNotifier {
     if (sent.contains(now.body.text)) {
       base = now.body.text;
     } else if (sent.isNotEmpty && known != null && now.version != known) {
-      for (final (version, text) in await api.versions(now.id)) {
-        if (version > known && sent.contains(text)) base = text;
+      for (final old in await api.versions(now.id)) {
+        final text = old.body.text;
+        if (old.number > known && sent.contains(text)) base = text;
       }
     }
     _copy.adopt(now, base: base);
@@ -294,7 +301,7 @@ class DraftSession extends ChangeNotifier {
   Future<DraftNotice?> ask(String question, {Range? selection}) {
     final text = body.text;
     final (from, to) = selection ?? (0, text.length);
-    return _work(DraftJob.ask, (api, id) async {
+    return work(DraftJob.ask, (api, id) async {
       await api.ask(id, {
         'text': text,
         'from': from,
@@ -311,7 +318,7 @@ class DraftSession extends ChangeNotifier {
   Future<DraftNotice?> rewrite(String instruction, {Range? selection}) {
     final text = body.text;
     final (:span, :previous, :revises) = targetOf(selection);
-    return _work(DraftJob.rewrite, (api, id) async {
+    return work(DraftJob.rewrite, (api, id) async {
       final outcome = await api.propose(id, {
         'text': text,
         'from': span.$1,
@@ -333,7 +340,7 @@ class DraftSession extends ChangeNotifier {
   /// Marks the text as fit to send, or takes that back.
   Future<DraftNotice?> setApproved({required bool approved}) {
     final text = body.text;
-    return _work(
+    return work(
       DraftJob.approve,
       (api, id) => _inTurn(() async {
         await _adopt(
@@ -346,16 +353,16 @@ class DraftSession extends ChangeNotifier {
   }
 
   /// Puts the approved mail in Gmail's drafts.
-  Future<DraftNotice?> toGmail() => _work(DraftJob.gmail, (api, id) async {
+  Future<DraftNotice?> toGmail() => work(DraftJob.gmail, (api, id) async {
     await api.toGmail(id);
     return DraftNotice.inGmail;
   });
 
-  /// Does [work] on the server once it has all that is here; answers what the
+  /// Does [task] on the server once it has all that is here; answers what the
   /// owner should hear.
-  Future<DraftNotice?> _work(
+  Future<DraftNotice?> work(
     DraftJob job,
-    Future<DraftNotice?> Function(DraftApi api, String id) work,
+    Future<DraftNotice?> Function(DraftApi api, String id) task,
   ) async {
     _jobs.add(job);
     _tell();
@@ -366,7 +373,7 @@ class DraftSession extends ChangeNotifier {
       if (api == null || server == null || _status == DraftStatus.offline) {
         return DraftNotice.offline;
       }
-      return await work(api, server.id);
+      return await task(api, server.id);
     } on DraftApiException catch (error) {
       return DraftNotice.fromCode(error.code);
     } on PcException catch (error) {

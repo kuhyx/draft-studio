@@ -21,6 +21,9 @@ enum DraftNotice {
   /// The Gmail draft is there.
   inGmail('It is in your Gmail drafts. Send it from there.'),
 
+  /// An older text is in place.
+  restored('That text is back. Undo returns to the newer one.'),
+
   /// The PC did not answer.
   offline(
     'Your PC does not answer. Your text is safe on this device.',

@@ -240,4 +240,15 @@ void main() {
     );
     expect(() => WorkingCopy.fromJson(seed, const {}), throwsFormatException);
   });
+
+  test('an older text comes back as one step', () {
+    final copy = WorkingCopy(const DraftSeed(key: 'a/b', text: 'new'))
+      ..restore(const Tinted('old', [(0, 1)]));
+    expect(copy.body.text, 'old');
+    expect(copy.body.claude, [(0, 1)]);
+    copy.undo();
+    expect(copy.body.text, 'new');
+    copy.restore(const Tinted('new', []));
+    expect((copy.canUndo, copy.canRedo), (false, true));
+  });
 }

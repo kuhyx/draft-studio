@@ -149,6 +149,34 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('brings an earlier text back', (tester) async {
+    await show(tester);
+    await more(tester, 'Earlier texts');
+    expect(find.text('No earlier texts'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    server.write('one\ntwo\nthree\nfour\nfive');
+    server.write('something else');
+    await tester.pump(DraftEditor.every);
+    await tester.pumpAndSettle();
+    await more(tester, 'Earlier texts');
+    final long = find.text('one\ntwo\nthree\nfour\nfive');
+    expect(tester.widget<Text>(long).maxLines, 3);
+    await tester.tap(long);
+    await tester.pump();
+    expect(tester.widget<Text>(long).maxLines, isNull);
+    await tester.tap(find.byTooltip('Bring this text back').first);
+    await tester.pumpAndSettle();
+    expect(find.text(DraftNotice.restored.text), findsOneWidget);
+    expect(controller(tester).text, 'one\ntwo\nthree\nfour\nfive');
+    await tap(tester, 'Undo');
+    expect(controller(tester).text, 'something else');
+    server.before = (_, _) => throw off;
+    await more(tester, 'Earlier texts');
+    expect(find.text(DraftNotice.offline.text), findsOneWidget);
+    await close(tester);
+  });
+
   testWidgets('leaving at once is fine', (tester) async {
     await tester.pumpWidget(DraftStudioView(seed: seed, link: link));
     await close(tester);

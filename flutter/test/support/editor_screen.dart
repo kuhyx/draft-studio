@@ -71,6 +71,13 @@ Future<void> tap(WidgetTester tester, String tip) async {
   await tester.pumpAndSettle();
 }
 
+/// Chooses [line] in the menu.
+Future<void> more(WidgetTester tester, String line) async {
+  await tap(tester, 'More');
+  await tester.tap(find.text(line));
+  await tester.pumpAndSettle();
+}
+
 /// Writes to Claude: opens the bar with [tip], types [words], sends them.
 Future<void> say(WidgetTester tester, String tip, String words) async {
   await tap(tester, tip);
