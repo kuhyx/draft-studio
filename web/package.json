@@ -23,9 +23,9 @@
     "@codemirror/state": "6.7.6",
     "@codemirror/view": "6.44.4",
     "@kuhyx/kuhy-credit": "github:kuhyx/utils#kuhy-credit-v0.3.0&path:kuhy_credit/web",
-    "@kuhyx/web-ui": "github:kuhyx/utils#web_ui-v0.6.4&path:/web_ui",
+    "@kuhyx/web-ui": "github:kuhyx/utils#web_ui-v0.6.5&path:/web_ui",
     "astro": "7.5.3",
-    "diff": "9.0.0",
+    "diff": "10.0.1",
     "zod": "4.6.7"
   },
   "devDependencies": {

@@ -29,7 +29,6 @@ body {
   padding-block: var(--space-2);
   padding-inline: var(--space-3);
   border-block-end: 1px solid var(--border);
-  background: var(--surface-1);
 }
 /* kuhy's 4K screen runs at device pixel ratio 1: scale everything up there. */
 @media (min-width: 2400px) {
