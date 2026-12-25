@@ -1,0 +1,19 @@
+name: draft_studio_server
+description: >-
+  Draft Studio's server: keeps the drafts on this PC, runs Claude, takes
+  screenshots, and serves the web page and the apps.
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  crypto: 3.0.8
+  logging: 1.3.0
+  path: 1.9.1
+
+dev_dependencies:
+  coverage: 1.16.2
+  test: 1.34.0
+  very_good_analysis: ^11.1.0
