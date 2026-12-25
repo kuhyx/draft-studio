@@ -9,8 +9,22 @@ import 'package:draft_studio_server/src/atomic.dart';
 /// A JSON object.
 typedef Json = Map<String, Object?>;
 
-/// [value] on one line.
-String encode(Object? value) => jsonEncode(value);
+/// The JSON object [text] holds; a [FormatException] for anything else.
+Json jsonObject(String text) => switch (jsonDecode(text)) {
+  final Json object => object,
+  _ => throw const FormatException('not a JSON object'),
+};
+
+/// [value] on one line, spaced like Python's `json.dumps`, which wrote the
+/// data folder before and whose lines the job and history files keep.
+String encode(Object? value) => switch (value) {
+  Map() => '{${value.entries.map(_member).join(', ')}}',
+  List() => '[${value.map(encode).join(', ')}]',
+  _ => jsonEncode(value),
+};
+
+String _member(MapEntry<Object?, Object?> entry) =>
+    '${jsonEncode('${entry.key}')}: ${encode(entry.value)}';
 
 /// [value] as the draft folders keep it: one space per level.
 String encodePretty(Object? value) =>

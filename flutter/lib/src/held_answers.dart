@@ -60,11 +60,20 @@ class HeldAnswers extends ChangeNotifier {
       while (_again && !_closed) {
         _again = false;
         final (:held, :released) = await api.held(id);
+        // The listing before this one knows where a released answer was to go.
+        final before = _list;
         _show(held);
         if (released.isEmpty) continue;
         await api.collect(id, [for (final one in released) one.id]);
         await _session.sync();
         for (final one in released) {
+          final span = before
+              .where((was) => was.id == one.id)
+              .firstOrNull
+              ?.span;
+          if ((one.signal, span) case (final kind?, final span?)) {
+            _session.signals.pulse(kind, span);
+          }
           onNews?.call(switch (one.outcome) {
             Outcome.dropped => DraftNotice.dropped,
             Outcome.partial => DraftNotice.shotMissing,

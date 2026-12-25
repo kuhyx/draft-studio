@@ -60,7 +60,8 @@ Map<String, Map<int, int>> _hits(Directory folder) {
   final hits = <String, Map<int, int>>{};
   for (final file in folder.listSync(recursive: true).whereType<File>()) {
     final data = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
-    for (final item in data['coverage'] as List<dynamic>) {
+    // A suite whose tests are all skipped (live) leaves a file with no list.
+    for (final item in data['coverage'] as List<dynamic>? ?? const []) {
       final {'source': String source, 'hits': List<dynamic> pairs} =
           item as Map<String, dynamic>;
       if (!source.startsWith(own)) continue;

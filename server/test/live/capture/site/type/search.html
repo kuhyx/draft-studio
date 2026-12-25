@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pl">
+<head><meta charset="utf-8"><title>Dodaj firmę</title>
+<style>body{font:20px sans-serif;margin:40px} input{font:20px sans-serif;width:520px;padding:8px} li{margin:8px 0}</style>
+</head>
+<body>
+<h1>Znajdź swoją firmę</h1>
+<form action="/type/claim" method="post">
+  <input id="q" name="q" placeholder="Wpisz nazwę firmy" value="stary tekst" autocomplete="off">
+  <button type="submit">Dalej</button>
+</form>
+<ul id="results"></ul>
+<script>
+  const q = document.getElementById('q'), out = document.getElementById('results');
+  q.addEventListener('input', () => {
+    out.innerHTML = '';
+    if (q.value !== 'Gabinet Kalisz') return;
+    for (const where of ['ul. Czaszkowska 12, Kalisz', 'ul. Hoża 5, Warszawa']) {
+      const li = document.createElement('li');
+      li.textContent = where;
+      out.append(li);
+    }
+  });
+</script>
+</body>
+</html>

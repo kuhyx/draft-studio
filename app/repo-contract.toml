@@ -1,0 +1,3 @@
+# The page the local server shows in a browser tab: no launcher ever shows it.
+[launcher_icon]
+skip = "a web page behind a loopback server, never installed as an app"

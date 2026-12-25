@@ -1,17 +1,17 @@
 #!/bin/bash
 # Health check: the port serves the wanted build id and the API answers.
 # Usage: health.sh [port]   Exit 0 healthy, 1 not.
-# The wanted build is DS_WANT, else the id stamped in ${DS_WEB:-<this checkout>/web}/dist.
+# The wanted build is DS_WANT, else the id stamped in ${DS_RELEASES:-<this checkout>/release}/live.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 readonly REPO
 readonly PORT="${1:-8794}"
-readonly WEB="${DS_WEB:-$REPO/web}"
+readonly RELEASES="${DS_RELEASES:-$REPO/release}"
 
 main() {
     local want got=""
-    want="${DS_WANT:-$(cat "$WEB/dist/build-id")}"
+    want="${DS_WANT:-$(cat "$RELEASES/live/web/build-id")}"
     for _ in $(seq 1 100); do
         got="$(curl -fsS --max-time 2 "http://127.0.0.1:$PORT/version" 2> /dev/null || true)"
         [[ "$got" == *"\"$want\""* ]] && break
@@ -22,7 +22,7 @@ main() {
         exit 1
     fi
     curl -fsS --max-time 2 "http://127.0.0.1:$PORT/api/drafts" > /dev/null
-    curl -fsS --max-time 2 "http://127.0.0.1:$PORT/" | grep -q "$want"
+    [[ "$(curl -fsS --max-time 2 "http://127.0.0.1:$PORT/")" == *"$want"* ]] || { echo "health: the page is not build $want" >&2; exit 1; }
     echo "healthy: build $want on 127.0.0.1:$PORT"
 }
 

@@ -6,4 +6,4 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 [[ -d web/node_modules ]] || pnpm --dir web install --frozen-lockfile
 rm -rf build/site
 SITE_APP=1 pnpm --dir web exec astro build --outDir ../build/site
-cp -r locales build/site/locales
+cp -R locales build/site/locales

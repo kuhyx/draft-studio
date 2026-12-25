@@ -1,0 +1,13 @@
+# `live` tests drive the real thing (headless chromium, a throwaway systemd
+# unit): a plain `dart test` and tool/cover.dart skip them. Run them with
+# `dart test -P live`.
+tags:
+  live:
+    skip: 'needs the real thing: dart test -P live'
+    timeout: 5m
+
+presets:
+  live:
+    include_tags: live
+    run_skipped: true
+    concurrency: 1

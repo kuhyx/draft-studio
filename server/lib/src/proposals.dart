@@ -222,16 +222,13 @@ Json accepted(Json data, Json one, String newSpan) {
   final (start, end) = (_int(one, 'from'), _int(one, 'to'));
   final delta = newSpan.length - (end - start);
   final whole = newSpan == one['replacement'];
+  Json moved(Json q) => _int(q, 'from') < end
+      ? q
+      : {...q, 'from': _int(q, 'from') + delta, 'to': _int(q, 'to') + delta};
   final list = <Json>[
     for (final q in listOf(data))
       if (q['id'] != one['id'])
-        _int(q, 'from') < end
-            ? q
-            : {
-                ...q,
-                'from': _int(q, 'from') + delta,
-                'to': _int(q, 'to') + delta,
-              }
+        moved(q)
       else if (!whole)
         {...one, 'to': start + newSpan.length, 'rev': _int(one, 'rev') + 1},
   ];

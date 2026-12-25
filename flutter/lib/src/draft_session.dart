@@ -3,7 +3,6 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math';
 
 import 'package:draft_studio/src/draft_api.dart';
 import 'package:draft_studio/src/edits.dart';
@@ -11,62 +10,31 @@ import 'package:draft_studio/src/held_answers.dart';
 import 'package:draft_studio/src/models.dart';
 import 'package:draft_studio/src/notice.dart';
 import 'package:draft_studio/src/picture_refs.dart';
+import 'package:draft_studio/src/session_types.dart';
+import 'package:draft_studio/src/signals.dart';
 import 'package:draft_studio/src/working_copy.dart';
 import 'package:flutter/foundation.dart';
 import 'package:relay_http_flutter/relay_http_flutter.dart' show PcException;
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Where the owner's text is.
-enum DraftStatus {
-  /// Only here; no connection was made yet.
-  local,
+export 'package:draft_studio/src/session_types.dart';
 
-  /// On its way.
-  saving,
-
-  /// On the PC too.
-  saved,
-
-  /// Only here: the PC did not answer. The next sync tries again.
-  offline,
-
-  /// Only here: the PC refused it. The next sync tries again.
-  refused,
-}
-
-/// What the owner waits for.
-enum DraftJob {
-  /// An answer to his question.
-  ask,
-
-  /// Other words.
-  rewrite,
-
-  /// Claude's questions, or the first text.
-  brief,
-
-  /// The draft in Gmail.
-  gmail,
-
-  /// His own yes or no to the text.
-  approve,
-
-  /// Something to look at.
-  load,
-
-  /// A picture on its way to the PC.
-  picture,
-}
-
-/// What a request to Claude is about.
-typedef Target = ({Range span, String previous, List<int> revises});
+part 'session_saved.dart';
 
 /// Holds a draft open. Every edit counts at once and is kept on the device;
 /// the server gets it a moment later, or when the connection is back.
 class DraftSession extends ChangeNotifier {
-  /// Opens the copy of [seed] on this device. [connect] adds the server.
-  new({required this.seed, required this._prefs, this.clock = DateTime.now}) {
+  /// Opens the copy of [seed] on this device, kept in [copies] or else in
+  /// [prefs]; one of both must be given. [connect] adds the server.
+  new({
+    required this.seed,
+    SharedPreferences? prefs,
+    CopyStore? copies,
+    this.saveAfter = saveDelay,
+    this.clock = DateTime.now,
+  }) : _copies = copies ?? PrefsCopyStore(prefs!) {
     _copy = _restore();
+    signals = Signals(_copy.body.text);
   }
 
   /// How long the owner must pause before his text goes out.
@@ -75,10 +43,19 @@ class DraftSession extends ChangeNotifier {
   /// Which draft it is.
   final DraftSeed seed;
 
+  /// How long this session waits before it saves.
+  final Duration saveAfter;
+
+  /// The places in the text that have something to show for a moment.
+  late final Signals signals;
+
   /// The time now.
   final DateTime Function() clock;
 
-  final SharedPreferences _prefs;
+  final CopyStore _copies;
+
+  /// The saved version that [undoSaved] shows; null after any other edit.
+  int? _shownSaved;
   late final WorkingCopy _copy;
   DraftApi? _api;
   DraftStatus _status = DraftStatus.local;
@@ -93,7 +70,7 @@ class DraftSession extends ChangeNotifier {
   Future<void>? _next;
 
   WorkingCopy _restore() {
-    final kept = _prefs.getString(seed.place);
+    final kept = _copies.read(seed.place);
     if (kept == null) return WorkingCopy(seed);
     try {
       return WorkingCopy.fromJson(seed, jsonDecode(kept));
@@ -101,6 +78,12 @@ class DraftSession extends ChangeNotifier {
       return WorkingCopy(seed);
     }
   }
+
+  /// The state the server gave last; null before its first answer.
+  DraftState? get server => _copy.server;
+
+  /// Whether something here has not reached the server. [sync] sends it now.
+  bool get isDirty => _copy.isDirty;
 
   /// The text, with Claude's stretches.
   Tinted get body => _copy.body;
@@ -217,6 +200,7 @@ class DraftSession extends ChangeNotifier {
   void redo() => _edit((copy) => copy.redo());
 
   void _edit(void Function(WorkingCopy copy) change) {
+    _shownSaved = null;
     change(_copy);
     _keep();
     _saveSoon();
@@ -226,12 +210,12 @@ class DraftSession extends ChangeNotifier {
   void _saveSoon() {
     _pause?.cancel();
     if (_closed || _api == null || !_copy.isDirty) return;
-    _pause = Timer(saveDelay, () => unawaited(_run()));
+    _pause = Timer(saveAfter, () => unawaited(_run()));
   }
 
   void _keep() {
     if (_closed) return;
-    unawaited(_prefs.setString(seed.place, jsonEncode(_copy)));
+    unawaited(_copies.write(seed.place, jsonEncode(_copy)));
   }
 
   /// Uses [api] from now on, and brings both sides together.
@@ -287,6 +271,13 @@ class DraftSession extends ChangeNotifier {
     }
   }
 
+  /// Every change of the text moves the signals with it.
+  @override
+  void notifyListeners() {
+    signals.follow(body.text);
+    super.notifyListeners();
+  }
+
   void _show(DraftStatus status) {
     _status = status;
     _tell();
@@ -316,7 +307,11 @@ class DraftSession extends ChangeNotifier {
 
   /// Takes [now] in. A save whose answer got lost may be part of it: then the
   /// owner's text grew from that one, and must not come in twice.
-  Future<void> _adopt(DraftApi api, DraftState now) async {
+  Future<void> _adopt(
+    DraftApi api,
+    DraftState now, {
+    bool takeOver = false,
+  }) async {
     final sent = [..._copy.sent];
     final known = _copy.server?.version;
     String? base;
@@ -328,55 +323,32 @@ class DraftSession extends ChangeNotifier {
         if (old.number > known && sent.contains(text)) base = text;
       }
     }
-    _copy.adopt(now, base: base);
+    final before = proposals;
+    takeOver ? _copy.takeOver(now) : _copy.adopt(now, base: base);
+    signals.dropped(before, proposals, now.gone, body.text);
     _keep();
     _tell();
   }
 
-  /// What a request about [selection] is about. Without a selection it is the
-  /// whole text. Claude's open changes there belong to it: he revises them.
-  Target targetOf(Range? selection) {
-    var (from, to) = selection ?? (0, body.text.length);
-    final hit = [
-      for (final proposal in proposals)
-        if (proposal.from == proposal.to
-            ? from <= proposal.from && proposal.to <= to
-            : proposal.from < to && from < proposal.to)
-          proposal,
-    ];
-    for (final proposal in hit) {
-      from = min(from, proposal.from);
-      to = max(to, proposal.to);
-    }
-    return (
-      span: (from, to),
-      previous: hit.isEmpty
-          ? ''
-          : applySplices(body.text.substring(from, to), [
-              for (final proposal in hit)
-                Splice(
-                  proposal.from - from,
-                  proposal.to - from,
-                  proposal.replacement,
-                ),
-            ]),
-      revises: [for (final proposal in hit) proposal.id],
-    );
-  }
+  /// What a request about [selection] is about.
+  Target targetOf(Range? selection) =>
+      targetIn(body.text, proposals, selection);
 
   /// Asks Claude [question] about [selection]. The answer comes in [asks].
   Future<DraftNotice?> ask(String question, {Range? selection}) {
     final text = body.text;
     final (from, to) = selection ?? (0, text.length);
-    return work(DraftJob.ask, (api, id) async {
-      await api.ask(id, {
-        'text': text,
-        'from': from,
-        'to': to,
-        'question': question,
+    return signals.watch((from, to), text, (at) {
+      return work(DraftJob.ask, (api, id) async {
+        await api.ask(id, {
+          'text': text,
+          'from': from,
+          'to': to,
+          'question': question,
+        });
+        await sync();
+        return null;
       });
-      await sync();
-      return null;
     });
   }
 
@@ -385,23 +357,26 @@ class DraftSession extends ChangeNotifier {
   Future<DraftNotice?> rewrite(String instruction, {Range? selection}) {
     final text = body.text;
     final (:span, :previous, :revises) = targetOf(selection);
-    return work(DraftJob.rewrite, (api, id) async {
-      final outcome = await api.propose(id, {
-        'text': text,
-        'from': span.$1,
-        'to': span.$2,
-        'instruction': instruction,
-        'previous': previous,
-        'revises': revises,
+    return signals.watch(span, text, (at) {
+      return work(DraftJob.rewrite, (api, id) async {
+        final (outcome, signal) = await api.proposeMarked(id, {
+          'text': text,
+          'from': span.$1,
+          'to': span.$2,
+          'instruction': instruction,
+          'previous': previous,
+          'revises': revises,
+        });
+        await sync();
+        if (signal != null) signals.pulse(signal, at.span);
+        return switch (outcome) {
+          Outcome.proposed => null,
+          Outcome.partial => DraftNotice.shotMissing,
+          Outcome.unchanged => DraftNotice.unchanged,
+          Outcome.dropped => DraftNotice.dropped,
+          Outcome.held => DraftNotice.held,
+        };
       });
-      await sync();
-      return switch (outcome) {
-        Outcome.proposed => null,
-        Outcome.partial => DraftNotice.shotMissing,
-        Outcome.unchanged => DraftNotice.unchanged,
-        Outcome.dropped => DraftNotice.dropped,
-        Outcome.held => DraftNotice.held,
-      };
     });
   }
 
@@ -484,6 +459,7 @@ class DraftSession extends ChangeNotifier {
       unawaited(_run());
     }
     _closed = true;
+    signals.dispose();
     held.dispose();
     super.dispose();
   }

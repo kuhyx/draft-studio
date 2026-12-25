@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="pl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ekran</title>
+<style>body{font:18px sans-serif;margin:16px} button{font:18px sans-serif;width:100%;padding:12px}</style>
+</head>
+<body>
+<p id="what"></p>
+<button>Zgłoś prawo do tej firmy</button>
+<script>
+  const phone = /iPhone/.test(navigator.userAgent) && matchMedia('(pointer: coarse)').matches;
+  document.getElementById('what').textContent = `${phone ? 'telefon' : 'komputer'} ${innerWidth}`;
+</script>
+</body>
+</html>

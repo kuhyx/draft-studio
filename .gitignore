@@ -20,6 +20,8 @@ web/dist
 web/dist.*
 web/.astro/
 web/coverage/
+release/
+server/.dart_tool/
 .venv/
 __pycache__/
 .coverage

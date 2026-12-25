@@ -1,7 +1,7 @@
 #!/bin/bash
 # Install draft studio as a systemd --user service on 127.0.0.1:8794 from the
 # clone this script lives in (expected: ~/src/draft-studio). Idempotent.
-# Needs: python3 (stdlib only at runtime), node + pnpm (build), chromium at
+# Needs: flutter with its dart (build only), chromium at
 # /usr/bin/chromium (PDF export; installed here if missing), and the
 # claude CLI at ~/.local/bin/claude logged in to kuhy's subscription.
 set -euo pipefail
@@ -15,7 +15,7 @@ need() {
     command -v "$1" > /dev/null || { echo "install: missing $1" >&2; exit 1; }
 }
 
-# PDF export prints with /usr/bin/chromium (draft_studio/export.py). Any package
+# PDF export prints with /usr/bin/chromium (server/lib/src/export.dart). Any package
 # providing "chromium" counts (kuhy's box: ungoogled-chromium-bin).
 ensure_chromium() {
     if ! pacman -Q chromium > /dev/null 2>&1; then
@@ -25,11 +25,8 @@ ensure_chromium() {
 }
 
 ensure_tools() {
-    need python3
-    need node
-    if ! command -v pnpm > /dev/null; then
-        corepack enable pnpm 2> /dev/null || npm install -g pnpm
-    fi
+    need flutter
+    need dart
     ensure_chromium
     [[ -x "$HOME/.local/bin/claude" ]] || echo "install: warning: $HOME/.local/bin/claude missing; Claude actions will show the error icon" >&2
 }
@@ -47,7 +44,7 @@ install_phone_bridge() {
 }
 
 main() {
-    # DRAFT_STUDIO_SKIP_BUILD=1 reuses an existing web/dist (sandbox tests).
+    # DRAFT_STUDIO_SKIP_BUILD=1 reuses the live release (sandbox tests).
     [[ "${DRAFT_STUDIO_SKIP_BUILD:-}" == 1 ]] || ensure_tools
     mkdir -p "$HOME/.config/systemd/user" "$HOME/.local/share/draft-studio"
     chmod 700 "$HOME/.local/share/draft-studio"

@@ -5,7 +5,9 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:draft_studio/src/held.dart';
+import 'package:draft_studio/src/history.dart';
 import 'package:draft_studio/src/models.dart';
+import 'package:draft_studio/src/signals.dart';
 import 'package:http/http.dart' as http;
 
 /// The server refused; [code] is its short word for the reason.
@@ -43,6 +45,13 @@ class DraftApi {
   Future<DraftState> open(DraftSeed seed) async =>
       _state(await _send('open', seed.toJson()));
 
+  /// The draft [id] as it is now.
+  Future<DraftState> get(String id) async => _state(await _send('drafts/$id'));
+
+  /// Brings back version [number] as a new version.
+  Future<DraftState> restore(String id, int number) async =>
+      _state(await _send('drafts/$id/restore', {'v': number}));
+
   /// The drafts, newest first, as they came.
   Future<Object?> list() => _send('drafts');
 
@@ -66,8 +75,15 @@ class DraftApi {
 
   /// Every version of the draft, oldest first.
   Future<List<Version>> versions(String id) async =>
+      Version.listFrom(await _history(id));
+
+  /// Every version and event of the draft, oldest first.
+  Future<List<HistoryEntry>> history(String id) async =>
+      HistoryEntry.listFrom(await _history(id));
+
+  Future<List<Object?>> _history(String id) async =>
       switch (await _send('drafts/$id/history')) {
-        {'versions': final List<Object?> all} => Version.listFrom(all),
+        {'versions': final List<Object?> all} => all,
         _ => throw const DraftApiException('bad-response'),
       };
 
@@ -81,7 +97,13 @@ class DraftApi {
 
   /// Asks for other words; they come with the next state.
   Future<Outcome> propose(String id, Json request) async =>
-      Outcome.of(await _send('drafts/$id/propose', request));
+      (await proposeMarked(id, request)).$1;
+
+  /// [propose], with what the text should show of the answer.
+  Future<(Outcome, SignalKind?)> proposeMarked(String id, Json request) async {
+    final answer = await _send('drafts/$id/propose', request);
+    return (Outcome.of(answer), signalOf(answer));
+  }
 
   /// Marks [text] as fit to send, if it is still the text of the draft.
   Future<DraftState> approve(String id, String text) async =>
@@ -139,6 +161,15 @@ class DraftApi {
   /// The approved text, printed.
   Future<Uint8List> pdf(String id) => _bytes('drafts/$id/export.pdf');
 
+  /// [pdf], with the file name the server gives it.
+  Future<ExportFile> export(String id) async {
+    final response = await _get('drafts/$id/export.pdf');
+    return (
+      name: exportName(response.headers['content-disposition']),
+      bytes: response.bodyBytes,
+    );
+  }
+
   DraftState _state(Object? json) => _read(DraftState.fromJson, json);
 
   T _read<T>(T Function(Object? json) reader, Object? json) {
@@ -163,10 +194,12 @@ class DraftApi {
     return _decoded(response);
   }
 
-  Future<Uint8List> _bytes(String path) async {
+  Future<Uint8List> _bytes(String path) async => (await _get(path)).bodyBytes;
+
+  Future<http.Response> _get(String path) async {
     final response = await _http.get(_base.resolve('/api/$path'));
     if (response.statusCode >= 300) throw _refusal(response);
-    return response.bodyBytes;
+    return response;
   }
 
   Object? _decoded(http.Response response) {

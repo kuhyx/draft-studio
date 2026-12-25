@@ -2,6 +2,7 @@
 library;
 
 import 'package:draft_studio/src/models.dart';
+import 'package:draft_studio/src/signals.dart';
 
 /// Something that a page wanted to send, stopped until the owner decides.
 class HeldWrite {
@@ -158,10 +159,14 @@ class HeldAnswer {
 
 /// An answer that waits no longer.
 class ReleasedAnswer {
-  const new _(this.id, this.outcome);
+  const new _(this.id, this.outcome, this.signal);
 
   static ReleasedAnswer? _from(Object? json) => switch (json) {
-    {'id': final String id} => ReleasedAnswer._(id, Outcome.of(json)),
+    {'id': final String id} => ReleasedAnswer._(
+      id,
+      Outcome.of(json),
+      signalOf(json),
+    ),
     _ => null,
   };
 
@@ -170,6 +175,9 @@ class ReleasedAnswer {
 
   /// What became of it.
   final Outcome outcome;
+
+  /// What the text should show of it.
+  final SignalKind? signal;
 }
 
 /// All that waits in a draft, and all that came since the last look.

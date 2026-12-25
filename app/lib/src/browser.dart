@@ -1,0 +1,77 @@
+import 'dart:typed_data';
+
+/// Picture files the user pasted, or dropped at a place on the page.
+class IncomingFiles {
+  /// Creates a batch; [at] is null for a paste.
+  const new(this.files, {this.at});
+
+  /// Name and content of each file.
+  final List<({String name, String type, Uint8List bytes})> files;
+
+  /// Where they were dropped, in logical pixels of the page.
+  final ({double x, double y})? at;
+}
+
+/// A line between the tabs of one browser.
+abstract interface class TabLine {
+  /// What the other tabs said.
+  Stream<String> get heard;
+
+  /// Tells the other tabs [message].
+  void say(String message);
+}
+
+/// What the page needs from the browser and Flutter does not give.
+///
+/// The real one is `WebBrowser`; tests use a fake, so everything else runs on
+/// the Dart VM.
+abstract interface class Browser {
+  /// The server this page came from.
+  Uri get origin;
+
+  /// The build id the server wrote into the page.
+  String get build;
+
+  /// The languages the user reads, best first, as `pl` or `en-GB`.
+  List<String> get languages;
+
+  /// The stored value of [key], or null.
+  String? read(String key);
+
+  /// Stores [value] under [key]; null removes it. False: no room left.
+  bool write(String key, String? value);
+
+  /// All stored keys that start with [prefix].
+  List<String> keys(String prefix);
+
+  /// Loads the page again.
+  void reload();
+
+  /// Fires when the page goes away or into the background: the last moment to
+  /// keep something.
+  Stream<void> get leaving;
+
+  /// Pictures pasted into or dropped on the page.
+  Stream<IncomingFiles> get files;
+
+  /// The server's event stream at [path]: null each time it (re)opens, else
+  /// the data of one event. Reconnects by itself.
+  Stream<String?> events(String path);
+
+  /// The line called [name] between this browser's tabs.
+  TabLine line(String name);
+
+  /// Waits for the lock [name], runs [body], and keeps the lock until the
+  /// body's future ends or the tab closes.
+  Future<void> whileHeld(String name, Future<void> Function() body);
+
+  /// The names of all locks that live tabs hold.
+  Future<Set<String>> heldLocks();
+
+  /// Starts the service worker at [path]. Calls [onNew] when a new build's
+  /// worker took over a page that an older one served.
+  void startWorker(String path, void Function() onNew);
+
+  /// Saves [bytes] as the file [name] in the user's downloads.
+  void download(String name, String type, Uint8List bytes);
+}

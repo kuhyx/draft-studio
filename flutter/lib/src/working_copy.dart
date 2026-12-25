@@ -370,6 +370,53 @@ class WorkingCopy {
     }
   }
 
+  /// Puts in place what [other], the copy of a tab that is gone, did on top of
+  /// [base]. What this copy did stays under it.
+  void replay(WorkingCopy other, {required String base}) {
+    final was = other._server;
+    final next = merge(base, other._body, _body);
+    if (other.to != (was?.to ?? _seed.to)) to = other.to;
+    if (other.subject != (was?.subject ?? _seed.subject)) {
+      subject = other.subject;
+    }
+    if (other.lang != (was?.lang ?? _seed.lang)) lang = other.lang;
+    _dropped.addAll(other._dropped);
+    sent.addAll(other.sent);
+    final own = {for (final proposal in _revived) proposal.id};
+    _setBody(
+      next,
+      keep: [
+        ..._moved(_revived, diffChars(_body.text, next.text)),
+        for (final proposal in _moved(
+          other._revived,
+          diffChars(other._body.text, next.text),
+        ))
+          if (!own.contains(proposal.id)) proposal,
+      ],
+    );
+  }
+
+  /// [adopt] of a restored version: one step, that [undo] takes back.
+  void takeOver(DraftState now) {
+    final before = _here();
+    final steps = [..._undo];
+    adopt(now);
+    _typed = null;
+    _redo.clear();
+    _undo
+      ..clear()
+      ..addAll(steps)
+      ..add(before);
+  }
+
+  /// Shows the saved text [body], older than what is here: not [undo] but
+  /// [redo] goes back from it.
+  void older(Tinted body) {
+    _redo.add(_here());
+    _typed = null;
+    _setBody(body);
+  }
+
   /// All but the steps, to go on after a restart of the app.
   Json toJson() => {
     'server': _server?.json,

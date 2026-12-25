@@ -1,0 +1,2 @@
+# The board's build wrapper reads this line: a coverage run compiles all test files as one program.
+# buildlock: one-bundle-coverage

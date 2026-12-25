@@ -58,9 +58,8 @@ Future<void> stream(
   });
   final beat = Timer.periodic(every, (_) => say(': hb\n\n'));
   try {
+    // Returns once the client left: a response ignores its socket's errors.
     await response.addStream(lines.stream);
-  } on IOException {
-    // The client left; that is how every stream ends.
   } finally {
     beat.cancel();
     await changes.cancel();

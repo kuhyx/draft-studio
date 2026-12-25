@@ -166,6 +166,8 @@ class DraftItem {
     required this.isMail,
     required this.title,
     required this.updated,
+    this.lang = '',
+    this.preview = '',
   });
 
   /// Reads what the server says; throws a [FormatException] on any other
@@ -191,6 +193,14 @@ class DraftItem {
         isMail: kind == 'mail',
         title: names.firstOrNull ?? 'Empty draft',
         updated: DateTime.fromMillisecondsSinceEpoch((seconds * 1000).round()),
+        lang: switch (json['lang']) {
+          final String lang => lang,
+          _ => '',
+        },
+        preview: switch (json['preview']) {
+          final String words => words,
+          _ => '',
+        },
       );
     }
     throw const FormatException('not a draft');
@@ -210,6 +220,12 @@ class DraftItem {
 
   /// When it last changed.
   final DateTime updated;
+
+  /// Language tag of its text; empty before anybody chose one.
+  final String lang;
+
+  /// The start of its text.
+  final String preview;
 
   /// What opens it.
   DraftSeed get seed => DraftSeed.listed(id: id, isMail: isMail);
@@ -265,6 +281,10 @@ class DraftState {
     required this.body,
     required this.approved,
     required this.proposals,
+    required this.kind,
+    required this.toAuthor,
+    required this.subjectAuthor,
+    required this.gone,
   });
 
   /// Reads the server's answer; throws a [FormatException] on any other thing.
@@ -286,8 +306,19 @@ class DraftState {
       'approved': final bool approved,
       'proposals': final List<Object?> proposals,
     }) {
+      final meta = json['meta']! as Map;
+      String word(Object? value) => value is String ? value : '';
       return DraftState._(
         json: json,
+        kind: word(meta['kind']),
+        toAuthor: word(meta['toAuthor']),
+        subjectAuthor: word(meta['subjectAuthor']),
+        gone: {
+          if (json['gone'] case final Map<Object?, Object?> gone)
+            for (final MapEntry(:key, :value) in gone.entries)
+              if (int.tryParse('$key') case final id? when value is String)
+                id: value,
+        },
         holds: switch (json['holds']) {
           final List<Object?> holds => [...holds.whereType<String>()],
           _ => const [],
@@ -358,6 +389,18 @@ class DraftState {
 
   /// The changes that wait for the owner, in the order of the text.
   final List<Proposal> proposals;
+
+  /// `mail` or `text`; empty when the server does not say.
+  final String kind;
+
+  /// Who wrote [to]: `you` or `claude`; empty when the server does not say.
+  final String toAuthor;
+
+  /// Who wrote [subject], like [toAuthor].
+  final String subjectAuthor;
+
+  /// Proposals that are no more: `stale`, `accepted` or `rejected`, by number.
+  final Map<int, String> gone;
 }
 
 /// What an app brings along to open one of its drafts.

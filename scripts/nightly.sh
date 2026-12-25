@@ -5,38 +5,34 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-# A fresh worktree has no venv, and the PC's python3 may lack pytest-cov.
-python3 -m venv .venv
-.venv/bin/pip install -q -e '.[dev]'
-export PATH="$PWD/.venv/bin:$PATH"
-
 red=()
 run() {
     echo "=== $*"
     "$@" || red+=("$*")
 }
-in_web() {
-    (cd web && "$@")
+in_dir() {
+    local dir="$1"
+    shift
+    (cd "$dir" && "$@")
 }
-in_flutter() {
-    (cd flutter && "$@")
-}
-# kuhy asked for 100% here (2026-12-25). lcov lists only the files a test
-# loaded, so each file in lib/ must be in it too.
+# kuhy asked for 100% (2026-12-25). lcov lists only the files a test loaded,
+# so each file in lib/ must be in it too.
 every_line_tested() {
-    local file
-    (cd flutter && flutter test --coverage --reporter=failures-only test/*_test.dart) || return 1
+    local file info="$1/coverage/lcov.info"
+    in_dir "$1" flutter test --coverage --reporter=failures-only || return 1
     awk -F: '/^LF:/{f+=$2} /^LH:/{h+=$2} END{print "lines run: " h+0 " of " f+0; exit !(f && f==h)}' \
-        flutter/coverage/lcov.info || return 1
+        "$info" || return 1
     while IFS= read -r file; do
-        grep -qxF "SF:$file" flutter/coverage/lcov.info || { echo "no test loads $file"; return 1; }
-    done < <(cd flutter && grep -rlE '=>|\{$' lib/src)
+        grep -qxF "SF:$file" "$info" || { echo "no test loads $1/$file"; return 1; }
+    done < <(in_dir "$1" grep -rlE '=>|\{$' lib/src)
 }
 
-run python -m pytest -q --cov
-run in_web pnpm coverage
-run in_flutter flutter analyze
-run every_line_tested
+run in_dir server dart analyze --fatal-infos
+run in_dir server dart run tool/cover.dart
+for package in flutter app; do
+    run in_dir "$package" flutter analyze
+    run every_line_tested "$package"
+done
 run bash "$HOME/src/utils/scripts/check_dependency_freshness.sh" --all --strict
 
 if ((${#red[@]})); then
