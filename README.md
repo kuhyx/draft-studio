@@ -57,6 +57,27 @@ It needs the `claude` CLI (`~/.local/bin/claude`) as well, and you must sign in.
 Claude runs `claude -p` with no screen, on your own paid plan.
 The `Gmail` drafts take the `Gmail` link of `claude.ai`.
 
+## You can edit a draft in your own Flutter app
+
+The `flutter/` folder holds the draft view as a package.
+Your app shows this view on its own page.
+
+```dart
+Scaffold(
+  appBar: AppBar(title: const Text('Mail')),
+  body: DraftStudioView(
+    seed: const DraftSeed(key: 'my-app/mail', text: 'Hello', to: 'a@b.c'),
+    link: RelayLink.to(config),
+  ),
+)
+```
+
+An app on the same PC takes `DirectLink(client)` as its link.
+The `key` names the draft.
+The first call makes the draft from the `seed`.
+Then the app and the web page show the same text.
+You can edit with no network, and the app saves your text later.
+
 ## The app keeps your data in one folder
 
 The app keeps the drafts in `~/.local/share/draft-studio/`.

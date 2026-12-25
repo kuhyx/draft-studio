@@ -18,9 +18,25 @@ run() {
 in_web() {
     (cd web && "$@")
 }
+in_flutter() {
+    (cd flutter && "$@")
+}
+# kuhy asked for 100% here (2026-12-25). lcov lists only the files a test
+# loaded, so each file in lib/ must be in it too.
+every_line_tested() {
+    local file
+    (cd flutter && flutter test --coverage --reporter=failures-only test/*_test.dart) || return 1
+    awk -F: '/^LF:/{f+=$2} /^LH:/{h+=$2} END{print "lines run: " h+0 " of " f+0; exit !(f && f==h)}' \
+        flutter/coverage/lcov.info || return 1
+    while IFS= read -r file; do
+        grep -qxF "SF:$file" flutter/coverage/lcov.info || { echo "no test loads $file"; return 1; }
+    done < <(cd flutter && grep -rlE '=>|\{$' lib/src)
+}
 
 run python -m pytest -q --cov
 run in_web pnpm coverage
+run in_flutter flutter analyze
+run every_line_tested
 run bash "$HOME/src/utils/scripts/check_dependency_freshness.sh" --all --strict
 
 if ((${#red[@]})); then

@@ -34,6 +34,18 @@ ensure_tools() {
     [[ -x "$HOME/.local/bin/claude" ]] || echo "install: warning: $HOME/.local/bin/claude missing; Claude actions will show the error icon" >&2
 }
 
+# The phone cannot reach 127.0.0.1: apps with the `flutter/` package send their
+# calls through kuhy's own database, and this bridge hands them to the server.
+install_phone_bridge() {
+    local bridge="${UTILS_ROOT:-$HOME/src/utils}/rtdb_relay/scripts/install_http_bridge.sh"
+    if [[ ! -x "$bridge" ]]; then
+        echo "install: warning: $bridge missing; phone apps cannot reach Draft Studio" >&2
+        return
+    fi
+    "$bridge" draft-studio-phone-bridge "Draft Studio: the phone's way in" \
+        --app issue_dashboard --root draftstudio/v1 --base "http://127.0.0.1:$PORT"
+}
+
 main() {
     # DRAFT_STUDIO_SKIP_BUILD=1 reuses an existing web/dist (sandbox tests).
     [[ "${DRAFT_STUDIO_SKIP_BUILD:-}" == 1 ]] || ensure_tools
@@ -47,6 +59,7 @@ main() {
         bash "$REPO/scripts/health.sh" "$PORT"
     else # staged build, atomic swap, restart, verify (the same path as every later deploy)
         DS_REPO="$REPO" DS_NO_PULL=1 bash "$REPO/scripts/deploy.sh"
+        install_phone_bridge
     fi
 }
 

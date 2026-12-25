@@ -87,12 +87,22 @@ subscription (never the API, never `--bare`).
   each refusal is a permission request kuhy grants or denies; never widen `policy.py` or `guard.py`.
   Full rules (settling, login window, login page shots, already-switched state): `docs/capture-rules.md`.
 
+## Flutter package (`flutter/`, kuhy 2026-12-25: draft inside his other apps, "so i do not have to switch contexts")
+
+- An app shows `DraftStudioView(seed: DraftSeed(key: '<app>/<draft>', text: …), link: …)` as the body of a page. The key names the draft: the first `POST /api/open` creates it from the seed, later the server's text wins. First user: `~/src/phd-roadmap-app` (`lib/src/ui/draft_page.dart`).
+- Links: `RelayLink.to(config)` on the phone (one per app; sealed calls through kuhy's Firebase to the unit `draft-studio-phone-bridge`, installed by `scripts/install.sh`), `DirectLink(client)` on this PC.
+- `lib/src/`: `edits.dart` (UTF-16 spans, joining two texts), `working_copy.dart` (the text on the device, undo, works offline), `draft_session.dart` (save, 409 join, Claude's jobs), `draft_editor.dart` (the screen). The ownership rules above hold here too.
+- Not ported: images, screenshots and their permission cards, history, PDF, WhatsApp, the draft list, intake questions.
+- Tests cover 100% of the lines (his demand; `scripts/nightly.sh` checks). `DraftEditor` syncs every 15 s, so a test ends with `pumpWidget(SizedBox())`, and `pumpAndSettle` hangs while Claude works.
+- Release: raise `version` in `flutter/pubspec.yaml`, tag `draft_studio-v<version>`, then change `ref` in the apps.
+
 ## Commands
 
 - run: `DRAFT_STUDIO_CLAUDE=fake DRAFT_STUDIO_GMAIL=fake python3 -m draft_studio --port 8795` (live service: `systemctl --user status draft-studio`, http://127.0.0.1:8794/)
 - install deps: `python3 -m venv .venv && .venv/bin/pip install -e '.[dev]' && (cd web && pnpm install)`
 - test: `python3 -m pytest -q --cov && (cd web && pnpm coverage)`
 - nightly: `scripts/nightly.sh`
+- flutter package: `cd flutter && flutter analyze && flutter test --coverage test/*_test.dart`
 - test-changed: `scripts/test_changed.sh`
 - e2e: `bash scripts/build.sh && .venv/bin/pytest -q -m e2e tests/e2e` (fake Claude + fake Gmail, headless chromium; `-n 4` runs the whole dir in ~45 s: a module's tests are a script, so addopts `--dist loadfile` keeps each file on one worker and `tests/e2e/order.py` keeps source order)
 - capture-live: `.venv/bin/pytest -q -m chromium -n 4 tests/capture_live` (screenshot capture on real headless chromium against a loopback test site; API in `draft_studio/capture/__init__.py`; `-n 4` overlaps the quiet-period waits: ~20 s instead of ~46 s)
