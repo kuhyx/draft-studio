@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from draft_studio import feed, files, heldjobs, jobapi, loginapi, proposalapi
+from draft_studio import feed, files, heldjobs, jobapi, loginapi, opening, proposalapi
 from draft_studio.api import CLOSE, Api, ApiError, Deps
 from draft_studio.capture import routes as capture_routes
 from draft_studio.capture.service import CaptureService
@@ -169,6 +169,8 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(body, dict) or body.get("kind") not in ("mail", "text"):
                     raise ApiError(400, "bad-kind")
                 return store.create(body["kind"])
+        if path == "/api/open" and method == "POST":
+            return opening.open_draft(store, self._body())
         if (res := proposalapi.ROUTE.match(path)) and method == "POST":
             return proposalapi.resolve(store, res[1], int(res[2]), res[3], self._body())
         match = _ROUTE.match(path)
@@ -195,6 +197,8 @@ class Handler(BaseHTTPRequestHandler):
                 return jobapi.route(deps.jobs, action, draft_id, body, handlers[action])
             if action == "gmail":
                 return api.gmail(draft_id)
+            if action == "save":  # PUT for a client that can only GET and POST (the phone's relay)
+                return api.save(draft_id, body)
             if action in ("approve", "unapprove"):
                 return api.approval(draft_id, action, body)
         raise ApiError(404, "not-found")
