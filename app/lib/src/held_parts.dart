@@ -107,28 +107,34 @@ class HeldDetail extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final parts = _request.firstMatch(text);
     final narrow = MediaQuery.sizeOf(context).width <= 760;
-    return TextButton(
-      onPressed: onPressed,
-      child: SizedBox(
+    return AppTap(
+      onTap: onPressed,
+      child: Container(
         width: double.infinity,
-        child: Text.rich(
-          TextSpan(
-            children: [
-              if (parts != null)
-                TextSpan(
-                  text: parts[1],
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: methodColor ?? context.statusColors.warning,
+        constraints: const BoxConstraints(minHeight: AppButtonSize.touch),
+        padding: const EdgeInsets.symmetric(horizontal: AppButtonSize.side),
+        child: Align(
+          alignment: AlignmentDirectional.centerStart,
+          heightFactor: 1,
+          child: Text.rich(
+            TextSpan(
+              children: [
+                if (parts != null)
+                  TextSpan(
+                    text: parts[1],
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: methodColor ?? context.statusColors.warning,
+                    ),
                   ),
-                ),
-              TextSpan(text: parts == null ? text : parts[2]),
-            ],
+                TextSpan(text: parts == null ? text : parts[2]),
+              ],
+            ),
+            style: heldMono.copyWith(color: colors.onSurface),
+            textDirection: directionOf(text),
+            maxLines: isOpen ? null : (narrow ? 2 : 3),
+            overflow: isOpen ? null : TextOverflow.ellipsis,
           ),
-          style: heldMono.copyWith(color: colors.onSurface),
-          textDirection: directionOf(text),
-          maxLines: isOpen ? null : (narrow ? 2 : 3),
-          overflow: isOpen ? null : TextOverflow.ellipsis,
         ),
       ),
     );
