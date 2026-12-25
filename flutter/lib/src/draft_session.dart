@@ -40,6 +40,9 @@ enum DraftJob {
   /// Other words.
   rewrite,
 
+  /// Claude's questions, or the first text.
+  brief,
+
   /// The draft in Gmail.
   gmail,
 
@@ -83,10 +86,8 @@ class DraftSession extends ChangeNotifier {
   Future<void> _queue = Future.value();
   Future<void>? _next;
 
-  String get _key => 'draft_studio.${seed.key}';
-
   WorkingCopy _restore() {
-    final kept = _prefs.getString(_key);
+    final kept = _prefs.getString(seed.place);
     if (kept == null) return WorkingCopy(seed);
     try {
       return WorkingCopy.fromJson(seed, jsonDecode(kept));
@@ -103,6 +104,20 @@ class DraftSession extends ChangeNotifier {
 
   /// The subject of a mail.
   String get subject => _copy.subject;
+
+  /// Language tag of the text; empty before anybody chose one.
+  String get lang => _copy.lang;
+
+  /// How far the draft is.
+  DraftPhase get phase =>
+      _copy.server?.phase ??
+      (seed.id == null ? DraftPhase.written : DraftPhase.unknown);
+
+  /// What the owner needs.
+  String get brief => _copy.server?.brief ?? '';
+
+  /// Claude's questions about the brief, oldest first.
+  List<Question> get intake => _copy.server?.intake ?? const [];
 
   /// Claude's changes that wait for the owner.
   List<Proposal> get proposals => _copy.shown;
@@ -133,6 +148,9 @@ class DraftSession extends ChangeNotifier {
 
   /// Sets the subject.
   void setSubject(String subject) => _edit((copy) => copy.subject = subject);
+
+  /// Sets the language.
+  void setLang(String lang) => _edit((copy) => copy.lang = lang);
 
   /// The changes inside [proposal], word by word.
   List<Splice> hunksOf(Proposal proposal) => _copy.hunksOf(proposal);
@@ -168,7 +186,7 @@ class DraftSession extends ChangeNotifier {
 
   void _keep() {
     if (_closed) return;
-    unawaited(_prefs.setString(_key, jsonEncode(_copy)));
+    unawaited(_prefs.setString(seed.place, jsonEncode(_copy)));
   }
 
   /// Uses [api] from now on, and brings both sides together.
@@ -336,6 +354,22 @@ class DraftSession extends ChangeNotifier {
       };
     });
   }
+
+  /// Says what he needs. Claude asks back, or writes.
+  Future<DraftNotice?> sendBrief(String words) =>
+      _start((api, id) => api.brief(id, words));
+
+  /// Answers Claude's open questions, in their order.
+  Future<DraftNotice?> sendAnswers(List<String> answers) =>
+      _start((api, id) => api.answer(id, answers));
+
+  Future<DraftNotice?> _start(
+    Future<bool> Function(DraftApi api, String id) send,
+  ) => work(DraftJob.brief, (api, id) async {
+    final isHeld = await send(api, id);
+    await sync();
+    return isHeld ? DraftNotice.held : null;
+  });
 
   /// Marks the text as fit to send, or takes that back.
   Future<DraftNotice?> setApproved({required bool approved}) {

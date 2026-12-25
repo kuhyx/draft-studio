@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:design_system/design_system.dart';
 import 'package:draft_studio/src/draft_parts.dart';
 import 'package:draft_studio/src/draft_session.dart';
+import 'package:draft_studio/src/models.dart';
 import 'package:draft_studio/src/notice.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -40,52 +41,57 @@ class EditorTools extends StatelessWidget {
       children: [
         StatusButton(status: session.status, onPressed: onRefresh),
         const Spacer(),
-        IconButton(
-          tooltip: 'Undo',
-          onPressed: session.canUndo ? session.undo : null,
-          icon: const Icon(Icons.undo),
-        ),
-        IconButton(
-          tooltip: 'Redo',
-          onPressed: session.canRedo ? session.redo : null,
-          icon: const Icon(Icons.redo),
-        ),
-        IconButton(
-          tooltip: isApproved ? 'Take the approval back' : 'Approve this text',
-          isSelected: isApproved,
-          onPressed: jobs.contains(DraftJob.approve)
-              ? null
-              : () => unawaited(
-                  onDone(session.setApproved(approved: !isApproved)),
-                ),
-          icon: const Icon(Icons.check_circle_outline),
-          selectedIcon: const Icon(Icons.check_circle),
-        ),
-        if (session.seed.isMail)
+        if (session.phase == DraftPhase.written) ...[
           IconButton(
-            tooltip: 'Put it in your Gmail drafts',
-            onPressed: jobs.contains(DraftJob.gmail)
-                ? null
-                : () => unawaited(onDone(session.toGmail())),
-            icon: const Icon(Icons.outgoing_mail),
+            tooltip: 'Undo',
+            onPressed: session.canUndo ? session.undo : null,
+            icon: const Icon(Icons.undo),
           ),
-        PopupMenuButton<VoidCallback>(
-          tooltip: 'More',
-          onSelected: (act) => act(),
-          itemBuilder: (_) => [
-            for (final MenuLine(:icon, :label, :onTap) in more)
-              PopupMenuItem(
-                value: onTap,
-                child: Row(
-                  spacing: AppSpacing.md,
-                  children: [
-                    Icon(icon),
-                    Flexible(child: Text(label)),
-                  ],
+          IconButton(
+            tooltip: 'Redo',
+            onPressed: session.canRedo ? session.redo : null,
+            icon: const Icon(Icons.redo),
+          ),
+          IconButton(
+            tooltip: isApproved
+                ? 'Take the approval back'
+                : 'Approve this text',
+            isSelected: isApproved,
+            onPressed: jobs.contains(DraftJob.approve)
+                ? null
+                : () => unawaited(
+                    onDone(session.setApproved(approved: !isApproved)),
+                  ),
+            icon: const Icon(Icons.check_circle_outline),
+            selectedIcon: const Icon(Icons.check_circle),
+          ),
+          if (session.seed.isMail)
+            IconButton(
+              tooltip: 'Put it in your Gmail drafts',
+              onPressed: jobs.contains(DraftJob.gmail)
+                  ? null
+                  : () => unawaited(onDone(session.toGmail())),
+              icon: const Icon(Icons.outgoing_mail),
+            ),
+        ],
+        if (more.isNotEmpty)
+          PopupMenuButton<VoidCallback>(
+            tooltip: 'More',
+            onSelected: (act) => act(),
+            itemBuilder: (_) => [
+              for (final MenuLine(:icon, :label, :onTap) in more)
+                PopupMenuItem(
+                  value: onTap,
+                  child: Row(
+                    spacing: AppSpacing.md,
+                    children: [
+                      Icon(icon),
+                      Flexible(child: Text(label)),
+                    ],
+                  ),
                 ),
-              ),
-          ],
-        ),
+            ],
+          ),
       ],
     );
   }

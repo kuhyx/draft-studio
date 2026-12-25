@@ -107,6 +107,114 @@ class Ask {
   final String answer;
 }
 
+/// How far a draft is.
+enum DraftPhase {
+  /// Nobody has asked the server yet.
+  unknown,
+
+  /// The owner says what he needs.
+  brief,
+
+  /// Claude has questions before he writes.
+  intake,
+
+  /// There is a text.
+  written;
+
+  /// Reads the server's word.
+  factory of(String word) => switch (word) {
+    'brief' => brief,
+    'intake' => intake,
+    _ => written,
+  };
+}
+
+/// What Claude wants to know before he writes.
+@immutable
+class Question {
+  /// Creates the question.
+  const new({required this.text, required this.answer, required this.round});
+
+  /// Reads a list as the server sends it.
+  static List<Question> listFrom(List<Object?> json) => [
+    for (final item in json)
+      if (item case {
+        'q': final String text,
+        'a': final String? answer,
+        'round': final int round,
+      })
+        Question(text: text, answer: answer, round: round),
+  ];
+
+  /// The words.
+  final String text;
+
+  /// What the owner said; null while it is open.
+  final String? answer;
+
+  /// Counts the times that Claude asked.
+  final int round;
+}
+
+/// A draft in the list.
+@immutable
+class DraftItem {
+  /// Creates the line.
+  const new({
+    required this.id,
+    required this.key,
+    required this.isMail,
+    required this.title,
+    required this.updated,
+  });
+
+  /// Reads what the server says; throws a [FormatException] on any other
+  /// thing.
+  factory fromJson(Object? json) {
+    if (json case {
+      'id': final String id,
+      'kind': final String kind,
+      'subject': final String subject,
+      'brief': final String brief,
+      'updated': final num seconds,
+    }) {
+      final names = [subject, json['preview'], brief]
+          .whereType<String>()
+          .map((name) => name.trim().split('\n').first)
+          .where((name) => name.isNotEmpty);
+      return DraftItem(
+        id: id,
+        key: switch (json['key']) {
+          final String key => key,
+          _ => '',
+        },
+        isMail: kind == 'mail',
+        title: names.firstOrNull ?? 'Empty draft',
+        updated: DateTime.fromMillisecondsSinceEpoch((seconds * 1000).round()),
+      );
+    }
+    throw const FormatException('not a draft');
+  }
+
+  /// The draft's id.
+  final String id;
+
+  /// The name that an app gave it, if one did.
+  final String key;
+
+  /// Whether it is a mail.
+  final bool isMail;
+
+  /// Its first words.
+  final String title;
+
+  /// When it last changed.
+  final DateTime updated;
+
+  /// What opens it.
+  DraftSeed get seed => DraftSeed.listed(id: id, isMail: isMail);
+}
+
 /// A text that the draft once had.
 @immutable
 class Version {
@@ -148,6 +256,10 @@ class DraftState {
     required this.version,
     required this.to,
     required this.subject,
+    required this.lang,
+    required this.phase,
+    required this.brief,
+    required this.intake,
     required this.asks,
     required this.body,
     required this.approved,
@@ -162,6 +274,10 @@ class DraftState {
         'version': final int version,
         'to': final String to,
         'subject': final String subject,
+        'lang': final String lang,
+        'phase': final String phase,
+        'brief': final String brief,
+        'intake': final List<Object?> intake,
         'asks': final List<Object?> asks,
       },
       'text': final String text,
@@ -175,6 +291,10 @@ class DraftState {
         version: version,
         to: to,
         subject: subject,
+        lang: lang,
+        phase: DraftPhase.of(phase),
+        brief: brief,
+        intake: Question.listFrom(intake),
         asks: [
           for (final ask in asks)
             if (ask case {
@@ -207,7 +327,19 @@ class DraftState {
   /// The subject of a mail.
   final String subject;
 
-  /// All questions, oldest first.
+  /// Language tag, such as `pl`; empty before anybody chose one.
+  final String lang;
+
+  /// How far it is.
+  final DraftPhase phase;
+
+  /// What the owner needs.
+  final String brief;
+
+  /// Claude's questions about the brief, oldest first.
+  final List<Question> intake;
+
+  /// The owner's questions, oldest first.
   final List<Ask> asks;
 
   /// The text, with Claude's stretches.
@@ -232,7 +364,19 @@ class DraftSeed {
     this.subject = '',
     this.lang = '',
     this.brief = '',
-  });
+  }) : id = null;
+
+  /// Names a draft of the list: its words are on the server.
+  const new listed({required String this.id, required this.isMail})
+    : key = '',
+      text = '',
+      to = '',
+      subject = '',
+      lang = '',
+      brief = '';
+
+  /// The server's name for a draft of the list; null for one of an app.
+  final String? id;
 
   /// `<app>/<draft>`: names the draft for ever.
   final String key;
@@ -255,14 +399,25 @@ class DraftSeed {
   /// What the text is for: Claude answers from it.
   final String brief;
 
-  /// The body of `POST /api/open`.
-  Json toJson() => {
-    'key': key,
-    'kind': isMail ? 'mail' : 'text',
-    'to': to,
-    'subject': subject,
-    'lang': lang,
-    'brief': brief,
-    'text': text,
+  /// Where the copy on this device is.
+  String get place => switch (id) {
+    null => placeOf(key),
+    final id => 'draft_studio.#$id',
   };
+
+  /// Where the copy of an app's draft [key] is.
+  static String placeOf(String key) => 'draft_studio.$key';
+
+  /// The body of `POST /api/open`.
+  Json toJson() => id != null
+      ? {'id': id}
+      : {
+          'key': key,
+          'kind': isMail ? 'mail' : 'text',
+          'to': to,
+          'subject': subject,
+          'lang': lang,
+          'brief': brief,
+          'text': text,
+        };
 }

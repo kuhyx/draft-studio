@@ -2,6 +2,7 @@
 library;
 
 import 'package:design_system/design_system.dart';
+import 'package:draft_studio/src/draft_parts.dart';
 import 'package:draft_studio/src/draft_session.dart';
 import 'package:draft_studio/src/models.dart';
 import 'package:draft_studio/src/notice.dart';
@@ -58,16 +59,6 @@ class HistorySheet extends StatelessWidget {
             ),
     ),
   );
-}
-
-/// The day and the time of [at], in short.
-String momentOf(BuildContext context, DateTime at) {
-  final words = MaterialLocalizations.of(context);
-  final time = words.formatTimeOfDay(
-    TimeOfDay.fromDateTime(at),
-    alwaysUse24HourFormat: true,
-  );
-  return '${words.formatShortDate(at)}, $time';
 }
 
 class _VersionCard extends StatefulWidget {

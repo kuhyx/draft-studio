@@ -13,8 +13,11 @@ import 'package:draft_studio/src/draft_text_controller.dart';
 import 'package:draft_studio/src/editor_tools.dart';
 import 'package:draft_studio/src/edits.dart';
 import 'package:draft_studio/src/history_sheet.dart';
+import 'package:draft_studio/src/link_banner.dart';
+import 'package:draft_studio/src/models.dart';
 import 'package:draft_studio/src/notice.dart';
 import 'package:draft_studio/src/proposal_card.dart';
+import 'package:draft_studio/src/start_forms.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Shows [session] and keeps it in touch with the server behind [link].
@@ -92,23 +95,6 @@ class _DraftEditorState extends State<DraftEditor> {
     setState(() => _link = link);
     if (link != LinkState.open) return;
     await _session.connect(DraftApi(widget.link.client));
-  }
-
-  void _signIn() {
-    final navigator = Navigator.of(context);
-    navigator.push(
-      MaterialPageRoute<void>(
-        builder: (_) => Scaffold(
-          appBar: AppBar(title: const Text('Draft Studio')),
-          body: widget.link.signInPage(
-            onOpen: () {
-              navigator.pop();
-              unawaited(_refresh());
-            },
-          ),
-        ),
-      ),
-    );
   }
 
   /// What the owner's words to Claude are about; null for the whole text.
@@ -189,23 +175,32 @@ class _DraftEditorState extends State<DraftEditor> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     spacing: AppSpacing.md,
-                    children: _content(),
+                    children: [
+                      if (LinkBanner.isNeeded(_link))
+                        LinkBanner(
+                          state: _link,
+                          link: widget.link,
+                          onOpen: () => unawaited(_refresh()),
+                        ),
+                      ..._content(),
+                    ],
                   ),
                 ),
               ),
               if (_session.jobs.isNotEmpty)
                 const LinearProgressIndicator(semanticsLabel: 'Working'),
-              Padding(
-                padding: const EdgeInsets.all(AppSpacing.sm),
-                child: AskBar(
-                  asking: _asking,
-                  about: _about,
-                  words: _words,
-                  onOpen: _open,
-                  onSend: () => unawaited(_send()),
-                  onClose: () => setState(() => _asking = null),
+              if (_session.phase == DraftPhase.written)
+                Padding(
+                  padding: const EdgeInsets.all(AppSpacing.sm),
+                  child: AskBar(
+                    asking: _asking,
+                    about: _about,
+                    words: _words,
+                    onOpen: _open,
+                    onSend: () => unawaited(_send()),
+                    onClose: () => setState(() => _asking = null),
+                  ),
                 ),
-              ),
             ],
           ),
         ),
@@ -218,33 +213,67 @@ class _DraftEditorState extends State<DraftEditor> {
     onRefresh: () => unawaited(_refresh()),
     onDone: _do,
     more: [
-      MenuLine(
-        Icons.history,
-        'Earlier texts',
-        () => unawaited(_do(pickVersion(context, _session))),
-      ),
+      if (_session.phase == DraftPhase.written)
+        MenuLine(
+          Icons.history,
+          'Earlier texts',
+          () => unawaited(_do(pickVersion(context, _session))),
+        ),
+      if (_session.phase != DraftPhase.unknown)
+        MenuLine(Icons.language, 'Language', () => unawaited(_askLang())),
     ],
   );
 
-  List<Widget> _content() => [
-    if (_link == LinkState.signIn)
-      AppBanner(
-        'Sign in to save this on your PC and to ask Claude.',
-        tone: AppPillTone.warning,
-        icon: Icons.lock_outline,
-        action: IconButton(
-          tooltip: 'Sign in',
-          onPressed: _signIn,
-          icon: const Icon(Icons.login),
+  List<Widget> _content() {
+    final isBusy = _session.jobs.contains(DraftJob.brief);
+    return switch (_session.phase) {
+      DraftPhase.unknown => [_waiting()],
+      DraftPhase.brief => [
+        BriefForm(
+          brief: _session.brief,
+          isBusy: isBusy,
+          onSend: (words) => unawaited(_do(_session.sendBrief(words))),
         ),
-      ),
-    if (_link == LinkState.notConfigured)
-      const AppBanner(
-        'This version of the app cannot reach your PC. '
-        'Your text stays on this device.',
-        tone: AppPillTone.warning,
-        icon: Icons.cloud_off,
-      ),
+      ],
+      DraftPhase.intake => [
+        IntakeForm(
+          questions: _session.intake,
+          isBusy: isBusy,
+          onSend: (answers) => unawaited(_do(_session.sendAnswers(answers))),
+        ),
+      ],
+      DraftPhase.written => _written(),
+    };
+  }
+
+  /// A draft of the list that this device never held.
+  Widget _waiting() => switch (_session.status) {
+    DraftStatus.offline => const EmptyState(
+      icon: Icons.cloud_off,
+      title: 'Your PC does not answer',
+      message: 'This draft is not on this device yet.',
+    ),
+    DraftStatus.refused => const EmptyState(
+      icon: Icons.delete_outline,
+      title: 'This draft cannot be opened',
+      message: 'It may be in the trash on your PC.',
+    ),
+    _ => const Center(
+      child: CircularProgressIndicator(semanticsLabel: 'Fetching the draft'),
+    ),
+  };
+
+  Future<void> _askLang() async {
+    final lang = await askLine(
+      context,
+      title: 'Language of the text',
+      value: _session.lang,
+      hint: 'Such as pl or en',
+    );
+    if (lang != null && mounted) _session.setLang(lang);
+  }
+
+  List<Widget> _written() => [
     if (_session.seed.isMail) ...[
       LineField(
         label: 'To',

@@ -27,6 +27,7 @@ class DraftPatch {
     this.body,
     this._to,
     this._subject,
+    this._lang,
     this._revived,
     this._dropped,
   );
@@ -34,6 +35,7 @@ class DraftPatch {
   final DraftState _base;
   final String _to;
   final String _subject;
+  final String _lang;
   final List<Proposal> _revived;
   final Set<int> _dropped;
 
@@ -50,6 +52,7 @@ class DraftPatch {
       'subject': _subject,
       'subjectAuthor': 'you',
     },
+    if (_lang != _base.lang) 'lang': _lang,
     if (_revived.isNotEmpty) 'revive': _revived,
     if (_dropped.isNotEmpty) 'drop': [..._dropped],
   };
@@ -73,7 +76,8 @@ class WorkingCopy {
     : _seed = seed,
       _body = Tinted(seed.text, normalize([(0, seed.text.length)])),
       to = seed.to,
-      subject = seed.subject;
+      subject = seed.subject,
+      lang = seed.lang;
 
   /// Goes on where [toJson] stopped; throws a [FormatException] on any other
   /// thing.
@@ -93,6 +97,10 @@ class WorkingCopy {
         .._body = Tinted(text, readRanges(claude))
         ..to = to
         ..subject = subject
+        ..lang = switch (json['lang']) {
+          final String lang => lang,
+          _ => seed.lang,
+        }
         .._revived.addAll(Proposal.listFrom(revived))
         .._dropped.addAll(dropped.whereType())
         ..sent.addAll(sent.whereType());
@@ -116,6 +124,9 @@ class WorkingCopy {
 
   /// The subject of a mail.
   String subject;
+
+  /// Language tag of the text.
+  String lang;
   List<Proposal> _shown = const [];
   int _newest = 0;
   DateTime? _typed;
@@ -154,6 +165,7 @@ class WorkingCopy {
           _dropped.isNotEmpty ||
           to != server.to ||
           subject != server.subject ||
+          lang != server.lang ||
           _body.text != server.body.text ||
           !listEquals(_body.claude, server.body.claude),
   };
@@ -306,8 +318,15 @@ class WorkingCopy {
   }
 
   /// All that the server lacks.
-  DraftPatch patch() =>
-      DraftPatch._(_server!, _body, to, subject, [..._revived], {..._dropped});
+  DraftPatch patch() => DraftPatch._(
+    _server!,
+    _body,
+    to,
+    subject,
+    lang,
+    [..._revived],
+    {..._dropped},
+  );
 
   /// The server took [patch] and answered [now].
   void landed(DraftPatch patch, DraftState now) {
@@ -323,6 +342,13 @@ class WorkingCopy {
   void adopt(DraftState now, {String? base}) {
     final old = _server;
     final from = base ?? old?.body.text ?? _seed.text;
+    if (old != null && old.id != now.id) {
+      // The old one is in the trash: its proposals are not those of this one.
+      for (final list in [_revived, _undo, _redo]) {
+        list.clear();
+      }
+      _dropped.clear();
+    }
     final next = merge(from, _body, now.body);
     if (now.body.text != from) {
       _rebase(_undo, from, now.body);
@@ -331,6 +357,7 @@ class WorkingCopy {
     if (now.version != old?.version) sent.clear();
     if (to == (old?.to ?? _seed.to)) to = now.to;
     if (subject == (old?.subject ?? _seed.subject)) subject = now.subject;
+    if (lang == (old?.lang ?? _seed.lang)) lang = now.lang;
     _server = now;
     _setBody(next);
   }
@@ -350,6 +377,7 @@ class WorkingCopy {
     'claude': _pairs(_body.claude),
     'to': to,
     'subject': subject,
+    'lang': lang,
     'revive': _revived,
     'drop': [..._dropped],
     'sent': sent,

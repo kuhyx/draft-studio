@@ -56,6 +56,27 @@ class DraftApi {
   Future<DraftState> open(DraftSeed seed) async =>
       _state(await _send('open', seed.toJson()));
 
+  /// The drafts, newest first, as they came.
+  Future<Object?> list() => _send('drafts');
+
+  /// Starts a draft without a text.
+  Future<DraftItem> create({required bool isMail}) async {
+    final made = await _send('drafts', {'kind': isMail ? 'mail' : 'text'});
+    return _read<DraftItem>(DraftItem.fromJson, made);
+  }
+
+  /// Puts the draft in the trash.
+  Future<void> delete(String id) => _send('drafts/$id/delete', const {});
+
+  /// Says what the owner needs. Whether the first text waits for a permission.
+  Future<bool> brief(String id, String words) async =>
+      _isHeld(await _send('drafts/$id/brief', {'brief': words}));
+
+  /// Answers Claude's open questions, in their order. Whether the first text
+  /// waits for a permission.
+  Future<bool> answer(String id, List<String> answers) async =>
+      _isHeld(await _send('drafts/$id/intake', {'answers': answers}));
+
   /// Every version of the draft, oldest first.
   Future<List<Version>> versions(String id) async =>
       switch (await _send('drafts/$id/history')) {
@@ -91,9 +112,13 @@ class DraftApi {
   /// Puts the approved mail in Gmail's drafts. Nothing here can send it.
   Future<void> toGmail(String id) => _send('drafts/$id/gmail', const {});
 
-  DraftState _state(Object? json) {
+  bool _isHeld(Object? json) => json is Json && json['held'] != null;
+
+  DraftState _state(Object? json) => _read(DraftState.fromJson, json);
+
+  T _read<T>(T Function(Object? json) reader, Object? json) {
     try {
-      return DraftState.fromJson(json);
+      return reader(json);
     } on FormatException {
       throw const DraftApiException('bad-response');
     }

@@ -16,6 +16,18 @@ class FakeServer {
   String to = '';
   String subject = '';
   bool approved = false;
+  String phase = 'editing';
+  String lang = '';
+  String brief = '';
+  List<Json> intake = [];
+
+  /// The list, and what Claude does with a brief or with answers.
+  List<Json> drafts = [];
+  Json Function(FakeServer server) start = (server) {
+    server.phase = 'editing';
+    server.write('First text.', claude: [(0, 11)]);
+    return {'text': server.text, 'state': server.state};
+  };
   List<Json> proposals = [];
   Map<int, String> gone = {};
   List<Json> asks = [];
@@ -58,6 +70,10 @@ class FakeServer {
       'version': version,
       'to': to,
       'subject': subject,
+      'lang': lang,
+      'phase': phase,
+      'brief': brief,
+      'intake': intake,
       'asks': asks,
     },
     'text': text,
@@ -71,6 +87,24 @@ class FakeServer {
 
   http.Response _answer(String action, Json body) {
     switch (action) {
+      case 'drafts':
+        if (body.isEmpty) return reply({'drafts': drafts});
+        drafts.insert(0, item(kind: body['kind']! as String));
+        return reply(drafts.first);
+      case 'delete':
+        drafts.removeAt(0);
+        return reply({'ok': true});
+      case 'brief':
+        brief = body['brief']! as String;
+        return reply(start(this));
+      case 'intake':
+        final answers = [...body['answers']! as List<Object?>];
+        for (final question in intake) {
+          question['a'] ??= answers.removeAt(0);
+        }
+        return reply(start(this));
+      case 'open' when body['id'] != null:
+        if (version < 0) version = 0;
       case 'open':
         if (version < 0) {
           to = body['to']! as String;
@@ -85,6 +119,7 @@ class FakeServer {
         saves.add(body);
         to = body['to'] as String? ?? to;
         subject = body['subject'] as String? ?? subject;
+        lang = body['lang'] as String? ?? lang;
         write(
           body['text']! as String,
           claude: readRanges(body['claude']! as List<Object?>),
@@ -201,6 +236,24 @@ class FakeServer {
     }
   }
 }
+
+/// A line of the list.
+Json item({
+  String id = 'd1',
+  String kind = 'mail',
+  String subject = '',
+  String brief = '',
+  String? preview,
+  String? key,
+}) => {
+  'id': id,
+  'kind': kind,
+  'subject': subject,
+  'brief': brief,
+  'updated': 1798000000.25,
+  'preview': ?preview,
+  'key': ?key,
+};
 
 http.Response reply(Object? json, [int status = 200]) =>
     http.Response.bytes(utf8.encode(jsonEncode(json)), status);

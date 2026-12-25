@@ -251,4 +251,28 @@ void main() {
     copy.restore(const Tinted('new', []));
     expect((copy.canUndo, copy.canRedo), (false, true));
   });
+
+  test('a copy from before the language was kept still opens', () {
+    const seed = DraftSeed(key: 'a/b', text: 'x', lang: 'pl');
+    final json = jsonDecode(
+      jsonEncode(WorkingCopy(seed)..type('xy', DateTime(2026))),
+    );
+    final copy = WorkingCopy.fromJson(seed, (json as Json)..remove('lang'));
+    expect((copy.body.text, copy.lang), ('xy', 'pl'));
+  });
+
+  test('a fresh draft after the trash knows no old steps', () {
+    final server = FakeServer()..write('one');
+    server.propose(0, 3, 'two');
+    final copy = WorkingCopy(const DraftSeed(key: 'a/b', text: 'one'))
+      ..adopt(DraftState.fromJson(server.state));
+    copy.reject(copy.shown.single);
+    final fresh = FakeServer()..write('one');
+    fresh.propose(0, 3, 'three');
+    final json = fresh.state;
+    (json['meta']! as Json)['id'] = 'd2';
+    copy.adopt(DraftState.fromJson(json));
+    expect(copy.shown.single.replacement, 'three');
+    expect((copy.canUndo, copy.isDirty), (false, false));
+  });
 }

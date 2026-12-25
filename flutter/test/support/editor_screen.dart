@@ -44,6 +44,16 @@ Future<void> show(
   WidgetTester tester, {
   DraftSeed seed = seed,
   Size size = const Size(400, 1400),
+}) => showView(
+  tester,
+  DraftStudioView(seed: seed, link: link),
+  size: size,
+);
+
+Future<void> showView(
+  WidgetTester tester,
+  Widget view, {
+  Size size = const Size(400, 1400),
 }) async {
   tester.view
     ..physicalSize = size
@@ -52,9 +62,7 @@ Future<void> show(
   await tester.pumpWidget(
     MaterialApp(
       theme: buildLightTheme(),
-      home: Scaffold(
-        body: DraftStudioView(seed: seed, link: link),
-      ),
+      home: Scaffold(body: view),
     ),
   );
   await tester.pumpAndSettle();
