@@ -430,10 +430,14 @@ class DraftSeed {
         };
 }
 
-/// Where Claude's answer to a rewrite went.
+/// Where words that Claude wrote went.
 enum Outcome {
   /// It waits as a proposal.
   proposed,
+
+  /// It is here, but a picture is missing in it: it could not be taken, or
+  /// Claude named one that there is not.
+  partial,
 
   /// Claude would change nothing.
   unchanged,
@@ -448,6 +452,9 @@ enum Outcome {
   factory of(Object? json) => switch (json) {
     {'held': _} => held,
     {'outcome': 'stale' || 'gone' || 'overlap'} => dropped,
+    {'partial': true} ||
+    {'stripped': [_, ...]} ||
+    {'dropped': [_, ...]} => partial,
     {'proposal': int()} => proposed,
     _ => unchanged,
   };

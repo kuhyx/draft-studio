@@ -51,11 +51,12 @@ void main() {
     // Looking for news leaves the answer alone.
     await tester.pump(DraftEditor.every);
     await tester.pumpAndSettle();
-    server.start = (server) => FakeServer().start(server);
+    server.start = (server) => {...FakeServer().start(server), 'partial': true};
     await tester.tap(send);
     await tester.pumpAndSettle();
     expect(server.intake.map((q) => q['a']), ['', 'May', 'A week', '']);
     expect(controller(tester).text, 'First text.');
+    expect(find.text(DraftNotice.shotMissing.text), findsOneWidget);
     await close(tester);
   });
 

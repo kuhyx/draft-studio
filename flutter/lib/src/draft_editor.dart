@@ -12,6 +12,7 @@ import 'package:draft_studio/src/draft_session.dart';
 import 'package:draft_studio/src/draft_text_controller.dart';
 import 'package:draft_studio/src/editor_tools.dart';
 import 'package:draft_studio/src/edits.dart';
+import 'package:draft_studio/src/exports.dart';
 import 'package:draft_studio/src/held_card.dart';
 import 'package:draft_studio/src/history_sheet.dart';
 import 'package:draft_studio/src/link_banner.dart';
@@ -134,10 +135,10 @@ class _DraftEditorState extends State<DraftEditor> {
         ? await _session.ask(words, selection: scope)
         : await _session.rewrite(words, selection: scope);
     if (!mounted) return;
-    if (notice == null) {
+    if (notice != null) _say(notice);
+    if (notice == null || notice == DraftNotice.shotMissing) {
       return _showNews(job == DraftJob.ask ? _answersKey : _changesKey);
     }
-    _say(notice);
     if (notice == DraftNotice.held) {
       await _session.held.settled;
       return _lead(_heldKey);
@@ -238,6 +239,16 @@ class _DraftEditorState extends State<DraftEditor> {
           Icons.history,
           'Earlier texts',
           () => unawaited(_do(pickVersion(context, _session))),
+        ),
+        MenuLine(
+          Icons.content_copy,
+          'Copy for WhatsApp',
+          () => unawaited(_do(copyForWhatsapp(_session))),
+        ),
+        MenuLine(
+          Icons.picture_as_pdf_outlined,
+          'Share as PDF',
+          () => unawaited(_do(sharePdf(_session))),
         ),
       ],
       if (_session.phase != DraftPhase.unknown)

@@ -65,9 +65,9 @@ class HeldAnswers extends ChangeNotifier {
         await api.collect(id, [for (final one in released) one.id]);
         await _session.sync();
         for (final one in released) {
-          onNews?.call(switch (one) {
-            ReleasedAnswer(outcome: Outcome.dropped) => DraftNotice.dropped,
-            ReleasedAnswer(isPartial: true) => DraftNotice.shotMissing,
+          onNews?.call(switch (one.outcome) {
+            Outcome.dropped => DraftNotice.dropped,
+            Outcome.partial => DraftNotice.shotMissing,
             _ => DraftNotice.landed,
           });
         }

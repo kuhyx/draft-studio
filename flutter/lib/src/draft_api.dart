@@ -55,14 +55,14 @@ class DraftApi {
   /// Puts the draft in the trash.
   Future<void> delete(String id) => _send('drafts/$id/delete', const {});
 
-  /// Says what the owner needs. Whether the first text waits for a permission.
-  Future<bool> brief(String id, String words) async =>
-      _isHeld(await _send('drafts/$id/brief', {'brief': words}));
+  /// Says what the owner needs. Claude asks back, or writes the first text.
+  Future<Outcome> brief(String id, String words) async =>
+      Outcome.of(await _send('drafts/$id/brief', {'brief': words}));
 
-  /// Answers Claude's open questions, in their order. Whether the first text
-  /// waits for a permission.
-  Future<bool> answer(String id, List<String> answers) async =>
-      _isHeld(await _send('drafts/$id/intake', {'answers': answers}));
+  /// Answers Claude's open questions, in their order. He asks more, or
+  /// writes the first text.
+  Future<Outcome> answer(String id, List<String> answers) async =>
+      Outcome.of(await _send('drafts/$id/intake', {'answers': answers}));
 
   /// Every version of the draft, oldest first.
   Future<List<Version>> versions(String id) async =>
@@ -136,7 +136,8 @@ class DraftApi {
   /// The page as [request] found it, with the button outlined.
   Future<Uint8List> shot(String request) => _bytes('captures/$request/shot');
 
-  bool _isHeld(Object? json) => json is Json && json['held'] != null;
+  /// The approved text, printed.
+  Future<Uint8List> pdf(String id) => _bytes('drafts/$id/export.pdf');
 
   DraftState _state(Object? json) => _read(DraftState.fromJson, json);
 

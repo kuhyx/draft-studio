@@ -158,14 +158,10 @@ class HeldAnswer {
 
 /// An answer that waits no longer.
 class ReleasedAnswer {
-  const new _(this.id, {required this.outcome, required this.isPartial});
+  const new _(this.id, this.outcome);
 
   static ReleasedAnswer? _from(Object? json) => switch (json) {
-    {'id': final String id} => ReleasedAnswer._(
-      id,
-      outcome: Outcome.of(json),
-      isPartial: json['partial'] == true,
-    ),
+    {'id': final String id} => ReleasedAnswer._(id, Outcome.of(json)),
     _ => null,
   };
 
@@ -174,9 +170,6 @@ class ReleasedAnswer {
 
   /// What became of it.
   final Outcome outcome;
-
-  /// Whether a screenshot is missing in it.
-  final bool isPartial;
 }
 
 /// All that waits in a draft, and all that came since the last look.

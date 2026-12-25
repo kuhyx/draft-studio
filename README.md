@@ -77,6 +77,7 @@ The `key` names the draft.
 The first call makes the draft from the `seed`.
 Then the app and the web page show the same text.
 You can edit with no network, and the app saves your text later.
+The view `DraftListView(link: link)` shows all your drafts.
 
 ## The app keeps your data in one folder
 

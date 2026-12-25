@@ -52,6 +52,25 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('says when a picture is missing in a change', (tester) async {
+    await show(tester);
+    server.before = (path, _) {
+      if (!path.endsWith('propose')) return null;
+      final id = server.propose(0, 3, 'ONE');
+      return reply({
+        'outcome': 'ok',
+        'proposal': id,
+        'stripped': ['assets/no.png'],
+      });
+    };
+    await say(tester, 'Let Claude rewrite', 'With a picture');
+    expect(find.text(DraftNotice.shotMissing.text), findsOneWidget);
+    expect(find.text("Claude's changes"), findsOneWidget);
+    // There is an answer, so nothing waits to be sent again.
+    expect(find.byTooltip('Send to Claude'), findsNothing);
+    await close(tester);
+  });
+
   testWidgets('takes a change but for the words he left out', (tester) async {
     await show(tester);
     server.rewrite = (_) => 'ONE two THREE';

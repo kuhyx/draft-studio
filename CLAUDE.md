@@ -91,8 +91,8 @@ subscription (never the API, never `--bare`).
 
 - An app shows `DraftStudioView(seed: DraftSeed(key: '<app>/<draft>', text: …), link: …)` as the body of a page. The key names the draft: the first `POST /api/open` creates it from the seed, later the server's text wins. First user: `~/src/phd-roadmap-app` (`lib/src/ui/draft_page.dart`).
 - Links: `RelayLink.to(config)` on the phone (one per app; sealed calls through kuhy's Firebase to the unit `draft-studio-phone-bridge`, installed by `scripts/install.sh`), `DirectLink(client)` on this PC.
-- `lib/src/`: `edits.dart` (UTF-16 spans, joining two texts), `working_copy.dart` (the text on the device, undo, works offline), `draft_session.dart` (save, 409 join, Claude's jobs), `draft_editor.dart` (the screen). The ownership rules above hold here too.
-- Not ported: images, screenshots and their permission cards, history, PDF, WhatsApp, the draft list, intake questions.
+- `lib/src/`: `edits.dart` (UTF-16 spans, joining two texts), `working_copy.dart` (the text on the device, undo, works offline), `draft_session.dart` (save, 409 join, Claude's jobs), `draft_editor.dart` (the screen), `draft_list_view.dart` (all drafts), `held_answers.dart` (permissions and logins Claude waits for), `whatsapp.dart` (port of `web/src/lib/whatsapp.ts`: change both). The ownership rules above hold here too.
+- It does all that the web page does. A new feature of the page goes into the package too. `DraftListView(link: …)` shows all drafts. The relay drops response headers but the type, so the phone names a PDF itself.
 - Tests cover 100% of the lines (his demand; `scripts/nightly.sh` checks). `DraftEditor` syncs every 15 s, so a test ends with `pumpWidget(SizedBox())`, and `pumpAndSettle` hangs while Claude works.
 - Release: raise `version` in `flutter/pubspec.yaml`, tag `draft_studio-v<version>`, then change `ref` in the apps.
 

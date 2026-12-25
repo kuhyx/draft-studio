@@ -13,10 +13,7 @@ enum DraftNotice {
   landed('Claude has his screenshots. His answer is here.'),
 
   /// What waited is here, but not all of it.
-  shotMissing(
-    'Claude answered, but a screenshot could not be taken.',
-    isError: true,
-  ),
+  shotMissing('Claude answered, but a picture is missing in his text.'),
 
   /// He can log in now.
   loginOpen('The login window is open on your PC. Claude goes on after it.'),
@@ -35,6 +32,9 @@ enum DraftNotice {
 
   /// The Gmail draft is there.
   inGmail('It is in your Gmail drafts. Send it from there.'),
+
+  /// The text is on the clipboard.
+  copied('Copied. Paste it into WhatsApp.'),
 
   /// An older text is in place.
   restored('That text is back. Undo returns to the newer one.'),

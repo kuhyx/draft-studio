@@ -397,6 +397,7 @@ class DraftSession extends ChangeNotifier {
       await sync();
       return switch (outcome) {
         Outcome.proposed => null,
+        Outcome.partial => DraftNotice.shotMissing,
         Outcome.unchanged => DraftNotice.unchanged,
         Outcome.dropped => DraftNotice.dropped,
         Outcome.held => DraftNotice.held,
@@ -413,11 +414,15 @@ class DraftSession extends ChangeNotifier {
       _start((api, id) => api.answer(id, answers));
 
   Future<DraftNotice?> _start(
-    Future<bool> Function(DraftApi api, String id) send,
+    Future<Outcome> Function(DraftApi api, String id) send,
   ) => work(DraftJob.brief, (api, id) async {
-    final isHeld = await send(api, id);
+    final outcome = await send(api, id);
     await sync();
-    return isHeld ? DraftNotice.held : null;
+    return switch (outcome) {
+      Outcome.held => DraftNotice.held,
+      Outcome.partial => DraftNotice.shotMissing,
+      _ => null,
+    };
   });
 
   /// Marks the text as fit to send, or takes that back.
