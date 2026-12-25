@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from draft_studio.claude import Context
+from draft_studio.proposals import width
 
 Json = dict[str, Any]
 CLOSE = {"Connection": "close"}
@@ -26,7 +27,7 @@ def _span(body: Json) -> tuple[str, int, int]:
     text, start, end = body.get("text"), body.get("from"), body.get("to")
     if not (isinstance(text, str) and isinstance(start, int) and isinstance(end, int)):
         raise ApiError(400, "bad-span")
-    if not 0 <= start <= end <= len(text):
+    if not 0 <= start <= end <= width(text):  # positions count UTF-16 units, like the editor
         raise ApiError(400, "bad-span")
     return text, start, end
 
