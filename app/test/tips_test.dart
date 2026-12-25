@@ -158,7 +158,7 @@ void main() {
     expect(painter.shouldRepaint(painter), isFalse);
   });
 
-  test('tooltip placement, as web/src/lib/tipPlace.test.ts has it', () {
+  test('tooltip placement, as the first page had it', () {
     const view = Size(400, 800);
     const tip = Size(100, 40);
     Offset at(Rect target, {bool finger = false, Size size = tip}) =>

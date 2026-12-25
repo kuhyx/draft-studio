@@ -21,11 +21,13 @@ const _timeout = Duration(seconds: 30);
 class Browser {
   new _(this._process, this._profile, this._cdp, this._port, this._sink);
 
-  /// Starts chromium and opens its first tab, [page].
+  /// Starts chromium and opens its first tab, [page]. A [profile] given is the
+  /// caller's: it outlives the browser, so a second start finds its storage.
   static Future<Browser> start({
     int width = 1920,
     int height = 1080,
     bool mobile = false,
+    String? profile,
   }) async {
     // A request for another host ends here instead of on the network, the
     // service worker's too.
@@ -37,12 +39,15 @@ class Browser {
         socket.destroy();
       }, onError: (_) {});
     });
-    final profile = scratchDir('ds-e2e-profile-').path;
+    final folder = profile ?? scratchDir('ds-e2e-profile-').path;
+    // The port file of a killed browser would name a port nobody listens on.
+    final old = File('$folder/DevToolsActivePort');
+    if (old.existsSync()) old.deleteSync();
     final process = await startGroup([
       chromiumPath(),
       '--headless=new',
       '--remote-debugging-port=0',
-      '--user-data-dir=$profile',
+      '--user-data-dir=$folder',
       '--window-size=$width,$height',
       '--proxy-server=http://127.0.0.1:${sink.port}',
       '--disable-extensions',
@@ -62,14 +67,14 @@ class Browser {
     unawaited(process.stdout.drain<void>());
     unawaited(process.stderr.drain<void>());
     final until = monotonic() + 30;
-    var endpoint = readEndpoint(profile);
+    var endpoint = readEndpoint(folder);
     while (endpoint == null) {
       if (monotonic() > until) {
         killGroup(process);
         throw StateError('chromium did not start');
       }
       await Future<void>.delayed(const Duration(milliseconds: 50));
-      endpoint = readEndpoint(profile);
+      endpoint = readEndpoint(folder);
     }
     final cdp = Cdp(
       await connect(endpoint, _timeout),
@@ -77,7 +82,7 @@ class Browser {
     );
     final browser = Browser._(
       process,
-      profile,
+      profile == null ? folder : null,
       cdp,
       Uri.parse(endpoint).port,
       sink,
@@ -103,7 +108,9 @@ class Browser {
   }
 
   final Process _process;
-  final String _profile;
+
+  /// Its profile folder, unless that is the caller's.
+  final String? _profile;
   final Cdp _cdp;
   final int _port;
   final ServerSocket _sink;
@@ -153,7 +160,7 @@ class Browser {
     ..._outside,
   ];
 
-  /// Kills chromium and everything it started, and deletes the profile.
+  /// Kills chromium and everything it started, and deletes its own profile.
   Future<void> close() async {
     for (final tab in tabs) {
       tab.cdp.close();
@@ -162,6 +169,7 @@ class Browser {
     killGroup(_process);
     await _process.exitCode;
     await _sink.close();
+    if (_profile == null) return;
     final dir = Directory(_profile);
     // Helpers may still be writing for a moment after the kill.
     for (var i = 0; i < 20 && dir.existsSync(); i++) {

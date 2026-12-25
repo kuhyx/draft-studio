@@ -53,6 +53,14 @@ void main() {
     expect(browser.leaving, isA<Stream<void>>());
     expect(browser.files, isA<Stream<IncomingFiles>>());
     expect(browser.line('l'), isA<TabLine>());
+    expect(browser.shown, isA<Stream<void>>());
+    fake.hidden = true;
+    expect(browser.hidden, isTrue);
+    browser.language('he', isRtl: true);
+    expect(fake.said, 'he rtl');
+    expect(browser.clips, isNull);
+    browser.clips = null;
+    expect(fake.clips, isNull);
     await browser.whileHeld('h', () async {
       expect(await browser.heldLocks(), {'h'});
     });

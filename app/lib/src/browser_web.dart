@@ -9,7 +9,32 @@ import 'package:web/web.dart' as web;
 /// only a Chrome test can run this file.
 class WebBrowser implements Browser {
   /// Creates the browser.
-  new();
+  new() {
+    void copy(web.ClipboardEvent event) {
+      final text = clips?.copy(isCut: event.type == 'cut');
+      if (text == null) return;
+      event.preventDefault();
+      event.clipboardData!.setData('text/plain', text);
+    }
+
+    void paste(web.ClipboardEvent event) {
+      final data = event.clipboardData!;
+      // Pictures go to [files].
+      if (data.files.length > 0) return;
+      if (clips?.paste(data.getData('text/plain')) ?? false) {
+        event.preventDefault();
+      }
+    }
+
+    final capture = true.toJS;
+    web.document
+      ..addEventListener('copy', copy.toJS, capture)
+      ..addEventListener('cut', copy.toJS, capture)
+      ..addEventListener('paste', paste.toJS, capture);
+  }
+
+  @override
+  TextClips? clips;
 
   @override
   Uri get origin => Uri.parse(web.window.location.origin);

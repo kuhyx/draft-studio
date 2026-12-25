@@ -101,14 +101,25 @@ class _DraftStudioAppState extends State<DraftStudioApp> {
     printPdf: widget.printPdf,
   );
 
+  late final StreamSubscription<void> _leaves;
+
   @override
   void initState() {
     super.initState();
     unawaited(_studio.words.load());
+    _leaves = widget.browser.leaving.listen(_leave);
+  }
+
+  /// A tab out of sight gets no frames. Without this last one the web engine
+  /// never hears that its text field lost the focus, does not connect it
+  /// again when the tab is back, and drops what is typed there.
+  void _leave(void _) {
+    if (widget.browser.hidden) WidgetsBinding.instance.scheduleWarmUpFrame();
   }
 
   @override
   void dispose() {
+    unawaited(_leaves.cancel());
     unawaited(_studio.close());
     _router.dispose();
     super.dispose();

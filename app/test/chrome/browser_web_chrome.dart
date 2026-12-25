@@ -6,6 +6,7 @@ library;
 
 import 'dart:async';
 import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
 import 'dart:typed_data';
 
 import 'package:draft_studio_app/main.dart' as page;
@@ -119,6 +120,46 @@ void main() {
     await heard.cancel();
   });
 
+  test('the page is asked before the browser copies, cuts or pastes', () {
+    final clips = _Clips();
+    browser.clips = clips;
+    // The text behind the event, and whether the page took it.
+    (String, bool) send(String type, web.DataTransfer data) {
+      final event = web.ClipboardEvent(
+        type,
+        web.ClipboardEventInit(
+          clipboardData: data,
+          bubbles: true,
+          cancelable: true,
+        ),
+      );
+      final isLeft = web.document.body!.dispatchEvent(event);
+      return (data.getData('text/plain'), !isLeft);
+    }
+
+    web.DataTransfer holding(String text) =>
+        web.DataTransfer()..setData('text/plain', text);
+
+    expect(send('copy', web.DataTransfer()), ('words', true));
+    expect(send('cut', web.DataTransfer()), ('cut words', true));
+    expect(send('paste', holding('in')), ('in', true));
+    expect(clips.pasted, ['in']);
+
+    clips.isAway = true;
+    expect(send('copy', web.DataTransfer()), ('', false));
+    expect(send('paste', holding('in')), ('in', false));
+
+    clips.isAway = false;
+    // Pictures go to `files`, not to the text.
+    final picture = holding('a.png')
+      ..items.add(web.File([Uint8List(1).toJS].toJS, 'a.png'));
+    send('paste', picture);
+    expect(clips.pasted, ['in']);
+    browser.clips = null;
+    expect(send('copy', web.DataTransfer()), ('', false));
+    expect(send('paste', holding('in')), ('in', false));
+  });
+
   test('a download, a worker that is not there, an event stream', () async {
     browser
       ..download('a.txt', 'text/plain', Uint8List.fromList([1]))
@@ -129,6 +170,65 @@ void main() {
     final events = browser.events('/no-such-stream').listen((_) {});
     await Future<void>.delayed(const Duration(milliseconds: 100));
     await events.cancel();
+  });
+
+  test('an event stream says that it opened, then what it heard', () async {
+    final stream = web.Blob(
+      ['data: hi\n\n'.toJS].toJS,
+      web.BlobPropertyBag(type: 'text/event-stream'),
+    );
+    final url = web.URL.createObjectURL(stream);
+    expect(await browser.events(url).take(2).toList(), [null, 'hi']);
+    web.URL.revokeObjectURL(url);
+  });
+
+  test('only a page that a worker served hears of a new one', () {
+    // A real worker takes this over in server/test/live/e2e/shell_test.dart.
+    final asked = <String>[];
+    JSPromise<JSAny?> register(JSString path) {
+      asked.add(path.toDart);
+      return Future<JSAny?>.value().toJS;
+    }
+
+    final workers = web.EventTarget()..['register'] = register.toJS;
+    final object = globalContext['Object']! as JSObject;
+    object.callMethod<JSAny?>(
+      'defineProperty'.toJS,
+      web.window.navigator,
+      'serviceWorker'.toJS,
+      {'value': workers, 'configurable': true}.jsify(),
+    );
+    addTearDown(
+      () => (web.window.navigator as JSObject).delete('serviceWorker'.toJS),
+    );
+    var news = 0;
+    void change() => workers.dispatchEvent(web.Event('controllerchange'));
+
+    browser.startWorker('/first.js', () => news++);
+    change();
+    expect(news, 0);
+    workers['controller'] = JSObject();
+    browser.startWorker('/second.js', () => news++);
+    change();
+    expect(news, 1);
+    expect(asked, ['/first.js', '/second.js']);
+  });
+
+  test('the page asks the browser to load it again', () async {
+    final kinds = <String>[];
+    void stop(web.Event event) {
+      kinds.add(((event as JSObject)['navigationType']! as JSString).toDart);
+      // Else the test itself would be gone.
+      event.preventDefault();
+    }
+
+    final hear = stop.toJS;
+    final navigation = web.window['navigation'] as web.EventTarget
+      ..addEventListener('navigate', hear);
+    browser.reload();
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    navigation.removeEventListener('navigate', hear);
+    expect(kinds, ['reload']);
   });
 
   test('the page element carries the language', () {
@@ -160,4 +260,20 @@ void main() {
     await Future<void>.delayed(const Duration(seconds: 1));
     expect(find.byType(DraftStudioApp), findsOneWidget);
   });
+}
+
+class _Clips implements TextClips {
+  /// The cursor is not in the page's text.
+  bool isAway = false;
+  final List<String> pasted = [];
+
+  @override
+  String? copy({required bool isCut}) =>
+      isAway ? null : (isCut ? 'cut words' : 'words');
+
+  @override
+  bool paste(String text) {
+    if (!isAway) pasted.add(text);
+    return !isAway;
+  }
 }

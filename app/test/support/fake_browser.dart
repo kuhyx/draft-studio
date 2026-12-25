@@ -96,6 +96,9 @@ class FakeBrowser implements Browser {
   Stream<IncomingFiles> get files => incoming.stream;
 
   @override
+  TextClips? clips;
+
+  @override
   Stream<String?> events(String path) => served.stream;
 
   @override

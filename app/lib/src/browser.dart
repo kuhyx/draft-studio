@@ -21,6 +21,16 @@ abstract interface class TabLine {
   void say(String message);
 }
 
+/// What the page does itself with text that is copied, cut or pasted.
+abstract interface class TextClips {
+  /// What goes to the clipboard; a cut takes it out of the text. Null leaves
+  /// it to the browser.
+  String? copy({required bool isCut});
+
+  /// Takes in [text]. False leaves it to the browser.
+  bool paste(String text);
+}
+
 /// What the page needs from the browser and Flutter does not give.
 ///
 /// The real one is `WebBrowser`; tests use a fake, so everything else runs on
@@ -70,6 +80,9 @@ abstract interface class Browser {
 
   /// Pictures pasted into or dropped on the page.
   Stream<IncomingFiles> get files;
+
+  /// Who is asked first when text is copied, cut or pasted on the page.
+  TextClips? clips;
 
   /// The server's event stream at [path]: null each time it (re)opens, else
   /// the data of one event. Reconnects by itself.

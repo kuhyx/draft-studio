@@ -1,3 +1,4 @@
+import 'package:draft_studio_app/src/draft_text.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -108,6 +109,26 @@ void main() {
     await kit.close();
   });
 
+  testWidgets('a letter typed right after an edit from elsewhere keeps both', (
+    tester,
+  ) async {
+    final kit = DraftKit(tester);
+    await kit.open();
+    await kit.select(13);
+    // The other edit is in the draft and no frame has shown it yet.
+    kit.editor.session.type('AAA one two three');
+    final shown = tester.testTextInput.editingState!['text']! as String;
+    tester.testTextInput.updateEditingValue(
+      TextEditingValue(
+        text: '$shown!',
+        selection: TextSelection.collapsed(offset: shown.length + 1),
+      ),
+    );
+    await kit.settle();
+    expect(kit.body, 'AAA one two three!');
+    await kit.close();
+  });
+
   testWidgets("what he types is his, inside Claude's words too", (
     tester,
   ) async {
@@ -146,5 +167,29 @@ void main() {
     expect(first.dx, lessThan(second.dx));
     expect(kit.body, 'one two three');
     await kit.close();
+  });
+
+  testWidgets('the field says the language of the draft, not of the page', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    for (final (lang, locale) in [
+      ('pt-BR', const Locale('pt-BR')),
+      (' ', null),
+    ]) {
+      final kit = DraftKit(tester, lang: lang);
+      await kit.open();
+      final field = tester.getSemantics(
+        find.descendant(
+          of: find.byType(DraftText),
+          matching: find.byType(EditableText),
+        ),
+      );
+      expect(field.flagsCollection.isTextField, isTrue);
+      expect(field.label, 'Draft text');
+      expect(field.getSemanticsData().locale, locale);
+      await kit.close();
+    }
+    handle.dispose();
   });
 }

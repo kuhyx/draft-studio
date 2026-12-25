@@ -28,7 +28,16 @@ enum BlockKind {
   /// HTML, or a comment.
   html,
 
-  /// Any other text: a paragraph, a heading, a line, indented code.
+  /// Code without fences, four columns in.
+  code,
+
+  /// A heading, `# `.
+  heading,
+
+  /// A line across the page.
+  rule,
+
+  /// Any other text: a paragraph, or a heading with a line below it.
   leaf,
 }
 
@@ -54,8 +63,14 @@ class Block {
   /// The blocks in it.
   final List<Block> children = [];
 
-  /// A list: its sign. An item: how far its text is indented.
-  final int mark;
+  /// A list: its sign. An item: how far its text is indented. A quotation:
+  /// where its last `>` without words ends. A leaf: where the line below the
+  /// heading begins. A fence: where the last one begins.
+  int mark;
+
+  /// Where the words begin on each line, behind the signs of the blocks
+  /// around; only a block without others in it has them.
+  final List<int> starts = [];
 
   /// This block and all around it, from the inside out.
   Iterable<Block> get chain sync* {
@@ -185,7 +200,11 @@ class _Reader {
       final depth = _follow(line);
       if (!_goesOn(line, depth)) {
         _open.length = depth;
-        if (!line.isBlank) _start(line);
+        if (!line.isBlank) {
+          _start(line);
+        } else if (_open.last.kind == BlockKind.quote && text.endsWith('>')) {
+          _open.last.mark = line.end;
+        }
       }
       start += text.length + 1;
     }
@@ -265,7 +284,9 @@ class _Reader {
         _leaf = _htmlEnd = null;
         return false;
       }
-      leaf.to = line.end;
+      leaf
+        ..to = line.end
+        ..starts.add(line.start + line.base);
       if (htmlEnd.hasMatch(line.text)) _leaf = _htmlEnd = null;
       return true;
     }
@@ -280,6 +301,8 @@ class _Reader {
       return false;
     }
     if (_code != '' || !line.isBlank) leaf.to = line.end;
+    if (_code == '' && line.isCode) line.moveToColumn(line.baseColumn + 4);
+    leaf.starts.add(line.start + line.base);
     final isEnd = switch (_code) {
       null =>
         isInside &&
@@ -288,7 +311,10 @@ class _Reader {
       '' => false,
       final fence => !line.isCode && _closes(line, fence),
     };
-    if (isEnd) _leaf = null;
+    if (isEnd) {
+      _leaf = null;
+      leaf.mark = line.start + line.pos;
+    }
     return true;
   }
 
@@ -339,19 +365,23 @@ class _Reader {
       return block;
     }
 
-    void leaf(String? code, {bool isOpen = true, BlockKind? kind}) {
-      final block = Block(
-        kind ?? BlockKind.leaf,
-        line.start + line.pos,
-        line.end,
-        parent: _open.last,
-      );
+    void leaf(
+      String? code, {
+      bool isOpen = true,
+      BlockKind kind = BlockKind.leaf,
+    }) {
+      final from = line.start + (kind == BlockKind.code ? line.base : line.pos);
+      final block = Block(kind, from, line.end, parent: _open.last)
+        ..starts.add(from);
       _leaf = isOpen ? block : null;
       _code = code;
     }
 
     while (!line.isBlank) {
-      if (line.isCode) return leaf('');
+      if (line.isCode) {
+        line.moveToColumn(line.baseColumn + 4);
+        return leaf('', kind: BlockKind.code);
+      }
       if (_fence.matchAsPrefix(line.text, line.pos)?.group(0)
           case final fence?) {
         return leaf(fence, kind: BlockKind.fence);
@@ -362,7 +392,7 @@ class _Reader {
         continue;
       }
       if (_rule.matchAsPrefix(line.text, line.pos) != null) {
-        return leaf(null, isOpen: false);
+        return leaf(null, isOpen: false, kind: BlockKind.rule);
       }
       final kind = [
         for (final kind in [BlockKind.bullets, BlockKind.numbers])
@@ -376,10 +406,10 @@ class _Reader {
           if (isOpen) _htmlEnd = end;
           return;
         }
-        return leaf(
-          null,
-          isOpen: _heading.matchAsPrefix(line.text, line.pos) == null,
-        );
+        if (_heading.matchAsPrefix(line.text, line.pos) != null) {
+          return leaf(null, isOpen: false, kind: BlockKind.heading);
+        }
+        return leaf(null);
       }
       if (_open.last.kind != kind) open(kind, _listSign(line, kind)!);
       final sign = (kind == BlockKind.bullets ? _bullet : _number)

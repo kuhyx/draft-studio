@@ -179,7 +179,7 @@ void main() {
         tester,
         StudioBar(
           status: line,
-          tools: [LineButton(icon: 'check', label: 'go', onPressed: () {})],
+          lead: [LineButton(icon: 'check', label: 'go', onPressed: () {})],
         ),
         size: size,
       );

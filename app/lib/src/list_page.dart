@@ -108,7 +108,7 @@ class _ListPageState extends State<ListPage> {
         children: [
           StudioBar(
             status: _status,
-            tools: [
+            lead: [
               LineButton(
                 icon: 'mailPlus',
                 label: 'newMail',

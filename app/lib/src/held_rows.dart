@@ -9,7 +9,13 @@ import 'package:material_ui/material_ui.dart';
 /// and the send button, which is off until every row is decided.
 class HeldRows extends StatelessWidget {
   /// Shows the writes of [request].
-  const new(this.desk, this.request, {required this.isSent, super.key});
+  const new(
+    this.desk,
+    this.request, {
+    required this.isSent,
+    this.picture,
+    super.key,
+  });
 
   /// The decisions so far.
   final HeldDesk desk;
@@ -19,6 +25,10 @@ class HeldRows extends StatelessWidget {
 
   /// The decision is on its way: nothing can be pressed.
   final bool isSent;
+
+  /// On a phone: the small picture, on top with the buttons for all rows
+  /// beside it, so that these stay in view however many rows there are.
+  final Widget? picture;
 
   @override
   Widget build(BuildContext context) {
@@ -51,10 +61,67 @@ class HeldRows extends StatelessWidget {
       );
     }
 
+    final decisions = Row(
+      spacing: AppSpacing.xs,
+      children: [
+        LineButton(
+          key: Key('deny-rest-$rid'),
+          icon: 'xAll',
+          label: 'denyRest',
+          look: LineButtonLook.small,
+          color: status.danger,
+          onPressed: rest ? null : () => desk.rest(request, allow: false),
+        ),
+        LineButton(
+          key: Key('allow-rest-$rid'),
+          icon: 'checkAll',
+          label: 'allowRest',
+          look: LineButtonLook.small,
+          color: status.success,
+          onPressed: rest ? null : () => desk.rest(request, allow: true),
+        ),
+        Expanded(
+          child: ExcludeSemantics(
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final pick in picks)
+                  SizedBox.square(
+                    dimension: 8,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: tone(pick),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        LineButton(
+          key: Key('send-$rid'),
+          icon: isSent ? 'spinner' : 'send',
+          spin: isSent,
+          label: 'sendGrant',
+          look: LineButtonLook.primary,
+          onPressed: !all || isSent ? null : () => desk.send(request),
+        ),
+      ],
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.sm,
       children: [
+        if (picture case final small?)
+          Row(
+            spacing: AppSpacing.sm,
+            children: [
+              small,
+              Expanded(child: decisions),
+            ],
+          ),
         for (final (index, write) in request.writes.indexed)
           DecoratedBox(
             key: Key('pair-$rid-$index'),
@@ -90,55 +157,7 @@ class HeldRows extends StatelessWidget {
               ),
             ),
           ),
-        Row(
-          spacing: AppSpacing.xs,
-          children: [
-            LineButton(
-              key: Key('deny-rest-$rid'),
-              icon: 'xAll',
-              label: 'denyRest',
-              look: LineButtonLook.small,
-              color: status.danger,
-              onPressed: rest ? null : () => desk.rest(request, allow: false),
-            ),
-            LineButton(
-              key: Key('allow-rest-$rid'),
-              icon: 'checkAll',
-              label: 'allowRest',
-              look: LineButtonLook.small,
-              color: status.success,
-              onPressed: rest ? null : () => desk.rest(request, allow: true),
-            ),
-            Expanded(
-              child: ExcludeSemantics(
-                child: Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final pick in picks)
-                      SizedBox.square(
-                        dimension: 8,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: tone(pick),
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            LineButton(
-              key: Key('send-$rid'),
-              icon: isSent ? 'spinner' : 'send',
-              spin: isSent,
-              label: 'sendGrant',
-              look: LineButtonLook.primary,
-              onPressed: !all || isSent ? null : () => desk.send(request),
-            ),
-          ],
-        ),
+        if (picture == null) decisions,
       ],
     );
   }

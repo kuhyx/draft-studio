@@ -9,9 +9,11 @@ import 'package:draft_studio_app/src/editor_tools_actions.dart';
 import 'package:draft_studio_app/src/history_sheet.dart';
 import 'package:draft_studio_app/src/icons.dart';
 import 'package:draft_studio_app/src/studio.dart';
+import 'package:draft_studio_app/src/studio_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The draft's own controls in the bar: back, kind, language, undo, history...
+/// The bar of an open draft: back, kind and language, then undo, history and
+/// what can be done with the text.
 class EditorTools extends StatefulWidget {
   /// Shows it for [editor].
   const new(this.editor, {super.key});
@@ -68,11 +70,9 @@ class _EditorToolsState extends State<EditorTools> {
       editor.textFocus.requestFocus();
     }
 
-    return Wrap(
-      spacing: AppSpacing.xs,
-      runSpacing: AppSpacing.xs,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
+    return StudioBar(
+      status: editor.status,
+      lead: [
         LineButton(
           icon: 'back',
           label: 'back',
@@ -80,7 +80,7 @@ class _EditorToolsState extends State<EditorTools> {
         ),
         if (kind != null) _kind(context, kind),
         SizedBox(
-          width: 120,
+          width: 106,
           child: EditorField(
             icon: 'lang',
             label: 'lang',
@@ -89,6 +89,8 @@ class _EditorToolsState extends State<EditorTools> {
             onChanged: (value) => session.setLang(value.trim()),
           ),
         ),
+      ],
+      tools: [
         LineButton(
           icon: 'undo',
           label: 'undo',

@@ -124,6 +124,10 @@ class _SelectionToolsState extends State<SelectionTools> {
                   SizedBox(
                     width: width.toDouble(),
                     child: Semantics(
+                      // A node of its own. Without it the card around the
+                      // buttons becomes the text field, the browser moves the
+                      // pressed button into it, and that takes the focus back.
+                      container: true,
                       label: Studio.wordsOf(context).label('instruction'),
                       // Enter breaks the line; only the button sends.
                       child: TextField(

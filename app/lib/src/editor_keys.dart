@@ -8,6 +8,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+/// Makes [edit] in the field of [text] and keeps the cursor in view.
+void pressIn(Editor editor, GraftedText text, KeyEdit edit) {
+  text.press(edit);
+  editor.textFocus.context
+      ?.findAncestorStateOfType<EditableTextState>()
+      ?.bringIntoView(text.selection.extent);
+}
+
 typedef _Command = KeyEdit? Function(String text, Range selection);
 
 /// The keys of the draft's text that a plain text field does not know.
@@ -70,12 +78,7 @@ class _EditorKeysState extends State<EditorKeys> {
     _press((splices: [], selection: selection));
   }
 
-  void _press(KeyEdit edit) {
-    widget.text.press(edit);
-    widget.editor.textFocus.context
-        ?.findAncestorStateOfType<EditableTextState>()
-        ?.bringIntoView(widget.text.selection.extent);
-  }
+  void _press(KeyEdit edit) => pressIn(widget.editor, widget.text, edit);
 
   KeyEventResult _onKey(FocusNode _, KeyEvent event) {
     if (event is KeyUpEvent || widget.text.value.composing.isValid) {

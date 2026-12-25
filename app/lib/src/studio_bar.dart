@@ -7,13 +7,22 @@ import 'package:draft_studio_app/src/studio.dart';
 import 'package:kuhy_credit/kuhy_credit.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The bar at the top of every screen: its own [tools], then the status, the
-/// interface language and the author. On a narrow screen it wraps.
+/// The bar at the top of every screen: its own [lead] at the start, and at the
+/// end its [tools], the status, the interface language and the author. On a
+/// phone they follow one another and wrap.
 class StudioBar extends StatelessWidget {
   /// Creates the bar.
-  const new({required this.tools, required this.status, super.key});
+  const new({
+    required this.lead,
+    required this.status,
+    this.tools = const [],
+    super.key,
+  });
 
-  /// The screen's controls.
+  /// The screen's controls at the start.
+  final List<Widget> lead;
+
+  /// The screen's controls at the end.
   final List<Widget> tools;
 
   /// The screen's status.
@@ -29,6 +38,19 @@ class StudioBar extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: children,
     );
+    final end = [
+      ...tools,
+      StatusSlot(status),
+      LineButton(
+        icon: 'globe',
+        label: 'uiLocale',
+        onPressed: () => unawaited(Studio.of(context).words.next()),
+      ),
+      ClipRRect(
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        child: const KuhyCredit(below: true),
+      ),
+    ];
     return DecoratedBox(
       decoration: BoxDecoration(
         border: Border(
@@ -42,24 +64,15 @@ class StudioBar extends StatelessWidget {
         ),
         child: SizedBox(
           width: double.infinity,
-          child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: gap,
-            runSpacing: gap,
-            children: [
-              group(tools),
-              group([
-                StatusSlot(status),
-                LineButton(
-                  icon: 'globe',
-                  label: 'uiLocale',
-                  onPressed: () => unawaited(Studio.of(context).words.next()),
+          child: phone
+              ? group([...lead, ...end])
+              : Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: gap,
+                  runSpacing: gap,
+                  children: [group(lead), group(end)],
                 ),
-                const KuhyCredit(below: true),
-              ]),
-            ],
-          ),
         ),
       ),
     );

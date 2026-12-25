@@ -108,6 +108,23 @@ void main() {
     expect(fake.posts, ['/api/captures/r1/grant {}']);
   });
 
+  testWidgets('on a phone the buttons for all rows stand beside a small '
+      'picture', (tester) async {
+    final fake = HeldServer([
+      answer(requests: [writes()]),
+    ]);
+    await showHeld(tester, fake, size: const Size(390, 844));
+    final picture = tester.getRect(byKey('zoom-r2'));
+    expect(picture.width, 120);
+    final send = tester.getRect(byKey('send-r2'));
+    expect(send.left, greaterThan(picture.right));
+    expect(send.bottom, lessThan(844));
+    expect(
+      tester.getTopLeft(byKey('pair-r2-0')).dy,
+      greaterThanOrEqualTo(picture.bottom),
+    );
+  });
+
   testWidgets('deny the rest fills only; send then denies', (tester) async {
     final fake = HeldServer([
       answer(requests: [writes()]),

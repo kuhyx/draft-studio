@@ -44,11 +44,23 @@ class HeldRequestView extends StatelessWidget {
               fit: StackFit.expand,
               children: [
                 ShotImage(editor, request, fit: BoxFit.cover),
-                const Align(
+                Align(
                   alignment: AlignmentDirectional.bottomEnd,
                   child: Padding(
-                    padding: EdgeInsets.all(AppSpacing.xs),
-                    child: LineIcon('expand', size: 20),
+                    padding: const EdgeInsets.all(AppSpacing.xs),
+                    // The picture may be light or dark: the icon has its own
+                    // ground.
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.surface
+                            .withValues(alpha: 0.72),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
+                      ),
+                      child: const Padding(
+                        padding: EdgeInsets.all(AppSpacing.xs),
+                        child: LineIcon('expand', size: 20),
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -57,8 +69,17 @@ class HeldRequestView extends StatelessWidget {
         ),
       ),
     );
-    final body = request.writes.isNotEmpty
-        ? HeldRows(desk, request, isSent: busy)
+    // On a phone the picture is small, so that the buttons stay in view.
+    final narrow = MediaQuery.sizeOf(context).width <= 760;
+    final picture = narrow ? SizedBox(width: 120, child: shot) : shot;
+    final hasRows = request.writes.isNotEmpty;
+    final body = hasRows
+        ? HeldRows(
+            desk,
+            request,
+            isSent: busy,
+            picture: narrow ? picture : null,
+          )
         : Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: AppSpacing.sm,
@@ -81,21 +102,21 @@ class HeldRequestView extends StatelessWidget {
               DecisionBar(editor, request),
             ],
           );
-    // On a phone the picture stands beside the line of a refused press.
-    if (MediaQuery.sizeOf(context).width <= 760 && request.writes.isEmpty) {
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    if (!narrow) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpacing.sm,
-        children: [
-          SizedBox(width: 120, child: shot),
-          Expanded(child: body),
-        ],
+        children: [picture, body],
       );
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    if (hasRows) return body;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       spacing: AppSpacing.sm,
-      children: [shot, body],
+      children: [
+        picture,
+        Expanded(child: body),
+      ],
     );
   }
 }

@@ -88,7 +88,8 @@ void main() {
     // Held: the capture sent nothing.
     expect(site.count('POST /api/save'), sent);
     // Typing outside the span while held: autosave runs, the spinner stays.
-    await e.caret(doc.length);
+    // The spinner is a letter of the field, not of the draft.
+    await e.caret((await e.shownText()).length);
     await b.type('!');
     await b.wait(
       "fetch('/api/drafts/$id').then(r => r.json()) "

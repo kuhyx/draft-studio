@@ -52,6 +52,12 @@ class SiteBrowser implements Browser {
   }
 
   @override
+  TextClips? get clips => _inner.clips;
+
+  @override
+  set clips(TextClips? value) => _inner.clips = value;
+
+  @override
   void startWorker(String path, void Function() onNew) {}
 
   @override

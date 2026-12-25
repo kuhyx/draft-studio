@@ -12,7 +12,6 @@ import 'package:draft_studio_app/src/held_cards.dart';
 import 'package:draft_studio_app/src/intake_form.dart';
 import 'package:draft_studio_app/src/mail_fields.dart';
 import 'package:draft_studio_app/src/studio.dart';
-import 'package:draft_studio_app/src/studio_bar.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -119,7 +118,11 @@ class EditorLayout extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpacing.md,
         children: [
-          Expanded(child: _keys(DraftText(editor))),
+          Expanded(
+            child: _keys(
+              AppCard(padding: EdgeInsets.zero, child: DraftText(editor)),
+            ),
+          ),
           if (side != null && narrow) Flexible(child: side),
           if (side != null && !narrow)
             SizedBox(width: (width * 0.3).clamp(256, 384), child: side),
@@ -147,7 +150,7 @@ class EditorLayout extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        StudioBar(status: editor.status, tools: [EditorTools(editor)]),
+        EditorTools(editor),
         if (editor.isMail) MailFields(editor),
         Expanded(
           child: switch (editor.session.phase) {

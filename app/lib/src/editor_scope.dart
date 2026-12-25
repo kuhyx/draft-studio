@@ -128,8 +128,10 @@ class Editor extends ChangeNotifier {
         _seen == DraftStatus.offline || _seen == DraftStatus.refused;
     if (now == DraftStatus.saved && wasLost) _rested = null;
     if (now != DraftStatus.saving) _seen = now;
+    // While it only tries again, the outage goes on and so does its error.
+    final isOut = lost || (wasLost && now == DraftStatus.saving);
     final resting = _resting;
-    if (!isBusy && !lost && resting.kind != _rested) {
+    if (!isBusy && !isOut && resting.kind != _rested) {
       _rested = resting.kind;
       status.value = resting;
     }

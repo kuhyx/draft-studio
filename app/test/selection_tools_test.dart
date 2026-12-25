@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:draft_studio_app/src/selection_tools.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -83,6 +85,32 @@ void main() {
     expect(tools, findsOneWidget);
     expect(form, findsNothing);
     await kit.close();
+  });
+
+  testWidgets('the form has the focus, as a semantics node of its own', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final kit = DraftKit(tester);
+    await kit.open();
+    await kit.select(4, 7);
+    final ask = find.bySemanticsIdentifier('ask');
+    final card = tester.getSemantics(ask).parent;
+    for (final button in ['ask', 'change']) {
+      await kit.tap(button);
+      expect(tester.widget<TextField>(form).focusNode!.hasPrimaryFocus, isTrue);
+      final field = tester.getSemantics(form);
+      expect(field.flagsCollection.isTextField, isTrue);
+      expect(field.flagsCollection.isFocused, Tristate.isTrue);
+      expect(field.rect.size, tester.getSize(form));
+      // The browser gives the focus back to a pressed button that moves to
+      // another parent, so the card must stay what it was.
+      expect(field.childrenCount, 0);
+      expect(tester.getSemantics(ask).parent, card);
+      expect(card!.flagsCollection.isTextField, isFalse);
+    }
+    await kit.close();
+    semantics.dispose();
   });
 
   testWidgets('ask: Enter breaks the line, nothing sends without words', (

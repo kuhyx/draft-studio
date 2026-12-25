@@ -50,7 +50,13 @@ void main() {
       {'span': 'one', 'question': 'why?', 'answer': 'because'},
       {'span': 'שלום', 'question': 'what?', 'answer': 'a greeting'},
     ]);
-    expect(find.byType(AppCard), findsNWidgets(2));
+    expect(
+      find.descendant(
+        of: find.byType(AskCards),
+        matching: find.byType(AppCard),
+      ),
+      findsNWidgets(2),
+    );
     expect(find.bySemanticsIdentifier('asks'), findsOne);
     expect(
       tester.getTopLeft(find.text('what?')).dy,

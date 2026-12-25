@@ -119,22 +119,33 @@ extension Editing on Env {
   Future<void> idle() =>
       b.wait('!document.body.dataset.busy', timeout: 15, what: 'claude idle');
 
+  /// Selects [needle] and opens the form that says how to change it.
+  Future<void> openChange(String needle) async {
+    await selectText(needle);
+    await b.click('#change');
+    await b.wait(
+      "window.__e2e.focused()?.tagName === 'TEXTAREA' && "
+      "window.__e2e.focused().getAttribute('aria-label') !== "
+      '${jsonEncode(label('editor'))}',
+      what: 'instruction focus',
+    );
+  }
+
+  /// Selects [needle] and sends [instruction] for it.
+  Future<void> comment(String needle, String instruction) async {
+    await openChange(needle);
+    await b.type(instruction);
+    await b.click('#submit');
+  }
+
   /// Selects [needle], asks Claude to rewrite it (or change it, by
   /// [instruction]) and waits for the diff.
   Future<void> propose(String needle, [String instruction = '']) async {
-    await selectText(needle);
     if (instruction.isEmpty) {
+      await selectText(needle);
       await b.click('#rewrite');
     } else {
-      await b.click('#change');
-      await b.wait(
-        "window.__e2e.focused()?.tagName === 'TEXTAREA' && "
-        "window.__e2e.focused().getAttribute('aria-label') !== "
-        '${jsonEncode(label('editor'))}',
-        what: 'instruction focus',
-      );
-      await b.type(instruction);
-      await b.click('#submit');
+      await comment(needle, instruction);
     }
     await idle();
     await b.wait(

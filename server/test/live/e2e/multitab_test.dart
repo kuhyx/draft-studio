@@ -25,6 +25,13 @@ Future<void> _open(Env e, Tab page, String id) async {
   await page.goto('${e.base}/d/?id=$id');
 }
 
+/// Waits until the tab just brought to the front has drawn: nobody types into
+/// a page he does not see yet.
+Future<void> _drawn(Tab page) => page.js(
+  'new Promise(r => requestAnimationFrame(() => requestAnimationFrame('
+  '() => setTimeout(r, 0))))',
+);
+
 Future<void> _typeAt(Env e, Tab page, int at, String text) async {
   // Input goes to the front tab of a headless browser.
   await page.front();
@@ -43,7 +50,7 @@ Future<String> _shows(
       '(document.body.dataset.text ?? "").includes(${jsonEncode(needle)})',
   ].join(' && ');
   await page.wait(cond, timeout: timeout, what: 'tab shows $needles');
-  return await page.js('document.body.dataset.text') as String;
+  return (await page.js('document.body.dataset.text'))! as String;
 }
 
 Future<void> _savedOn(Tab page, String what, [String state = 'saved']) =>
@@ -98,8 +105,13 @@ void main() {
     await _open(e, e.b, id);
     await _open(e, other, id);
     // Both type before either autosave fires: one save is stale and rebases.
-    await _typeAt(e, e.b, 0, 'AAA ');
-    await _typeAt(e, other, 'one two three'.length, ' BBB');
+    // The carets are set first, so that no text arrives in between.
+    await _typeAt(e, other, 'one two three'.length, '');
+    await _typeAt(e, e.b, 0, '');
+    await e.b.type('AAA ');
+    await other.front();
+    await _drawn(other);
+    await other.type(' BBB');
     const want = 'AAA one two three BBB';
     expect(await _shows(e.b, ['AAA', 'BBB']), want);
     expect(await _shows(other, ['AAA', 'BBB']), want);
@@ -161,7 +173,7 @@ void main() {
     await e.b.click('#to', role: 'textbox');
     await e.b.type('ann@example.com');
     await e.b.wait(
-      "fetch('/api/drafts/$id').then(r => r.json())"
+      "fetch('/api/drafts/$id').then(r => r.json()) "
       ".then(s => s.meta.to === 'ann@example.com')",
       what: 'to saved',
     );
@@ -188,11 +200,6 @@ void main() {
     await e.propose('Warm and short');
     await _typeAt(e, other, 2, 'X');
     await e.b.front();
-    for (var i = 0; i < 30; i++) {
-      print(await e.b.js('JSON.stringify({...document.body.dataset})'));
-      print(await other.js('JSON.stringify({...document.body.dataset})'));
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-    }
     await e.b.wait(
       "document.body.dataset.signal === 'gone'",
       what: 'cross pulse',

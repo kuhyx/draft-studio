@@ -205,6 +205,29 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('keeps the error for an edit made while the server is gone', (
+    tester,
+  ) async {
+    final draft = OneDraft();
+    final editor = await show(tester, draft);
+    draft.off = true;
+    await editor.session.sync();
+    await settle(tester);
+    expect(editor.status.value.code, 'offline');
+    editor.session.type('one two three four');
+    for (var i = 0; i < 2; i++) {
+      await tester.pump(const Duration(seconds: 3));
+      await settle(tester);
+      expect(editor.status.value.code, 'offline');
+    }
+    draft.off = false;
+    await tester.pump(const Duration(seconds: 3));
+    await settle(tester);
+    expect(draft.text, 'one two three four');
+    expect(editor.status.value, PageStatus.saved);
+    await close(tester);
+  });
+
   testWidgets('clears the error when nothing waited to be sent', (
     tester,
   ) async {

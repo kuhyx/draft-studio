@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:design_system/design_system.dart';
 import 'package:draft_studio/web.dart';
 import 'package:draft_studio_app/src/browser.dart';
+import 'package:draft_studio_app/src/draft_clips.dart';
 import 'package:draft_studio_app/src/editor_keys.dart';
 import 'package:draft_studio_app/src/editor_scope.dart';
 import 'package:draft_studio_app/src/graft_layout.dart';
@@ -44,6 +45,7 @@ class _DraftTextState extends State<DraftText> {
   final ScrollController _scroll = ScrollController();
   final GlobalKey _layout = GlobalKey();
   late final StreamSubscription<IncomingFiles> _incoming;
+  late final DraftClips _clips = DraftClips(widget.editor, _text);
 
   /// The selection that the toolbar shows.
   Range? _selected;
@@ -53,7 +55,18 @@ class _DraftTextState extends State<DraftText> {
     super.initState();
     widget.editor.textFocus.addListener(_focused);
     _text.addListener(_select);
-    _incoming = widget.editor.studio.browser.files.listen(_receive);
+    widget.editor.addListener(_follow);
+    _browser.clips = _clips;
+    _incoming = _browser.files.listen(_receive);
+  }
+
+  Browser get _browser => widget.editor.studio.browser;
+
+  /// An edit from elsewhere reaches the field at once, not with the next
+  /// frame: a letter typed in between would take it back.
+  void _follow() {
+    final text = widget.editor.session.body.text;
+    if (text != _text.body) _text.follow(text);
   }
 
   void _focused() => setState(() {});
@@ -76,8 +89,11 @@ class _DraftTextState extends State<DraftText> {
 
   @override
   void dispose() {
+    widget.editor.removeListener(_follow);
     widget.editor.textFocus.removeListener(_focused);
     unawaited(_incoming.cancel());
+    // The next draft may be open already.
+    if (_browser.clips == _clips) _browser.clips = null;
     _text.dispose();
     _scroll.dispose();
     super.dispose();
@@ -137,6 +153,7 @@ class _DraftTextState extends State<DraftText> {
       ], grafts);
     _isBuilding = false;
     final selected = _selected = _text.selected;
+    final lang = editor.session.lang.trim();
     final field = Actions(
       // The page's undo knows Claude's changes too; the field's own does not.
       actions: {
@@ -148,21 +165,29 @@ class _DraftTextState extends State<DraftText> {
         ),
       },
       child: Semantics(
-        label: Studio.wordsOf(context).label('editor'),
-        child: EditorKeys(
-          editor,
-          _text,
-          child: TextField(
-            controller: _text,
-            focusNode: editor.textFocus,
-            maxLines: null,
-            textDirection: directionOf(body.text),
-            decoration: null,
-            // The usual strut holds every line at one height; grafts are
-            // taller.
-            strutStyle: StrutStyle.disabled,
-            scrollPhysics: const NeverScrollableScrollPhysics(),
-            style: const TextStyle(fontSize: AppTextSize.body, height: 1.6),
+        container: true,
+        // Spelling and voices of the browser go by it. The whole tag is the
+        // code: a locale in parts is written `pt_BR`.
+        localeForSubtree: lang.isEmpty ? null : Locale(lang),
+        // The name stays with the field, not with this node around it.
+        explicitChildNodes: true,
+        child: Semantics(
+          label: Studio.wordsOf(context).label('editor'),
+          child: EditorKeys(
+            editor,
+            _text,
+            child: TextField(
+              controller: _text,
+              focusNode: editor.textFocus,
+              maxLines: null,
+              textDirection: directionOf(body.text),
+              decoration: null,
+              // The usual strut holds every line at one height; grafts are
+              // taller.
+              strutStyle: StrutStyle.disabled,
+              scrollPhysics: const NeverScrollableScrollPhysics(),
+              style: const TextStyle(fontSize: AppTextSize.body, height: 1.6),
+            ),
           ),
         ),
       ),
