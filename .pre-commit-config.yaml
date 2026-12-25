@@ -7,11 +7,6 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
-      - id: ruff-format
-        name: ruff format --check
-        entry: scripts/dev_tool.sh ruff format --check
-        language: system
-        types: [python]
       - id: dart-format
         name: dart format
         entry: dart format --output=none --set-exit-if-changed

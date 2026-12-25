@@ -46,18 +46,7 @@ void main() {
   /// A bit of the ground of a field, right of its words.
   Future<String> ground(String label) async {
     final at = await env().b.find(label, role: 'textbox');
-    return await env().b.pixels((
-      name: at.name,
-      role: at.role,
-      value: at.value,
-      id: at.id,
-      x: at.x + at.w - 60,
-      y: at.y + 12,
-      w: 40,
-      h: at.h - 24,
-      disabled: at.disabled,
-      checked: at.checked,
-    ));
+    return await env().b.pixelsIn(at.x + at.w - 60, at.y + 12, 40, at.h - 24);
   }
 
   /// A mail draft as the intake flow leaves it, with one plain edit of his.

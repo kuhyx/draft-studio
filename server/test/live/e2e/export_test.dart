@@ -166,7 +166,14 @@ void main() {
     );
     await b.js("navigator.clipboard.writeText('')");
     button = await b.find('#copyWhatsapp');
-    final glyph = await b.pixels(button);
+    // Only the icon: the error's own bubble may lie on the button's edge.
+    Future<String> icon() => b.pixelsIn(
+      button.x + button.w / 2 - 12,
+      button.y + button.h / 2 - 12,
+      24,
+      24,
+    );
+    final glyph = await icon();
     await b.clickAt(button.x + button.w / 2, button.y + button.h / 2);
     await b.mouse('mouseMoved', 0, 0);
     await b.wait(
@@ -175,11 +182,11 @@ void main() {
     );
     // The check glyph, then the icon back: only paint, so compared as pixels.
     await Future<void>.delayed(const Duration(milliseconds: 300));
-    expect(await b.pixels(button), isNot(glyph), reason: 'check glyph');
+    expect(await icon(), isNot(glyph), reason: 'check glyph');
     expect(await b.js('navigator.clipboard.readText()'), _waExpected);
     await b.screenshot('whatsapp-copied');
     await Future<void>.delayed(const Duration(seconds: 3));
-    expect(await b.pixels(button), glyph, reason: 'icon back');
+    expect(await icon(), glyph, reason: 'icon back');
 
     // A refused clipboard write goes to the generic error status, and nothing
     // flashes.
@@ -191,6 +198,6 @@ void main() {
     await b.wait("document.body.dataset.status === 'error'", what: 'error');
     await b.mouse('mouseMoved', 0, 0);
     await Future<void>.delayed(const Duration(milliseconds: 300));
-    expect(await b.pixels(button), glyph, reason: 'nothing flashes');
+    expect(await icon(), glyph, reason: 'nothing flashes');
   });
 }

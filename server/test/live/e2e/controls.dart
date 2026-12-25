@@ -177,16 +177,13 @@ extension Controls on Tab {
 
   /// The painted pixels of a control, as base64 PNG, the mouse kept away: an
   /// icon is only paint, so this is how one is told from another.
-  Future<String> pixels(Node node) async {
+  Future<String> pixels(Node node) => pixelsIn(node.x, node.y, node.w, node.h);
+
+  /// The painted pixels of a part of the page, as [pixels].
+  Future<String> pixelsIn(double x, double y, double w, double h) async {
     await mouse('mouseMoved', 0, 0);
     final shot = await call('Page.captureScreenshot', {
-      'clip': {
-        'x': node.x,
-        'y': node.y,
-        'width': node.w,
-        'height': node.h,
-        'scale': 1,
-      },
+      'clip': {'x': x, 'y': y, 'width': w, 'height': h, 'scale': 1},
     });
     return '${shot['data']}';
   }

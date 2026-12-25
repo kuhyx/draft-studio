@@ -15,18 +15,6 @@ data/
 *.token
 .env*
 # Build and tool output.
-node_modules/
-web/dist
-web/dist.*
-web/.astro/
-web/coverage/
 release/
 server/.dart_tool/
-.venv/
-__pycache__/
-.coverage
-.pytest_cache/
-.ruff_cache/
-.mypy_cache/
-htmlcov/
 build/
