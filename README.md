@@ -52,7 +52,7 @@ git clone https://github.com/kuhyx/draft-studio ~/src/draft-studio
 bash ~/src/draft-studio/scripts/install.sh   # The script sets up a `systemd --user unit`, and the app runs at http://127.0.0.1:8794/.
 ```
 
-The app needs `Python 3.13+` and `Node 24+` with `pnpm`.
+The app needs `Flutter 3.50+`, which brings `Dart` with it.
 It needs the `claude` CLI (`~/.local/bin/claude`) as well, and you must sign in.
 Claude runs `claude -p` with no screen, on your own paid plan.
 The `Gmail` drafts take the `Gmail` link of `claude.ai`.
