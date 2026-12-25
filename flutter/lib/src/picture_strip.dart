@@ -100,25 +100,7 @@ class _Picture extends StatelessWidget {
 
 /// Shows [bytes] as large as the screen allows.
 Future<void> showPicture(BuildContext context, Uint8List bytes) =>
-    showDialog<void>(
-      context: context,
-      builder: (context) => Dialog.fullscreen(
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: InteractiveViewer(maxScale: 8, child: Image.memory(bytes)),
-            ),
-            SafeArea(
-              child: IconButton.filledTonal(
-                tooltip: 'Close',
-                onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.close),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+    showPhoto(context, child: Image.memory(bytes));
 
 class _Missing extends StatelessWidget {
   const new();
@@ -127,28 +109,22 @@ class _Missing extends StatelessWidget {
   Widget build(BuildContext context) => const _Frame(
     'This picture is missing',
     Icons.image_not_supported_outlined,
-    color: AppPalette.danger,
+    tone: AppPillTone.danger,
   );
 }
 
 class _Frame extends StatelessWidget {
-  const new(this.message, this.icon, {this.color});
+  const new(this.message, this.icon, {this.tone = AppPillTone.neutral});
 
   final String message;
   final IconData icon;
-  final Color? color;
+  final AppPillTone tone;
 
   @override
   Widget build(BuildContext context) => Tooltip(
     message: message,
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border.all(
-          color: color ?? Theme.of(context).colorScheme.outline,
-          width: 2,
-        ),
-      ),
-      child: Icon(icon, color: color),
+    child: Center(
+      child: AppPill.icon(icon, label: message, tone: tone),
     ),
   );
 }

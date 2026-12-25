@@ -78,17 +78,16 @@ class _EditorFieldState extends State<EditorField> {
                 keyboardType: widget.keyboard,
                 autocorrect: false,
                 enableSuggestions: false,
-                decoration: widget.byClaude
-                    ? InputDecoration(
-                        // one-look: the tint says Claude wrote this field.
-                        filled: true,
-                        // one-look: the same tint as Claude's words.
-                        fillColor: Color.alphaBlend(
-                          AppPalette.info.withValues(alpha: 0.09),
-                          colors.surfaceContainer,
-                        ),
-                      )
-                    : const InputDecoration(),
+                decoration: InputDecoration(
+                  // The dot says that Claude wrote this field.
+                  suffixIcon: widget.byClaude
+                      ? const Center(
+                          widthFactor: 1,
+                          heightFactor: 1,
+                          child: AppDot(tone: AppPillTone.info),
+                        )
+                      : null,
+                ),
               ),
             ),
           ),

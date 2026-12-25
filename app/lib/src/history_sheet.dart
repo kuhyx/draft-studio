@@ -90,14 +90,14 @@ class _HistoryState extends State<_History> {
   }
 
   @override
-  Widget build(BuildContext context) => Dialog(
-    child: ConstrainedBox(
-      constraints: BoxConstraints(
-        maxWidth: 960,
-        maxHeight: MediaQuery.sizeOf(context).height * 0.8,
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
+  Widget build(BuildContext context) => AlertDialog(
+    contentPadding: const EdgeInsets.all(AppSpacing.md),
+    content: SizedBox(
+      width: 960,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

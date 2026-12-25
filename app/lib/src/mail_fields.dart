@@ -31,26 +31,26 @@ class MailFields extends StatelessWidget {
       byClaude: session.subjectAuthor == 'claude',
       onChanged: session.setSubject,
     );
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: Theme.of(context).colorScheme.outline),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm,
+          ),
+          child: Flex(
+            direction: narrow ? Axis.vertical : Axis.horizontal,
+            mainAxisSize: MainAxisSize.min,
+            spacing: AppSpacing.md,
+            children: narrow
+                ? [to, subject]
+                : [Expanded(child: to), Expanded(flex: 2, child: subject)],
+          ),
         ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.sm,
-        ),
-        child: Flex(
-          direction: narrow ? Axis.vertical : Axis.horizontal,
-          mainAxisSize: MainAxisSize.min,
-          spacing: AppSpacing.md,
-          children: narrow
-              ? [to, subject]
-              : [Expanded(child: to), Expanded(flex: 2, child: subject)],
-        ),
-      ),
+        const Divider(height: 1),
+      ],
     );
   }
 }

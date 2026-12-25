@@ -156,49 +156,32 @@ class _StatusSlotState extends State<StatusSlot> with TickerProviderStateMixin {
       ),
   ]);
 
-  Widget _error(BuildContext context, String code) {
-    final danger = context.statusColors.danger;
-    return Tip(
-      key: _tip,
-      label: 'error',
-      error: code,
-      child: AnimatedBuilder(
-        animation: _alarm,
-        builder: (context, badge) {
-          final now = _alarm.value;
-          final ring = Curves.easeOut.transform(now == 1 ? 1 : now * 4 % 1);
-          return Transform.translate(
-            offset: Offset(_shake.transform(min(1, now * 12)), 0),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: danger,
-                boxShadow: [
-                  BoxShadow(
-                    color: danger.withValues(alpha: 0.6 * (1 - ring)),
-                    spreadRadius: 12 * ring,
-                  ),
-                ],
-              ),
-              child: badge,
-            ),
-          );
-        },
-        child: Center(
-          child: LineIcon('alert', color: context.statusColors.onStatus),
+  Widget _error(BuildContext context, String code) => Tip(
+    key: _tip,
+    label: 'error',
+    error: code,
+    child: AnimatedBuilder(
+      animation: _alarm,
+      builder: (context, badge) {
+        final now = _alarm.value;
+        // Four pulses in size while the alarm runs.
+        final beat = now == 1 ? 0.0 : sin(pi * (now * 4 % 1));
+        return Transform.translate(
+          offset: Offset(_shake.transform(min(1, now * 12)), 0),
+          child: Transform.scale(scale: 1 + 0.3 * beat, child: badge),
+        );
+      },
+      child: Center(
+        child: AppPill.icon(
+          Icons.error_outline,
+          label: Studio.wordsOf(context).error(code),
+          tone: AppPillTone.danger,
         ),
-      ),
-    );
-  }
-
-  Widget _dot(Color color) => Center(
-    child: SizedBox.square(
-      dimension: 8,
-      child: DecoratedBox(
-        decoration: BoxDecoration(shape: BoxShape.circle, color: color),
       ),
     ),
   );
+
+  Widget _dot(AppPillTone tone) => Center(child: AppDot(tone: tone));
 
   @override
   Widget build(BuildContext context) {
@@ -212,10 +195,10 @@ class _StatusSlotState extends State<StatusSlot> with TickerProviderStateMixin {
       identifier: failed ? 'status-error-$code' : 'status-${kind.name}',
       label: failed ? words.error(code) : words.label(kind.name),
       child: SizedBox.square(
-        dimension: 28,
+        dimension: 32,
         child: switch (kind) {
-          StatusKind.saved => _dot(colors.success),
-          StatusKind.unsaved => _dot(colors.warning),
+          StatusKind.saved => _dot(AppPillTone.success),
+          StatusKind.unsaved => _dot(AppPillTone.warning),
           StatusKind.busy => Center(
             child: RotationTransition(
               turns: _spin,

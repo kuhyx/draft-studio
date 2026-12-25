@@ -46,17 +46,9 @@ class StudioBar extends StatelessWidget {
         label: 'uiLocale',
         onPressed: () => unawaited(Studio.of(context).words.next()),
       ),
-      ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-        child: const KuhyCredit(below: true),
-      ),
+      const KuhyCredit(below: true),
     ];
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: Theme.of(context).colorScheme.outline),
-        ),
-      ),
+    return AppPanel(
       child: Padding(
         padding: EdgeInsets.symmetric(
           horizontal: phone ? AppSpacing.sm : AppSpacing.md,

@@ -7,6 +7,8 @@ library;
 
 import 'dart:async';
 
+import 'package:design_system/design_system.dart';
+
 import 'package:draft_studio_app/src/buttons.dart';
 import 'package:draft_studio_app/src/site/site_prompt.dart';
 import 'package:draft_studio_app/src/studio.dart';
@@ -98,11 +100,11 @@ class _ChatbotDialogState extends State<ChatbotDialog> {
         ),
       ),
     );
-    return Dialog(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 640),
+    return AlertDialog(
+      contentPadding: const EdgeInsets.all(AppSpacing.md),
+      content: SizedBox(
+        width: 640,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(12),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

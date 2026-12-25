@@ -99,13 +99,11 @@ class _Hunk extends StatelessWidget {
           LineButton(
             icon: 'check',
             label: 'acceptHunk',
-            look: LineButtonLook.small,
             onPressed: () => _settle(accept: true),
           ),
           LineButton(
             icon: 'x',
             label: 'rejectHunk',
-            look: LineButtonLook.small,
             onPressed: () => _settle(accept: false),
           ),
         ],
@@ -149,17 +147,11 @@ class _All extends StatelessWidget {
   Widget build(BuildContext context) => Wrap(
     spacing: 2,
     children: [
-      LineButton(
-        icon: 'checkAll',
-        label: 'acceptAll',
-        look: LineButtonLook.small,
-        onPressed: _acceptAll,
-      ),
+      LineButton(icon: 'checkAll', label: 'acceptAll', onPressed: _acceptAll),
       // One undo step, so it can be taken back (kuhy 2026-12-19).
       LineButton(
         icon: 'xAll',
         label: 'rejectAll',
-        look: LineButtonLook.small,
         onPressed: editor.session.rejectAll,
       ),
     ],

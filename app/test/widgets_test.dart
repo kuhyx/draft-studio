@@ -1,3 +1,4 @@
+import 'package:design_system/design_system.dart';
 import 'package:draft_studio_app/src/app.dart';
 import 'package:draft_studio_app/src/browser.dart';
 import 'package:draft_studio_app/src/buttons.dart';
@@ -47,9 +48,8 @@ void main() {
           const LineButton(
             icon: 'spinner',
             label: 'busy',
-            look: LineButtonLook.small,
             spin: true,
-            color: Color(0xFF00FF00),
+            tone: AppButtonTone.success,
             onPressed: null,
           ),
         ],

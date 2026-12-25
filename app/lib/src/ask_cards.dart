@@ -56,18 +56,10 @@ class _AskCard extends StatelessWidget {
         children: [
           Directionality(
             textDirection: direction,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                border: BorderDirectional(
-                  start: BorderSide(color: colors.primary, width: 3),
-                ),
-              ),
-              child: Padding(
-                padding: const EdgeInsetsDirectional.only(start: AppSpacing.sm),
-                child: _words(
-                  ask.span,
-                  TextStyle(color: colors.onSurfaceVariant),
-                ),
+            child: AppQuote(
+              child: _words(
+                ask.span,
+                TextStyle(color: colors.onSurfaceVariant),
               ),
             ),
           ),

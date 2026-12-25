@@ -47,7 +47,10 @@ void main() {
     ]) {
       expect(button(label), findsOne, reason: label);
     }
-    final off = tester.getSemantics(button('exportPdf')).flagsCollection;
+    final off = tester
+        .getSemantics(button('exportPdf'))
+        .getSemanticsData()
+        .flagsCollection;
     expect(off.isEnabled, Tristate.isFalse);
     await press(tester, 'history');
     await press(tester, 'undo');
@@ -61,7 +64,10 @@ void main() {
     final browser = await show(tester, draft);
     await press(tester, 'approve');
     expect(draft.posted['/api/drafts/a/approve'], {'text': '**hi**'});
-    final on = tester.getSemantics(button('approve')).flagsCollection;
+    final on = tester
+        .getSemantics(button('approve'))
+        .getSemanticsData()
+        .flagsCollection;
     expect(on.isToggled, Tristate.isTrue);
     await press(tester, 'exportPdf');
     expect(browser.downloads.single.name, 'Hello.pdf');

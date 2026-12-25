@@ -48,17 +48,15 @@ class HeldRequestView extends StatelessWidget {
                   alignment: AlignmentDirectional.bottomEnd,
                   child: Padding(
                     padding: const EdgeInsets.all(AppSpacing.xs),
-                    // The picture may be light or dark: the icon has its own
-                    // ground.
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.surface
-                            .withValues(alpha: 0.72),
-                        borderRadius: BorderRadius.circular(AppRadius.sm),
-                      ),
-                      child: const Padding(
-                        padding: EdgeInsets.all(AppSpacing.xs),
-                        child: LineIcon('expand', size: 20),
+                    // The same tap as the picture, which names it already.
+                    child: ExcludeFocus(
+                      child: ExcludeSemantics(
+                        child: IconButton(
+                          style: AppButton.filled(AppButtonTone.onImage),
+                          onPressed: () =>
+                              unawaited(showShot(context, editor, request.id)),
+                          icon: const LineIcon('expand'),
+                        ),
                       ),
                     ),
                   ),
@@ -144,8 +142,7 @@ class DecisionBar extends StatelessWidget {
           key: Key('deny-${request.id}'),
           icon: 'x',
           label: 'deny',
-          look: LineButtonLook.small,
-          color: context.statusColors.danger,
+          tone: AppButtonTone.danger,
           onPressed: busy ? null : () => desk.decide(request, [false]),
         ),
         LineButton(
@@ -153,8 +150,7 @@ class DecisionBar extends StatelessWidget {
           icon: busy ? 'spinner' : 'check',
           spin: busy,
           label: 'allow',
-          look: LineButtonLook.small,
-          color: context.statusColors.success,
+          tone: AppButtonTone.success,
           onPressed: busy ? null : () => desk.decide(request, [true]),
         ),
       ],
@@ -239,10 +235,11 @@ class _ShotViewState extends State<_ShotView> {
         _close();
         return const SizedBox.shrink();
       }
-      return Dialog(
+      return AlertDialog(
         insetPadding: const EdgeInsets.all(AppSpacing.md),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.sm),
+        contentPadding: const EdgeInsets.all(AppSpacing.sm),
+        content: SizedBox(
+          width: double.maxFinite,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             spacing: AppSpacing.sm,

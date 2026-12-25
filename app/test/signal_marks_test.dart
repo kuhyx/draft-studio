@@ -1,8 +1,7 @@
 import 'package:draft_studio/web.dart';
 import 'package:draft_studio_app/src/draft_text.dart';
 import 'package:draft_studio_app/src/graft_layout.dart';
-import 'package:draft_studio_app/src/icons.dart';
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
@@ -34,11 +33,9 @@ List<({Rect box, Paint paint})> drawn(WidgetTester tester, int id) {
   ];
 }
 
-String iconOf(WidgetTester tester, int id) => tester
-    .widget<LineIcon>(
-      find.descendant(of: glyph(id), matching: find.byType(LineIcon)),
-    )
-    .name;
+IconData? iconOf(WidgetTester tester, int id) => tester
+    .widget<Icon>(find.descendant(of: glyph(id), matching: find.byType(Icon)))
+    .icon;
 
 double opacityOf(WidgetTester tester, int id) => tester
     .widget<Opacity>(
@@ -57,7 +54,7 @@ Future<void> rewrite(DraftKit kit) async {
 
 void main() {
   for (final (name, answer, kind, icon)
-      in <(String, Object, SignalKind, String)>[
+      in <(String, Object, SignalKind, IconData)>[
         (
           'a cut picture',
           {
@@ -65,25 +62,25 @@ void main() {
             'stripped': ['assets/a.png'],
           },
           SignalKind.stripped,
-          'imageOff',
+          Icons.image_not_supported_outlined,
         ),
         (
           'an answer over another proposal',
           {'outcome': 'overlap'},
           SignalKind.overlap,
-          'x',
+          Icons.close,
         ),
         (
           'a revision of a rejected proposal',
           {'outcome': 'gone'},
           SignalKind.gone,
-          'x',
+          Icons.close,
         ),
         (
           'a failed request',
           http.Response('{"error": "claude"}', 502),
           SignalKind.failed,
-          'alert',
+          Icons.error_outline,
         ),
       ]) {
     testWidgets('$name marks the place and then goes', (tester) async {
@@ -218,7 +215,8 @@ void main() {
     kit.editor.session.signals.pulse(SignalKind.gone, (8, 8));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 1200));
-    expect(place(0), isNot(paints..rrect()));
+    // The pill paints a box of its own; the place painter paints none.
+    expect(drawn(tester, 0), isEmpty);
     kit.editor.session.signals.pulse(SignalKind.gone, (0, 3));
     await tester.pump();
     expect(opacityOf(tester, 0), 1);

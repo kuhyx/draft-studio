@@ -34,8 +34,7 @@ class _Picture extends StatelessWidget {
       ? FutureBuilder<Uint8List?>(
           future: session.picture(name),
           builder: (_, now) => switch (now) {
-            AsyncSnapshot(:final data?) => ClipRRect(
-              borderRadius: BorderRadius.circular(AppSpacing.xs),
+            AsyncSnapshot(:final data?) => AppPhoto(
               child: Image.memory(
                 data,
                 semanticLabel: alt,

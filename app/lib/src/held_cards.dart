@@ -57,7 +57,6 @@ class _HeldCard extends StatelessWidget {
       icon: busy ? 'spinner' : 'retry',
       spin: busy,
       label: 'retry',
-      look: LineButtonLook.small,
       onPressed: busy ? null : () => desk.retry(answer),
     );
   }
@@ -82,7 +81,6 @@ class _HeldCard extends StatelessWidget {
             icon: waiting ? 'spinner' : 'login',
             spin: waiting,
             label: 'login',
-            look: LineButtonLook.small,
             onPressed: waiting ? null : () => desk.login(answer, origin),
           ),
           Expanded(child: HeldLine(host)),
@@ -99,11 +97,8 @@ class _HeldCard extends StatelessWidget {
     final card = MouseRegion(
       onEnter: (_) => editor.litHeld.value = answer.id,
       onExit: (_) => editor.litHeld.value = null,
-      child: DecoratedBox(
-        position: DecorationPosition.foreground,
-        decoration: BoxDecoration(
-          border: BorderDirectional(start: BorderSide(color: hue, width: 4)),
-        ),
+      child: AppQuote(
+        color: hue,
         child: AppCard(
           padding: const EdgeInsets.all(AppSpacing.sm),
           child: Column(
@@ -137,7 +132,6 @@ class _HeldCard extends StatelessWidget {
                       key: Key('dismiss-${answer.id}'),
                       icon: 'x',
                       label: 'close',
-                      look: LineButtonLook.small,
                       onPressed: desk.isCalling('dismiss ${answer.id}')
                           ? null
                           : () => desk.dismiss(answer),

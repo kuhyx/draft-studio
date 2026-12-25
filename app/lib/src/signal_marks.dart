@@ -2,7 +2,6 @@ import 'package:design_system/design_system.dart';
 import 'package:draft_studio/web.dart';
 import 'package:draft_studio_app/src/editor_scope.dart';
 import 'package:draft_studio_app/src/graft_layout.dart';
-import 'package:draft_studio_app/src/icons.dart';
 import 'package:draft_studio_app/src/text_marks.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -60,20 +59,20 @@ class _Signal extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final layout = context.findAncestorRenderObjectOfType<RenderGraftLayout>()!;
-    final face = Container(
-      width: 28,
-      height: 28,
-      margin: const EdgeInsetsDirectional.only(start: AppSpacing.xs),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.16),
-        shape: BoxShape.circle,
+    final (icon, name) = switch (signal.kind) {
+      SignalKind.stripped => (Icons.image_not_supported_outlined, 'stripped'),
+      SignalKind.failed => (Icons.error_outline, 'failed'),
+      SignalKind.overlap || SignalKind.gone => (Icons.close, 'gone'),
+    };
+    final face = Padding(
+      padding: const EdgeInsetsDirectional.only(start: AppSpacing.xs),
+      child: AppPill.icon(
+        icon,
+        label: name,
+        tone: signal.kind == SignalKind.stripped
+            ? AppPillTone.warning
+            : AppPillTone.danger,
       ),
-      child: LineIcon(switch (signal.kind) {
-        SignalKind.stripped => 'imageOff',
-        SignalKind.failed => 'alert',
-        SignalKind.overlap || SignalKind.gone => 'x',
-      }, color: color),
     );
     Widget marked(double strength, Widget child, {bool ring = true}) =>
         CustomPaint(

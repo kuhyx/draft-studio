@@ -180,48 +180,28 @@ class _Bubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final words = Studio.wordsOf(context);
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final danger = context.statusColors.danger;
-    final back = colors.surfaceContainerHighest;
     final code = error;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: code == null
-            ? back
-            : Color.alphaBlend(danger.withValues(alpha: 0.12), back),
-        border: Border.all(color: code == null ? colors.outline : danger),
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        boxShadow: [
-          if (theme.brightness == Brightness.light)
-            BoxShadow(
-              color: AppPalette.ink.withValues(alpha: 0.16),
-              offset: const Offset(0, 4),
-              blurRadius: 8,
-            ),
-        ],
+    final text = Text(
+      code == null ? words.tip(label) : words.error(code),
+      softWrap: code != null,
+      style: theme.textTheme.bodyMedium!.copyWith(
+        fontSize: AppTextSize.label,
+        height: 1.3,
+        color: theme.colorScheme.onSurface,
+        decoration: TextDecoration.none,
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.sm,
-          vertical: AppSpacing.xs,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: AppSpacing.xs,
-          children: [
-            if (code == null && demoLabels.contains(label)) TipDemo(label),
-            Text(
-              code == null ? words.tip(label) : words.error(code),
-              softWrap: code != null,
-              style: theme.textTheme.bodyMedium!.copyWith(
-                fontSize: AppTextSize.label,
-                height: 1.3,
-                color: colors.onSurface,
-                decoration: TextDecoration.none,
-              ),
-            ),
-          ],
-        ),
+    );
+    return AppWell(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: AppSpacing.xs,
+        children: [
+          if (code == null && demoLabels.contains(label)) TipDemo(label),
+          if (code == null)
+            text
+          else
+            AppQuote(tone: AppPillTone.danger, child: text),
+        ],
       ),
     );
   }

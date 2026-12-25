@@ -39,6 +39,11 @@ class HeldRows extends StatelessWidget {
       false => status.danger,
       null => status.warning,
     };
+    AppPillTone meaning(bool? pick) => switch (pick) {
+      true => AppPillTone.success,
+      false => AppPillTone.danger,
+      null => AppPillTone.warning,
+    };
     final all = !picks.contains(null);
     final rest = all || isSent;
     final rid = request.id;
@@ -51,8 +56,7 @@ class HeldRows extends StatelessWidget {
           key: Key('pick-$rid-$index-${allow ? 'allow' : 'deny'}'),
           icon: allow ? 'check' : 'x',
           label: allow ? 'allow' : 'deny',
-          look: LineButtonLook.small,
-          color: allow ? status.success : status.danger,
+          tone: allow ? AppButtonTone.success : AppButtonTone.danger,
           pressed: mine,
           onPressed: isSent
               ? null
@@ -68,16 +72,14 @@ class HeldRows extends StatelessWidget {
           key: Key('deny-rest-$rid'),
           icon: 'xAll',
           label: 'denyRest',
-          look: LineButtonLook.small,
-          color: status.danger,
+          tone: AppButtonTone.danger,
           onPressed: rest ? null : () => desk.rest(request, allow: false),
         ),
         LineButton(
           key: Key('allow-rest-$rid'),
           icon: 'checkAll',
           label: 'allowRest',
-          look: LineButtonLook.small,
-          color: status.success,
+          tone: AppButtonTone.success,
           onPressed: rest ? null : () => desk.rest(request, allow: true),
         ),
         Expanded(
@@ -85,18 +87,7 @@ class HeldRows extends StatelessWidget {
             child: Wrap(
               spacing: 6,
               runSpacing: 6,
-              children: [
-                for (final pick in picks)
-                  SizedBox.square(
-                    dimension: 8,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: tone(pick),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ),
-              ],
+              children: [for (final pick in picks) AppDot(tone: meaning(pick))],
             ),
           ),
         ),
@@ -123,38 +114,32 @@ class HeldRows extends StatelessWidget {
             ],
           ),
         for (final (index, write) in request.writes.indexed)
-          DecoratedBox(
+          AppQuote(
             key: Key('pair-$rid-$index'),
-            decoration: BoxDecoration(
-              color: tone(picks[index]).withValues(alpha: 0.09),
-              borderRadius: BorderRadius.circular(AppRadius.sm),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.xs),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: AppSpacing.xs,
-                    children: [
-                      HeldGlyph(icon, label, color: tone(picks[index])),
-                      if (write.isPreflight)
-                        const HeldGlyph('preflight', 'preflight'),
-                      const Spacer(),
-                      side(index, allow: false),
-                      side(index, allow: true),
-                    ],
-                  ),
-                  HeldDetail(
-                    '${write.method} ${write.url}',
-                    key: Key('detail-$rid-$index'),
-                    isOpen: desk.isOpened('$rid $index'),
-                    onPressed: () => desk.flip('$rid $index'),
-                    methodColor: tone(picks[index]),
-                  ),
-                ],
-              ),
+            tone: meaning(picks[index]),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: AppSpacing.xs,
+                  children: [
+                    HeldGlyph(icon, label, color: tone(picks[index])),
+                    if (write.isPreflight)
+                      const HeldGlyph('preflight', 'preflight'),
+                    const Spacer(),
+                    side(index, allow: false),
+                    side(index, allow: true),
+                  ],
+                ),
+                HeldDetail(
+                  '${write.method} ${write.url}',
+                  key: Key('detail-$rid-$index'),
+                  isOpen: desk.isOpened('$rid $index'),
+                  onPressed: () => desk.flip('$rid $index'),
+                  methodColor: tone(picks[index]),
+                ),
+              ],
             ),
           ),
         if (picture == null) decisions,

@@ -113,7 +113,7 @@ class _EditorToolsState extends State<EditorTools> {
               child: LineButton(
                 icon: approved ? 'approved' : 'approve',
                 label: 'approve',
-                color: approved ? AppPalette.success : null,
+                tone: approved ? AppButtonTone.success : null,
                 onPressed: () => unawaited(toggleApproval(editor)),
               ),
             ),
