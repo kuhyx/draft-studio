@@ -21,6 +21,9 @@ class FakeServer {
   String brief = '';
   List<Json> intake = [];
 
+  /// The pictures by name.
+  Map<String, List<int>> assets = {};
+
   /// The list, and what Claude does with a brief or with answers.
   List<Json> drafts = [];
   Json Function(FakeServer server) start = (server) {
@@ -57,7 +60,9 @@ class FakeServer {
         : jsonDecode(request.body) as Json;
     final instead = await before?.call(path, body);
     if (instead != null) return instead;
-    final answer = _answer(path.split('/').last, body);
+    final answer = path.contains('/assets/')
+        ? _asset(path)
+        : _answer(path.split('/').last, body);
     await after?.call(path);
     return answer;
   });
@@ -85,8 +90,17 @@ class FakeServer {
     'gone': {for (final e in gone.entries) '${e.key}': e.value},
   };
 
+  http.Response _asset(String path) => switch (assets[path.split('/').last]) {
+    null => reply({'error': 'not-found'}, 404),
+    final bytes => http.Response.bytes(bytes, 200),
+  };
+
   http.Response _answer(String action, Json body) {
     switch (action) {
+      case 'assets':
+        final name = 'new-${body['name']}';
+        assets[name] = base64Decode(body['data']! as String);
+        return reply({'name': name});
       case 'drafts':
         if (body.isEmpty) return reply({'drafts': drafts});
         drafts.insert(0, item(kind: body['kind']! as String));

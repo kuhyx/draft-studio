@@ -9,6 +9,7 @@ import 'package:draft_studio/src/draft_api.dart';
 import 'package:draft_studio/src/edits.dart';
 import 'package:draft_studio/src/models.dart';
 import 'package:draft_studio/src/notice.dart';
+import 'package:draft_studio/src/picture_refs.dart';
 import 'package:draft_studio/src/working_copy.dart';
 import 'package:flutter/foundation.dart';
 import 'package:relay_http_flutter/relay_http_flutter.dart' show PcException;
@@ -51,6 +52,9 @@ enum DraftJob {
 
   /// Something to look at.
   load,
+
+  /// A picture on its way to the PC.
+  picture,
 }
 
 /// What a request to Claude is about.
@@ -78,6 +82,7 @@ class DraftSession extends ChangeNotifier {
   DraftApi? _api;
   DraftStatus _status = DraftStatus.local;
   final List<DraftJob> _jobs = [];
+  final Map<String, Future<Uint8List?>> _pictures = {};
   Timer? _pause;
   bool _closed = false;
 
@@ -139,6 +144,42 @@ class DraftSession extends ChangeNotifier {
 
   /// What still runs.
   List<DraftJob> get jobs => List.unmodifiable(_jobs);
+
+  /// The bytes of the picture [name]; null when the draft has no such one.
+  /// Fails while the PC does not answer; the next call then tries again.
+  Future<Uint8List?> picture(String name) =>
+      _pictures[name] ??= Future.microtask(() => _fetch(name));
+
+  Future<Uint8List?> _fetch(String name) async {
+    final (api, server) = (_api, _copy.server);
+    try {
+      if (!isPictureName(name)) return null;
+      if (api == null || server == null || _status == DraftStatus.offline) {
+        throw const DraftApiException('offline');
+      }
+      return await api.picture(server.id, name);
+    } on Exception catch (error) {
+      if (error is DraftApiException && error.code == 'not-found') return null;
+      unawaited(_pictures.remove(name));
+      rethrow;
+    }
+  }
+
+  /// Sends a picture to the PC and puts it on a line of its own, at the place
+  /// that [caret] says when it is there.
+  Future<DraftNotice?> addPicture(
+    String name,
+    Uint8List bytes, {
+    required int Function() caret,
+  }) async {
+    if (bytes.length > maxPictureBytes) return DraftNotice.tooLarge;
+    return await work(DraftJob.picture, (api, id) async {
+      final stored = await api.addPicture(id, name, bytes);
+      _pictures[stored] = Future.syncValue(bytes);
+      type(withPicture(body.text, caret(), stored));
+      return null;
+    });
+  }
 
   /// Sets the text as the owner typed it.
   void type(String text) => _edit((copy) => copy.type(text, clock()));

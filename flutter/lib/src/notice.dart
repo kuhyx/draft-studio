@@ -45,6 +45,12 @@ enum DraftNotice {
   /// The text links a picture that is not there.
   missingAsset('A picture of this draft is missing.', isError: true),
 
+  /// The server knows no such kind of file.
+  badImage('This file is not a PNG, JPEG, GIF or WebP picture.', isError: true),
+
+  /// More than the server takes.
+  tooLarge('This is too large. 10 MB is the most.', isError: true),
+
   /// Another device changed the draft.
   stale('The draft just changed. Look at it and try again.', isError: true),
 
@@ -60,6 +66,8 @@ enum DraftNotice {
     'not-approved' => notApproved,
     'no-recipient' => noRecipient,
     'missing-asset' => missingAsset,
+    'bad-image' => badImage,
+    'too-large' => tooLarge,
     'stale' || 'no-proposal' => stale,
     _ => failed,
   };

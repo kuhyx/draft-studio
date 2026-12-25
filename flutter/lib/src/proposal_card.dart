@@ -5,6 +5,8 @@ import 'package:design_system/design_system.dart';
 import 'package:draft_studio/src/draft_session.dart';
 import 'package:draft_studio/src/edits.dart';
 import 'package:draft_studio/src/models.dart';
+import 'package:draft_studio/src/picture_refs.dart';
+import 'package:draft_studio/src/picture_strip.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -105,6 +107,8 @@ class _ProposalCardState extends State<ProposalCard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text.rich(TextSpan(children: _words(context, hunks))),
+          if (picturesIn(proposal.replacement).isNotEmpty)
+            PictureStrip(session: session, text: proposal.replacement),
           if (proposal.missing.isNotEmpty)
             const Tooltip(
               message: 'A screenshot is missing here',

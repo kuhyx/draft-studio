@@ -2,6 +2,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:draft_studio/src/models.dart';
 import 'package:http/http.dart' as http;
@@ -112,6 +113,20 @@ class DraftApi {
   /// Puts the approved mail in Gmail's drafts. Nothing here can send it.
   Future<void> toGmail(String id) => _send('drafts/$id/gmail', const {});
 
+  /// The bytes of the picture [name] of the draft.
+  Future<Uint8List> picture(String id, String name) =>
+      _bytes('drafts/$id/assets/$name');
+
+  /// Adds a picture; answers the name that a text calls it by.
+  Future<String> addPicture(String id, String name, Uint8List bytes) async =>
+      switch (await _send('drafts/$id/assets', {
+        'name': name,
+        'data': base64Encode(bytes),
+      })) {
+        {'name': final String stored} => stored,
+        _ => throw const DraftApiException('bad-response'),
+      };
+
   bool _isHeld(Object? json) => json is Json && json['held'] != null;
 
   DraftState _state(Object? json) => _read(DraftState.fromJson, json);
@@ -134,19 +149,30 @@ class DraftApi {
             headers: const {'content-type': 'application/json'},
             body: jsonEncode(body),
           );
-    final Object? json;
+    if (response.statusCode >= 300) throw _refusal(response);
+    return _decoded(response);
+  }
+
+  Future<Uint8List> _bytes(String path) async {
+    final response = await _http.get(_base.resolve('/api/$path'));
+    if (response.statusCode >= 300) throw _refusal(response);
+    return response.bodyBytes;
+  }
+
+  Object? _decoded(http.Response response) {
     try {
-      json = jsonDecode(utf8.decode(response.bodyBytes));
+      return jsonDecode(utf8.decode(response.bodyBytes));
     } on FormatException {
       throw const DraftApiException('bad-response');
     }
-    if (response.statusCode < 300) return json;
-    throw switch (json) {
-      {'error': 'stale', 'state': final Object state} => StaleDraft(
-        _state(state),
-      ),
-      {'error': final String code} => DraftApiException(code),
-      _ => const DraftApiException('bad-response'),
-    };
   }
+
+  DraftApiException _refusal(http.Response response) =>
+      switch (_decoded(response)) {
+        {'error': 'stale', 'state': final Object state} => StaleDraft(
+          _state(state),
+        ),
+        {'error': final String code} => DraftApiException(code),
+        _ => const DraftApiException('bad-response'),
+      };
 }

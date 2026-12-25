@@ -16,6 +16,8 @@ import 'package:draft_studio/src/history_sheet.dart';
 import 'package:draft_studio/src/link_banner.dart';
 import 'package:draft_studio/src/models.dart';
 import 'package:draft_studio/src/notice.dart';
+import 'package:draft_studio/src/picture_refs.dart';
+import 'package:draft_studio/src/picture_strip.dart';
 import 'package:draft_studio/src/proposal_card.dart';
 import 'package:draft_studio/src/start_forms.dart';
 import 'package:material_ui/material_ui.dart';
@@ -213,12 +215,18 @@ class _DraftEditorState extends State<DraftEditor> {
     onRefresh: () => unawaited(_refresh()),
     onDone: _do,
     more: [
-      if (_session.phase == DraftPhase.written)
+      if (_session.phase == DraftPhase.written) ...[
+        MenuLine(
+          Icons.add_photo_alternate_outlined,
+          'Add a picture',
+          () => unawaited(_do(pickPicture(_session, caret: () => _text.caret))),
+        ),
         MenuLine(
           Icons.history,
           'Earlier texts',
           () => unawaited(_do(pickVersion(context, _session))),
         ),
+      ],
       if (_session.phase != DraftPhase.unknown)
         MenuLine(Icons.language, 'Language', () => unawaited(_askLang())),
     ],
@@ -308,6 +316,8 @@ class _DraftEditorState extends State<DraftEditor> {
         decoration: const InputDecoration(labelText: 'Text'),
       ),
     ),
+    if (picturesIn(_session.body.text).isNotEmpty)
+      PictureStrip(session: _session, text: _session.body.text),
     if (_session.proposals.isNotEmpty)
       _Section(
         key: _changesKey,

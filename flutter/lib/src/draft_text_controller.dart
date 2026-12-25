@@ -24,6 +24,9 @@ class DraftTextController extends TextEditingController {
       ? (selection.start, selection.end)
       : null;
 
+  /// Where the owner writes; the end before he touched the text.
+  int get caret => selection.isValid ? selection.end : text.length;
+
   /// Takes over what changed outside the field; the cursor stays where it was
   /// in the words.
   void _follow() {
