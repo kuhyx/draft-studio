@@ -146,9 +146,9 @@ class _Place extends CustomPainter {
       ..color = color.withValues(alpha: strength)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
-    for (final box in letters.getBoxesForSelection(stretch)) {
+    for (final line in layout.linesOf(letters, stretch)) {
       final place = RRect.fromRectAndRadius(
-        box.toRect().shift(shift),
+        line.shift(shift),
         const Radius.circular(AppSpacing.xs),
       );
       canvas.drawRRect(place, fill);

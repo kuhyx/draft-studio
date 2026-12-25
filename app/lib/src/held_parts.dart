@@ -61,6 +61,22 @@ class HeldGlyph extends StatelessWidget {
   );
 }
 
+/// An address or a reason, word for word. A screen reader reads each line by
+/// itself, not all of a card's lines as one.
+class HeldLine extends StatelessWidget {
+  /// Shows [text].
+  const new(this.text, {super.key});
+
+  /// What the server sent.
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    child: Text(text, style: heldMono, textDirection: TextDirection.ltr),
+  );
+}
+
 /// The line of a request: `POST https://...` with the method in bold, any
 /// other detail as it is. Long ones are cut until a press opens them whole.
 class HeldDetail extends StatelessWidget {

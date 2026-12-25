@@ -3,19 +3,24 @@ import 'dart:typed_data';
 
 import 'package:draft_studio_app/src/browser.dart';
 
-/// A browser in memory. Give two of them the same [stored], [locks] and
-/// [lines] and they are two tabs.
+/// A browser in memory. Give two of them the same [stored], [kept], [locks]
+/// and [lines] and they are two tabs.
 class FakeBrowser implements Browser {
   FakeBrowser({
     Map<String, String>? stored,
+    Map<(String, String), String>? kept,
     Map<String, Future<void>>? locks,
     Map<String, List<FakeLine>>? lines,
   }) : stored = stored ?? {},
+       kept = kept ?? {},
        locks = locks ?? {},
        lines = lines ?? {};
 
   /// What localStorage holds.
   final Map<String, String> stored;
+
+  /// What the database holds, by draft and tab.
+  final Map<(String, String), String> kept;
 
   /// The held locks by name; each future ends when its holder lets go.
   final Map<String, Future<void>> locks;
@@ -62,9 +67,23 @@ class FakeBrowser implements Browser {
   }
 
   @override
-  List<String> keys(String prefix) => [
-    ...stored.keys.where((key) => key.startsWith(prefix)),
+  Future<List<String>> copies(String draft) async => [
+    for (final MapEntry(key: (id, _), :value) in kept.entries)
+      if (id == draft) value,
   ];
+
+  @override
+  Future<bool> keepCopy(
+    String draft,
+    String owner,
+    String? copy, {
+    List<String> drop = const [],
+  }) async {
+    if (full) return false;
+    kept.removeWhere((key, _) => key.$1 == draft && drop.contains(key.$2));
+    copy == null ? kept.remove((draft, owner)) : kept[(draft, owner)] = copy;
+    return true;
+  }
 
   @override
   void mark(String name, String? value) =>

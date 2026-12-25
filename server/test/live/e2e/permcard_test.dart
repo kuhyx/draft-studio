@@ -35,7 +35,7 @@ void main() {
     );
     await b.find('#enlarge');
     expect(b.requests, contains('${e.base}$shot'));
-    expect(await b.all(label: '#imageOff'), isEmpty);
+    await shotShown(e, shot);
     await b.find('#reasonRequest');
     await b.find('POST ${site.base}/api/save', contains: true);
     final [span as List<Object?>] = await spans(e);

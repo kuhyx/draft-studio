@@ -79,7 +79,15 @@ class SiteBrowser implements Browser {
   bool write(String key, String? value) => _inner.write(key, value);
 
   @override
-  List<String> keys(String prefix) => _inner.keys(prefix);
+  Future<List<String>> copies(String draft) => _inner.copies(draft);
+
+  @override
+  Future<bool> keepCopy(
+    String draft,
+    String owner,
+    String? copy, {
+    List<String> drop = const [],
+  }) => _inner.keepCopy(draft, owner, copy, drop: drop);
 
   @override
   void mark(String name, String? value) => _inner.mark(name, value);

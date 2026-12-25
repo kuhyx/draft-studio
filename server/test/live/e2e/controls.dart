@@ -191,8 +191,15 @@ extension Controls on Tab {
     return '${shot['data']}';
   }
 
-  /// Types into whatever has the focus.
-  Future<void> type(String text) => call('Input.insertText', {'text': text});
+  /// Types into whatever has the focus, once the page has drawn it: nobody
+  /// types in the same frame as his click, and the web engine drops that.
+  Future<void> type(String text) async {
+    await js(
+      'new Promise(r => requestAnimationFrame(() => requestAnimationFrame('
+      '() => setTimeout(r, 0))))',
+    );
+    await call('Input.insertText', {'text': text});
+  }
 
   /// Presses a named key or one letter.
   Future<void> key(String key, {int modifiers = 0}) async {

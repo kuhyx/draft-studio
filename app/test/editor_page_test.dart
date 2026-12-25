@@ -164,6 +164,60 @@ void main() {
     });
   }
 
+  for (final (name, count, height) in const [
+    ('takes only the height it needs', 1, null),
+    ('takes half of a low window at most', 40, 0.5),
+  ]) {
+    testWidgets('on a phone the card $name', (tester) async {
+      await show(
+        tester,
+        PageServer({
+          '/api/open': (_) => draft(
+            kind: 'text',
+            asks: [
+              for (var i = 0; i < count; i++)
+                {'span': 'one', 'question': 'Why?', 'answer': 'Because.'},
+            ],
+          ),
+        }),
+        size: const Size(390, 700),
+      );
+      final work = tester.getSize(
+        find
+            .ancestor(of: find.byType(DraftText), matching: find.byType(Flex))
+            .first,
+      );
+      final cards = tester.getSize(find.byType(AskCards)).height;
+      if (height == null) {
+        expect(cards, lessThan(work.height * 0.4));
+      } else {
+        expect(cards, closeTo(work.height * height, 1));
+      }
+      // The text has all the rest.
+      final text = tester.getSize(find.byType(DraftText)).height;
+      expect(text + cards, closeTo(work.height, 24));
+      await close(tester);
+    });
+  }
+
+  testWidgets('on a high narrow window the cards end at 400', (tester) async {
+    await show(
+      tester,
+      PageServer({
+        '/api/open': (_) => draft(
+          kind: 'text',
+          asks: [
+            for (var i = 0; i < 40; i++)
+              {'span': 'one', 'question': 'Why?', 'answer': 'Because.'},
+          ],
+        ),
+      }),
+      size: const Size(600, 1400),
+    );
+    expect(tester.getSize(find.byType(AskCards)).height, 400);
+    await close(tester);
+  });
+
   testWidgets('waits for the owner where screenshots failed', (tester) async {
     final browser = await show(
       tester,

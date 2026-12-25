@@ -35,7 +35,7 @@ class Desk {
     final owner = (random ?? Random.secure()).nextInt(1 << 30);
     final copies = await TabCopies.open(
       browser,
-      place: DraftSeed.listed(id: id, isMail: false).place,
+      draft: id,
       owner: owner.toRadixString(16),
     );
     return Desk._(browser, api, live, watch, id, copies);
@@ -78,7 +78,7 @@ class Desk {
     if (_closed) return;
     if (_copies.orphans.isNotEmpty) {
       await session.absorb(_copies.orphans);
-      _copies.forget();
+      await _copies.forget();
     }
     _follow();
   }
@@ -145,7 +145,7 @@ class Desk {
     session.removeListener(_follow);
     session.held.removeListener(_follow);
     await session.sync();
-    _copies.close(clean: !session.isDirty);
+    await _copies.close(clean: !session.isDirty);
     session.dispose();
   }
 }

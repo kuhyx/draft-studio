@@ -25,18 +25,15 @@ Future<void> _open(Env e, Tab page, String id) async {
   await page.goto('${e.base}/d/?id=$id');
 }
 
-/// Waits until the tab just brought to the front has drawn: nobody types into
-/// a page he does not see yet.
-Future<void> _drawn(Tab page) => page.js(
-  'new Promise(r => requestAnimationFrame(() => requestAnimationFrame('
-  '() => setTimeout(r, 0))))',
-);
-
-Future<void> _typeAt(Env e, Tab page, int at, String text) async {
+Future<void> _caretAt(Env e, Tab page, int at) async {
   // Input goes to the front tab of a headless browser.
   await page.front();
   await page.focus(e.label('editor'));
   await page.select(at, at);
+}
+
+Future<void> _typeAt(Env e, Tab page, int at, String text) async {
+  await _caretAt(e, page, at);
   await page.type(text);
 }
 
@@ -105,12 +102,11 @@ void main() {
     await _open(e, e.b, id);
     await _open(e, other, id);
     // Both type before either autosave fires: one save is stale and rebases.
-    // The carets are set first, so that no text arrives in between.
-    await _typeAt(e, other, 'one two three'.length, '');
-    await _typeAt(e, e.b, 0, '');
-    await e.b.type('AAA ');
+    // The carets are set first, so that no text arrives in between. The other
+    // tab goes out of sight before it draws the last step of its caret.
+    await _caretAt(e, other, 'one two three'.length);
+    await _typeAt(e, e.b, 0, 'AAA ');
     await other.front();
-    await _drawn(other);
     await other.type(' BBB');
     const want = 'AAA one two three BBB';
     expect(await _shows(e.b, ['AAA', 'BBB']), want);

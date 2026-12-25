@@ -8,7 +8,6 @@ import 'dart:typed_data';
 
 import 'package:draft_studio_server/src/api.dart';
 import 'package:draft_studio_server/src/capture/service.dart';
-import 'package:draft_studio_server/src/claude_fake.dart';
 import 'package:draft_studio_server/src/env.dart';
 import 'package:draft_studio_server/src/gmail.dart';
 import 'package:draft_studio_server/src/server.dart';
@@ -18,11 +17,13 @@ import 'package:path/path.dart' as p;
 import '../../support/held_rig.dart';
 import '../../support/imgdata.dart';
 import '../../support/login_fakes.dart';
+import '../capture/pngread.dart' as png_read;
 import 'build.dart';
 import 'editor.dart';
 import 'env.dart';
+import 'paint.dart';
 
-export '../../support/held_rig.dart' show FakeLauncher;
+export '../../support/held_rig.dart' show FakeLauncher, ScriptClaude;
 export '../../support/login_fakes.dart' show FakeSpawn;
 export 'editor.dart';
 export 'env.dart';
@@ -33,8 +34,8 @@ const sizes = [(1920, 1080, false), (390, 844, true)];
 /// A fake tab whose screenshot is screen-sized, so the card's thumbnail looks
 /// like one.
 class BigShot extends ShotPage {
-  /// A page showing the texts given.
-  new(super.texts);
+  /// A page showing the texts given; `effects` is what their clicks would send.
+  new(super.texts, {super.effects});
 
   @override
   Future<Uint8List> screenshot() async =>
@@ -46,7 +47,7 @@ BigShot loginTab() => BigShot(['Zapisz'])..password = true;
 
 /// The page on a server of this process.
 final class CardEnv {
-  new _(this.env, this.server, this.launcher, this.spawn);
+  new _(this.env, this.server, this.claude, this.launcher, this.spawn);
 
   /// Starts the server and the browser; [close] ends both.
   static Future<CardEnv> start() async {
@@ -56,9 +57,10 @@ final class CardEnv {
     final before = environment['DRAFT_STUDIO_DATA'];
     environment['DRAFT_STUDIO_DATA'] = data;
     final store = Store(data);
+    final claude = ScriptClaude();
     final deps = Deps(
       store: store,
-      claude: FakeClaude(),
+      claude: claude,
       gmail: FakeGmail(p.join(data, 'gmail-fake.json')),
       dist: dist,
       locales: p.join(repo, 'locales'),
@@ -80,7 +82,7 @@ final class CardEnv {
       }
     });
     final env = Env(AppServer.attach(server.port, root), await Browser.start());
-    return CardEnv._(env, server, launcher, spawn);
+    return CardEnv._(env, server, claude, launcher, spawn);
   }
 
   /// The page and the browser.
@@ -88,6 +90,9 @@ final class CardEnv {
 
   /// The server itself.
   final Server server;
+
+  /// Its Claude: the fake one, until a test scripts an answer.
+  final ScriptClaude claude;
 
   /// Its capture browser.
   final FakeLauncher launcher;
@@ -146,10 +151,22 @@ Future<String> heldDraft(Env env, String text, [String ask = '[shot]']) async {
   return id;
 }
 
+/// The place in the field of letter [at] of the draft: each picture, spinner
+/// or change in the text is one more letter of the field.
+int _placeIn(String shown, int at) {
+  var place = 0;
+  for (var left = at; place < shown.length; place++) {
+    if (shown[place] == '\uFFFC') continue;
+    if (left-- == 0) return place;
+  }
+  return place;
+}
+
 /// Selects [start] to [end] and asks [instruction] about it.
 Future<void> askChange(Env env, int start, int end, String instruction) async {
   await env.textShown();
-  await env.select(start, end);
+  final shown = await env.shownText();
+  await env.select(_placeIn(shown, start), _placeIn(shown, end));
   await env.b.click('#change');
   await env.b.wait(
     "window.__e2e.focused()?.tagName === 'TEXTAREA' && "
@@ -171,6 +188,31 @@ Future<void> shoot(Env env, String name) async {
     await env.b.screenshot('$name-${width}x$height');
   }
   await env.b.viewport(1920, 1080);
+}
+
+/// Waits until the card's picture is painted: most of its place has the colour
+/// that most of the picture [shot] (a path of the server) has. The card is the
+/// one in [page], else in the first tab.
+Future<void> shotShown(Env env, String shot, {Tab? page}) async {
+  final tab = page ?? env.b;
+  final served = await tab.js(
+    'fetch(${jsonEncode(shot)}).then(r => r.arrayBuffer()).then(b => '
+    'btoa(Array.from(new Uint8Array(b), c => String.fromCharCode(c)) '
+    ".join('')))",
+  );
+  final image = png_read.decode(base64Decode(served! as String));
+  final whole = (
+    x: 0.0,
+    y: 0.0,
+    w: image.width.toDouble(),
+    h: image.height.toDouble(),
+  );
+  final ground = Shot(image).ground(whole);
+  final place = boxOf(await tab.find('#enlarge'));
+  await tab.seen(
+    (now) => now.ground(place) == ground ? true : null,
+    what: 'the picture $shot on the card',
+  );
 }
 
 /// Decides every row of the held request ([side]: `allow` or `deny`) and sends.

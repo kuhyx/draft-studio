@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:design_system/design_system.dart';
 import 'package:draft_studio/web.dart';
@@ -113,20 +114,29 @@ class EditorLayout extends StatelessWidget {
     // The text keeps its place in the tree, so it keeps cursor and focus.
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.md),
-      child: Flex(
-        direction: narrow ? Axis.vertical : Axis.horizontal,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.md,
-        children: [
-          Expanded(
-            child: _keys(
-              AppCard(padding: EdgeInsets.zero, child: DraftText(editor)),
+      child: LayoutBuilder(
+        builder: (context, box) => Flex(
+          direction: narrow ? Axis.vertical : Axis.horizontal,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.md,
+          children: [
+            Expanded(
+              child: _keys(
+                AppCard(padding: EdgeInsets.zero, child: DraftText(editor)),
+              ),
             ),
-          ),
-          if (side != null && narrow) Flexible(child: side),
-          if (side != null && !narrow)
-            SizedBox(width: (width * 0.3).clamp(256, 384), child: side),
-        ],
+            // Only as high as they need: the rest is for the text.
+            if (side != null && narrow)
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: math.min(400, box.maxHeight / 2),
+                ),
+                child: side,
+              ),
+            if (side != null && !narrow)
+              SizedBox(width: (width * 0.3).clamp(256, 384), child: side),
+          ],
+        ),
       ),
     );
   }

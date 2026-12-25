@@ -19,91 +19,140 @@ final String place = seed.place;
 String copyOf(String text) =>
     jsonEncode((WorkingCopy(seed)..type(text, DateTime(2026))).toJson());
 
-String record(String owner, int at, String copy, {String? where}) => jsonEncode(
-  {'owner': owner, 'place': where ?? place, 'at': at, 'copy': copy},
-);
+String record(String owner, int at, String copy) =>
+    jsonEncode({'id': 'd1', 'owner': owner, 'at': at, 'copy': copy});
 
-String key(String owner) => 'draft-studio.copy/$owner/$place';
-
-/// Has room for [left] more refused writes: then writes go through again.
-class TightBrowser extends FakeBrowser {
-  new({super.stored, super.locks});
-
-  int refuse = 0;
-
-  @override
-  bool write(String key, String? value) {
-    if (value != null && refuse > 0) {
-      refuse--;
-      return false;
-    }
-    return super.write(key, value);
-  }
-}
+(String, String) key(String owner) => ('d1', owner);
 
 void main() {
   group('tab copies', () {
     test('takes over what dead tabs left, the newest first', () async {
       final browser = FakeBrowser(
-        stored: {
-          key('old'): record('old', 1, 'older'),
+        kept: {
           key('new'): record('new', 2, 'newer'),
+          key('old'): record('old', 1, 'older'),
           key('live'): record('live', 3, 'mine'),
-          key('else'): record('else', 4, 'x', where: 'other'),
-          key('junk'): 'junk',
+          ('else', 'x'): record('x', 4, 'x'),
+          key('junk'): '"junk"',
           key('shape'): '[]',
         },
         locks: {'draft-studio-tab-live': Future<void>.value()},
       );
-      final copies = await TabCopies.open(browser, place: place, owner: 'me');
+      final copies = await TabCopies.open(browser, draft: 'd1', owner: 'me');
       expect(copies.read(place), 'newer');
       expect(copies.read('other'), isNull);
       expect(copies.orphans, ['older']);
-      expect(browser.stored.containsKey(key('new')), isFalse);
-      expect(browser.stored[key('me')], contains('newer'));
+      expect(browser.kept, isNot(contains(key('new'))));
+      expect(browser.kept[key('me')], contains('newer'));
       expect(browser.locks, contains('draft-studio-tab-me'));
-      copies.forget();
-      expect(browser.stored.containsKey(key('old')), isFalse);
-      copies.close(clean: false);
-      expect(browser.stored, contains(key('me')));
+      await copies.forget();
+      expect(copies.orphans, isEmpty);
+      expect(browser.kept, isNot(contains(key('old'))));
+      expect(browser.kept, contains(key('live')));
+      await copies.close(clean: false);
+      expect(browser.kept[key('me')], contains('newer'));
       await Future<void>.delayed(Duration.zero);
-      expect(browser.locks, isNot(contains('draft-studio-tab-me')));
+      expect(browser.locks.keys, ['draft-studio-tab-live']);
     });
 
-    test('with no room, clean copies of dead tabs go', () async {
-      final fake = FakeServer()
-        ..write('server text')
-        ..version = 0;
-      final clean = jsonEncode({
-        'server': fake.state,
-        'text': 'server text',
-        'claude': <Object?>[],
-        'to': '',
-        'subject': '',
-        'revive': <Object?>[],
-        'drop': <Object?>[],
-        'sent': <Object?>[],
-      });
-      expect(WorkingCopy.fromJson(seed, jsonDecode(clean)).isDirty, isFalse);
-      final browser = TightBrowser(
-        locks: {'draft-studio-tab-live': Future<void>.value()},
+    test('of two tabs that open at once, one takes what is left', () async {
+      final kept = {
+        key('a'): record('a', 1, 'older'),
+        key('b'): record('b', 2, 'newer'),
+      };
+      final locks = <String, Future<void>>{};
+      final [one, two] = await Future.wait([
+        for (final owner in ['one', 'two'])
+          TabCopies.open(
+            FakeBrowser(kept: kept, locks: locks),
+            draft: 'd1',
+            owner: owner,
+          ),
+      ]);
+      expect(one.read(place), 'newer');
+      expect(one.orphans, ['older']);
+      expect(two.read(place), isNull);
+      expect(two.orphans, isEmpty);
+      // It dies before it has merged the older one: that is still there.
+      await one.close(clean: false);
+      await Future<void>.delayed(Duration.zero);
+      final next = await TabCopies.open(
+        FakeBrowser(kept: kept, locks: locks),
+        draft: 'd1',
+        owner: 'next',
       );
-      final copies = await TabCopies.open(browser, place: place, owner: 'me');
-      browser.stored.addAll({
-        key('clean'): record('clean', 1, clean),
-        key('dirty'): record('dirty', 1, copyOf('unsaved')),
-        key('live'): record('live', 1, clean),
-        key('broken'): record('broken', 1, '{}'),
-        key('junk'): 'junk',
-      });
-      browser.refuse = 1;
-      await copies.write(place, 'now');
-      expect(
-        browser.stored.keys,
-        unorderedEquals([key('dirty'), key('live'), key('me')]),
+      expect(next.read(place), 'newer');
+      expect(next.orphans, ['older']);
+    });
+
+    test('a copy goes only when one with its edits is kept', () async {
+      final browser = FakeBrowser(kept: {key('a'): record('a', 1, 'left')})
+        ..full = true;
+      final copies = await TabCopies.open(browser, draft: 'd1', owner: 'me');
+      expect(copies.read(place), 'left');
+      expect(browser.kept.keys, [key('a')]);
+      browser.full = false;
+      await copies.write(place, 'left and more');
+      expect(browser.kept.keys, [key('me')]);
+      expect(browser.kept[key('me')], contains('left and more'));
+      await copies.close(clean: true);
+      expect(browser.kept, isEmpty);
+    });
+
+    test('opens on what the page before this one left', () async {
+      final state = (FakeServer()..write('alpha beta')).state;
+      final meta = state['meta']! as Map<String, Object?>;
+      Map<String, Object?> old(String owner, int at) => {
+        'id': 'd1',
+        'owner': owner,
+        'at': at,
+        'baseVersion': meta['version'],
+        'baseText': 'alpha beta',
+        'sent': null,
+        'text': 'alpha beta ONE',
+        'claude': [
+          [0, 5],
+        ],
+        'to': 'ann@example.com',
+        'subject': 'Hi',
+        'toAuthor': 'you',
+        'subjectAuthor': 'you',
+        'state': {
+          ...state,
+          'meta': {...meta, 'lang': 'pl'},
+        },
+      };
+      final browser = FakeBrowser(
+        kept: {
+          key('new'): jsonEncode(old('new', 2)),
+          // Its state had gone on; the edits grew from an older text.
+          key('old'): jsonEncode({
+            ...old('old', 1),
+            'baseVersion': 0,
+            'baseText': 'alpha',
+            'text': 'alpha TWO',
+            'sent': 'alpha T',
+          }),
+        },
       );
-      copies.close(clean: true);
-      expect(browser.stored, isNot(contains(key('me'))));
+      final copies = await TabCopies.open(browser, draft: 'd1', owner: 'me');
+      WorkingCopy read(String? copy) =>
+          WorkingCopy.fromJson(seed, jsonDecode(copy!));
+      final newest = read(copies.read(place));
+      expect(newest.body.text, 'alpha beta ONE');
+      expect(newest.body.claude, [(0, 5)]);
+      expect(newest.to, 'ann@example.com');
+      expect(newest.subject, 'Hi');
+      expect(newest.lang, 'pl');
+      expect(newest.isDirty, isTrue);
+      expect(newest.server!.body.text, 'alpha beta');
+      expect(newest.sent, isEmpty);
+      final older = read(copies.orphans.single);
+      expect(older.body.text, 'alpha TWO');
+      expect(older.server!.version, 0);
+      expect(older.server!.body.text, 'alpha');
+      expect(older.sent, ['alpha T']);
+      await copies.close(clean: false);
     });
   });
 
@@ -164,23 +213,23 @@ void main() {
       expect(desk.session.body.text, 'Hello');
       expect(watch.keep, isNotNull);
       desk.session.type('Hello there');
-      expect(browser.stored.values.single, contains('Hello there'));
+      expect(browser.kept.values.single, contains('Hello there'));
       browser.leave.add(null);
       await desk.keep();
       expect(fake.text, 'Hello there');
       await shut(desk);
       expect(watch.keep, isNull);
-      expect(browser.stored, isEmpty);
+      expect(browser.kept, isEmpty);
     });
 
     test('merges what a dead tab left', () async {
-      browser.stored.addAll({
+      browser.kept.addAll({
         key('a'): record('a', 1, copyOf('left one')),
         key('b'): record('b', 2, copyOf('left two')),
       });
       final desk = await open();
       await desk.keep();
-      expect(browser.stored.keys, isNot(contains(key('a'))));
+      expect(browser.kept.keys, isNot(contains(key('a'))));
       await shut(desk);
     });
 
@@ -267,8 +316,8 @@ void main() {
     });
 
     test('closed while it connects, it merges nothing', () async {
-      browser.stored[key('a')] = record('a', 1, copyOf('left one'));
-      browser.stored[key('b')] = record('b', 2, copyOf('left two'));
+      browser.kept[key('a')] = record('a', 1, copyOf('left one'));
+      browser.kept[key('b')] = record('b', 2, copyOf('left two'));
       live = LiveFeed(browser);
       watch = BuildWatch(fake.client, browser, every: const Duration(days: 1));
       final desk = await Desk.open(
@@ -282,7 +331,7 @@ void main() {
       final closing = desk.close();
       await connecting;
       await closing;
-      expect(browser.stored, contains(key('a')));
+      expect(browser.kept, contains(key('a')));
       watch.close();
       await live.close();
     });

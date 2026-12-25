@@ -144,6 +144,26 @@ class Browser {
     return await _attach(made['targetId']! as String);
   }
 
+  /// The process that runs [tab]: the renderer that spent a second busy in it.
+  Future<int> rendererOf(Tab tab) async {
+    Future<Map<int, num>> spent() async {
+      final info = await _call('SystemInfo.getProcessInfo');
+      return {
+        for (final one in (info['processInfo']! as List<Object?>).cast<Json>())
+          if (one['type'] == 'renderer')
+            (one['id']! as num).toInt(): one['cpuTime']! as num,
+      };
+    }
+
+    final before = await spent();
+    await tab.js('for (const end = Date.now() + 1000; Date.now() < end;);');
+    final busy = [
+      for (final MapEntry(:key, :value) in (await spent()).entries)
+        if (value - (before[key] ?? 0) > 0.5) key,
+    ];
+    return busy.single;
+  }
+
   /// Closes one tab; the browser stays.
   Future<void> closeTab(Tab tab) async {
     tabs.remove(tab);

@@ -49,6 +49,8 @@ void main() {
     }
     for (final text in ['panel.example', 'shot-1 no-target']) {
       expect(find.text(text), findsOneWidget);
+      // Each line is read by itself.
+      expect(find.bySemanticsLabel(text), findsOneWidget);
     }
     for (final line in [
       'POST $url',

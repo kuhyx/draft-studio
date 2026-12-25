@@ -7,7 +7,7 @@
 /// the server, its answer never the page, `dsGot` is its status; `dsMute`: the
 /// page cannot ask for the draft, so it never hears of another writer).
 ///
-/// The copies are in localStorage (app/lib/src/tab_copies.dart). A living tab
+/// The copies are in IndexedDB (app/lib/src/tab_copies.dart). A living tab
 /// keeps its copy after a save, so "no record" of the Python page is "no copy
 /// that differs from the server's draft in it" here.
 @Tags(['live'])
@@ -15,6 +15,7 @@ library;
 
 import 'dart:convert';
 
+import 'copies.dart';
 import 'editor.dart';
 import 'env.dart';
 
@@ -41,12 +42,12 @@ const _net = '''
 ''';
 
 /// The unsaved copies: `{text, to, subject}`.
-const _records = '''
-Object.keys(localStorage).filter(k => k.startsWith('draft-studio.copy/'))
-  .map(k => JSON.parse(JSON.parse(localStorage[k]).copy))
+const _records =
+    '''
+$allCopies.then((all) => all.map((r) => r.copy)
   .filter(c => !c.server || c.text !== c.server.text ||
     c.to !== (c.server.meta?.to ?? '') ||
-    c.subject !== (c.server.meta?.subject ?? ''))''';
+    c.subject !== (c.server.meta?.subject ?? '')))''';
 
 const _warm = '''
 navigator.serviceWorker.ready.then(async () => {
@@ -117,7 +118,7 @@ void main() {
   }
 
   Future<void> records(Tab page, String cond) =>
-      page.wait('((r) => $cond)($_records)', what: 'copies where $cond');
+      page.wait('$_records.then((r) => $cond)', what: 'copies where $cond');
 
   Future<Object?> stored(String id) async => (await env().draft(id))['text'];
 
@@ -234,6 +235,12 @@ void main() {
       "fetch('/api/drafts/$id').then(r => r.json()) "
       ".then(s => s.text.endsWith(' X'))",
       what: 'X landed',
+    );
+    // It is the page's own save, and its answer never came back.
+    await b.wait("sessionStorage.dsGot === '200'", what: 'the save taken');
+    expect(
+      await b.js('sessionStorage.dsSent.includes(${jsonEncode('$text X')})'),
+      isTrue,
     );
     await typeAt(b, '$text X'.length, 'Y');
     await records(b, "r.some((x) => x.text.includes('$text XY'))");

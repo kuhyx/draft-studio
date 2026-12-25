@@ -1,5 +1,6 @@
 import 'package:draft_studio/web.dart';
 import 'package:draft_studio_app/src/draft_text.dart';
+import 'package:draft_studio_app/src/graft_layout.dart';
 import 'package:draft_studio_app/src/icons.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +8,7 @@ import 'package:http/http.dart' as http;
 
 import 'support/draft_kit.dart';
 import 'support/page.dart';
+import 'support/pictures.dart';
 
 /// The glyph of the mark number [id].
 Finder glyph(int id) => find.byKey(Key('signal-$id'));
@@ -14,6 +16,23 @@ Finder glyph(int id) => find.byKey(Key('signal-$id'));
 /// What paints the place of the mark number [id].
 Finder place(int id) =>
     find.descendant(of: glyph(id), matching: find.byType(CustomPaint)).first;
+
+/// The boxes that the mark number [id] paints, in their order.
+List<({Rect box, Paint paint})> drawn(WidgetTester tester, int id) {
+  final canvas = TestRecordingCanvas();
+  tester
+      .widget<CustomPaint>(place(id))
+      .painter!
+      .paint(canvas, const Size(32, 28));
+  return [
+    for (final call in canvas.invocations)
+      if (call.invocation.positionalArguments case [
+        final RRect box,
+        final Paint paint,
+      ])
+        (box: box.outerRect, paint: paint),
+  ];
+}
 
 String iconOf(WidgetTester tester, int id) => tester
     .widget<LineIcon>(
@@ -100,20 +119,7 @@ void main() {
     await tester.pump();
     final color = tester.element(glyph(0));
     expect(color, isNotNull);
-    double alpha() {
-      final canvas = TestRecordingCanvas();
-      final painted = tester.widget<CustomPaint>(place(0));
-      painted.painter!.paint(canvas, const Size(32, 28));
-      final paint =
-          canvas.invocations
-                  .firstWhere(
-                    (call) => call.invocation.memberName == #drawRRect,
-                  )
-                  .invocation
-                  .positionalArguments[1]
-              as Paint;
-      return paint.color.a;
-    }
+    double alpha() => drawn(tester, 0).first.paint.color.a;
 
     expect(opacityOf(tester, 0), 0);
     await tester.pump(const Duration(milliseconds: 1200));
@@ -124,6 +130,59 @@ void main() {
     expect(alpha(), inExclusiveRange(0.01, 0.2));
     await tester.pump(const Duration(seconds: 1));
     expect(glyph(0), findsNothing);
+    await kit.close();
+  });
+
+  testWidgets('each line has one ring, also round another mark; a '
+      'picture and an empty line have none', (tester) async {
+    final black = await png(tester, 60, 40);
+    final kit = DraftKit(
+      tester,
+      text:
+          'one two three\n'
+          '![a cat](assets/cat.png)\n'
+          '\n'
+          'and more words',
+      answers: {
+        '/api/drafts/a/assets/cat.png': (_) => http.Response.bytes(black, 200),
+      },
+    );
+    await kit.open();
+    await decode(kit);
+    final picture = tester.getRect(find.byType(Image));
+    expect(picture.size, const Size(60, 40));
+    // The first mark stands behind "two", inside of the second one.
+    kit.editor.session.signals
+      ..pulse(SignalKind.gone, (4, 7))
+      ..pulse(SignalKind.gone, (0, kit.body.length));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+
+    final letters = tester
+        .renderObject<RenderGraftLayout>(find.byType(GraftLayout))
+        .letters!;
+    final all = letters.getBoxesForSelection(
+      TextSelection(baseOffset: 0, extentOffset: kit.shown.text.length),
+    );
+    final glyphPlace = tester.getTopLeft(place(1));
+    final shown = drawn(tester, 1);
+    final rings = [
+      for (final one in shown)
+        if (one.paint.style == PaintingStyle.stroke) one.box.shift(glyphPlace),
+    ];
+    expect(shown, hasLength(2 * rings.length));
+    // The words before the first mark, its glyph, and the words behind it.
+    final first = [
+      for (final one in all)
+        if (one.bottom == all.first.bottom) one,
+    ];
+    expect(first, hasLength(3));
+    expect(rings[0].width, greaterThan(first.last.right - first.first.left));
+    // The first line, the words that name the picture, and the last line.
+    expect(rings, hasLength(3));
+    expect(rings[0].bottom, lessThan(rings[1].center.dy));
+    expect(rings[1].bottom, lessThan(picture.center.dy));
+    expect(rings[2].top, greaterThan(picture.bottom));
     await kit.close();
   });
 

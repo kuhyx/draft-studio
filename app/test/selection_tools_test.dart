@@ -1,6 +1,9 @@
 import 'dart:ui' show Tristate;
 
+import 'package:draft_studio_app/src/draft_text.dart';
+import 'package:draft_studio_app/src/graft_layout.dart';
 import 'package:draft_studio_app/src/selection_tools.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -35,6 +38,47 @@ void main() {
     );
     await kit.select(12);
     expect(tools, findsNothing);
+    await kit.close();
+  });
+
+  testWidgets('go below the words when these scroll to the top', (
+    tester,
+  ) async {
+    final kit = DraftKit(
+      tester,
+      text: [for (var i = 100; i < 200; i++) 'line $i'].join('\n'),
+    );
+    await kit.open();
+    // "line" of the eleventh line; each has nine letters with its end.
+    await kit.select(90, 94);
+    final box = tester.getRect(find.byType(DraftText));
+    Rect line() {
+      final letters = tester
+          .renderObject<RenderGraftLayout>(find.byType(GraftLayout))
+          .letters!;
+      return MatrixUtils.transformRect(
+        letters.getTransformTo(null),
+        letters
+            .getBoxesForSelection(
+              const TextSelection(baseOffset: 90, extentOffset: 94),
+            )
+            .single
+            .toRect(),
+      );
+    }
+
+    expect(tester.getRect(tools).bottom, lessThan(line().top));
+    // The wheel leaves the selection alone.
+    await tester.sendEventToBinding(
+      PointerScrollEvent(
+        position: box.center,
+        scrollDelta: Offset(0, line().top - box.top - 10),
+      ),
+    );
+    await kit.settle();
+    expect(line().top, closeTo(box.top + 10, 1));
+    expect(tester.getRect(tools).top, greaterThan(line().bottom));
+    expect(tester.getRect(tools).bottom, lessThan(box.bottom));
     await kit.close();
   });
 

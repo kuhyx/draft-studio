@@ -28,7 +28,7 @@ class FakeSpawn {
   new([this.lag = Duration.zero]);
 
   /// The delay of every opening.
-  final Duration lag;
+  Duration lag;
 
   /// The origin and data folder of each call.
   final List<(String, String)> calls = [];

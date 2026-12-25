@@ -21,6 +21,8 @@ void main() {
 
   test('the page knows where it came from and what the user reads', () {
     expect(browser.origin.host, isNotEmpty);
+    // The page of `flutter run` has this meta already; the test page does not.
+    web.document.querySelector('meta[name="build"]')?.remove();
     expect(browser.build, '');
     final meta = web.HTMLMetaElement()
       ..name = 'build'
@@ -35,7 +37,6 @@ void main() {
   test('the store keeps, lists and removes; marks go on the body', () {
     expect(browser.write('t/a', 'x'), isTrue);
     expect(browser.read('t/a'), 'x');
-    expect(browser.keys('t/'), ['t/a']);
     expect(browser.write('t/a', null), isTrue);
     expect(browser.read('t/a'), isNull);
     // Far past any quota.
@@ -44,6 +45,56 @@ void main() {
     expect(web.document.body!.getAttribute('data-t'), 'v');
     browser.mark('t', null);
     expect(web.document.body!.hasAttribute('data-t'), isFalse);
+  });
+
+  test('copies are kept by draft and tab, and go in one step', () async {
+    String copy(String draft, String owner) =>
+        '{"id":"$draft","owner":"$owner","at":1,"copy":"x"}';
+    for (final (draft, owner) in [('t1', 'a'), ('t1', 'b'), ('t2', 'c')]) {
+      expect(await browser.keepCopy(draft, owner, copy(draft, owner)), isTrue);
+    }
+    expect(await browser.copies('t1'), [copy('t1', 'a'), copy('t1', 'b')]);
+    await browser.keepCopy('t1', 'b', copy('t1', 'b'), drop: ['a']);
+    expect(await browser.copies('t1'), [copy('t1', 'b')]);
+    // Without its key a record is refused, and nothing goes either.
+    expect(await browser.keepCopy('t1', 'd', '{}', drop: ['b']), isFalse);
+    expect(await browser.copies('t1'), [copy('t1', 'b')]);
+    await browser.keepCopy('t1', 'b', null);
+    await browser.keepCopy('t2', 'c', null);
+    expect(await browser.copies('t1'), isEmpty);
+    expect(await browser.copies('t2'), isEmpty);
+  });
+
+  test('a database that will not open keeps nothing and says so', () async {
+    // A version newer than the one asked for: the browser refuses the open.
+    final real = web.window.indexedDB;
+    final made = real.open('t-newer', 2);
+    final isMade = Completer<void>();
+    void done(web.Event _) {
+      (made.result! as web.IDBDatabase).close();
+      isMade.complete();
+    }
+
+    made.onsuccess = done.toJS;
+    await isMade.future;
+    web.IDBOpenDBRequest older(JSString name, JSNumber version) =>
+        real.open('t-newer', 1);
+    (globalContext['Object']! as JSObject).callMethod<JSAny?>(
+      'defineProperty'.toJS,
+      web.window,
+      'indexedDB'.toJS,
+      {
+        'value': JSObject()..['open'] = older.toJS,
+        'configurable': true,
+      }.jsify(),
+    );
+    addTearDown(() {
+      (web.window as JSObject).delete('indexedDB'.toJS);
+      real.deleteDatabase('t-newer');
+    });
+    final broken = WebBrowser();
+    expect(await broken.keepCopy('t1', 'a', '{}'), isFalse);
+    expect(await broken.copies('t1'), isEmpty);
   });
 
   test('a line reaches the other tabs, a lock shows while held', () async {
@@ -58,6 +109,25 @@ void main() {
     end.complete();
     await held;
     expect(await browser.heldLocks(), isNot(contains('t-lock')));
+  });
+
+  test('a field that loses the focus tells where its cursor is', () async {
+    // The engine reads the cursor on `selectionchange`; Chrome sends its own
+    // only with the next frame, which a hidden page never gets.
+    browser.leaving;
+    final field = web.HTMLInputElement();
+    web.document.body!.append(field);
+    final order = <String>[];
+    void asked(web.Event _) => order.add('cursor');
+    void left(web.Event _) => order.add('blur');
+    final ask = asked.toJS;
+    web.document.addEventListener('selectionchange', ask);
+    field
+      ..addEventListener('blur', left.toJS)
+      ..dispatchEvent(web.Event('blur'))
+      ..remove();
+    web.document.removeEventListener('selectionchange', ask);
+    expect(order, ['cursor', 'blur']);
   });
 
   test('leaving fires, pasted and dropped pictures arrive', () async {
@@ -153,7 +223,10 @@ void main() {
     // Pictures go to `files`, not to the text.
     final picture = holding('a.png')
       ..items.add(web.File([Uint8List(1).toJS].toJS, 'a.png'));
-    send('paste', picture);
+    final heard = browser.files.listen((_) {});
+    addTearDown(heard.cancel);
+    // Taken, by `files`, and the text beside it stays out of the draft.
+    expect(send('paste', picture), ('a.png', true));
     expect(clips.pasted, ['in']);
     browser.clips = null;
     expect(send('copy', web.DataTransfer()), ('', false));
@@ -191,8 +264,7 @@ void main() {
     }
 
     final workers = web.EventTarget()..['register'] = register.toJS;
-    final object = globalContext['Object']! as JSObject;
-    object.callMethod<JSAny?>(
+    (globalContext['Object']! as JSObject).callMethod<JSAny?>(
       'defineProperty'.toJS,
       web.window.navigator,
       'serviceWorker'.toJS,

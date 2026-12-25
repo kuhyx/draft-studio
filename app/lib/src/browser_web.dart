@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
 import 'dart:typed_data';
 
 import 'package:draft_studio_app/src/browser.dart';
+import 'package:draft_studio_app/src/copy_db.dart';
 import 'package:web/web.dart' as web;
 
 /// The browser the page runs in. Kept thin: no decision is made here, because
@@ -52,8 +54,10 @@ class WebBrowser implements Browser {
   ];
 
   @override
-  String localTime(DateTime at) =>
-      _Date(at.millisecondsSinceEpoch).toLocaleString();
+  String localTime(DateTime at) => (globalContext['Date']! as JSFunction)
+      .callAsConstructor<JSObject>(at.millisecondsSinceEpoch.toJS)
+      .callMethod<JSString>('toLocaleString'.toJS)
+      .toDart;
 
   @override
   String? read(String key) => web.window.localStorage.getItem(key);
@@ -71,14 +75,18 @@ class WebBrowser implements Browser {
     }
   }
 
+  final CopyDb _copies = CopyDb();
+
   @override
-  List<String> keys(String prefix) {
-    final storage = web.window.localStorage;
-    return [
-      for (var i = 0; i < storage.length; i++)
-        if (storage.key(i) case final key? when key.startsWith(prefix)) key,
-    ];
-  }
+  Future<List<String>> copies(String draft) => _copies.all(draft);
+
+  @override
+  Future<bool> keepCopy(
+    String draft,
+    String owner,
+    String? copy, {
+    List<String> drop = const [],
+  }) => _copies.keep(draft, owner, copy, drop);
 
   @override
   void mark(String name, String? value) => value == null
@@ -100,6 +108,12 @@ class WebBrowser implements Browser {
   Stream<void> _leaving() {
     final out = StreamController<void>.broadcast();
     void tell(web.Event _) => out.add(null);
+    // Chrome tells of a moved cursor with the next frame, and a hidden page
+    // gets none: back here, words would go where the cursor was before. The
+    // engine lets go of its field on the blur itself, so this comes first.
+    void tellCursor(web.Event _) =>
+        web.document.dispatchEvent(web.Event('selectionchange'));
+    web.document.addEventListener('blur', tellCursor.toJS, true.toJS);
     web.window.addEventListener('pagehide', tell.toJS);
     web.document.addEventListener('visibilitychange', tell.toJS);
     return out.stream;
@@ -222,13 +236,6 @@ class WebBrowser implements Browser {
       ..click();
     web.URL.revokeObjectURL(url);
   }
-}
-
-@JS('Date')
-extension type _Date._(JSObject _) implements JSObject {
-  external factory(int milliseconds);
-
-  external String toLocaleString();
 }
 
 class _Line implements TabLine {

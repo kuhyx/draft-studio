@@ -88,4 +88,20 @@ extension DraftSessionSaved on DraftSession {
     }
     return null;
   });
+
+  /// Takes in what the server has. When that fails, an edit still goes out:
+  /// its save names the version it grew from, so the server refuses a stale
+  /// one and answers with what it has.
+  Future<void> _look(DraftApi api) async {
+    // First: a [sync] asked for meanwhile looks again.
+    _unsure = false;
+    try {
+      final now = await api.open(seed);
+      await _adopt(api, now);
+      unawaited(held.follow(api, now));
+    } on Exception {
+      _unsure = true;
+      if (_copy.server == null || !_copy.isDirty) rethrow;
+    }
+  }
 }

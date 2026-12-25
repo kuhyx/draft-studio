@@ -8,6 +8,7 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import 'copies.dart';
 import 'editor.dart';
 import 'env.dart';
 
@@ -37,10 +38,13 @@ const _byWorker =
 
 String _status(String state) => "document.body.dataset.status === '$state'";
 
-/// A copy of the page's draft in the browser's store holds [text].
-String _kept(String text) =>
-    "Object.keys(localStorage).some((k) => k.startsWith('draft-studio.copy/')"
-    ' && localStorage.getItem(k).includes(${jsonEncode(text)}))';
+bool _runs(File command) {
+  try {
+    return command.readAsStringSync().isNotEmpty;
+  } on FileSystemException {
+    return false;
+  }
+}
 
 Future<String> _draft(Env e, String text) async {
   final made = await e.server.post('/api/drafts', {'kind': 'text'});
@@ -161,10 +165,18 @@ void main() {
     restore();
     await e.server.stop();
     await _type(e, tab, ' two');
-    await tab.wait(_kept('one two'), what: 'the copy');
-    // It gives no answer: the process of the page is gone.
-    tab.cdp.send('Page.crash');
-    await Future<void>.delayed(const Duration(seconds: 1));
+    await tab.wait(keeps('one two'), what: 'the copy');
+    // The process of the page dies, and the service worker in it. Not by
+    // `Page.crash`: the core dump froze the process for over 10 s, so the next
+    // tab waited for that worker (measured 25 Dec).
+    final renderer = await e.browser.rendererOf(tab);
+    expect(Process.killPid(renderer, ProcessSignal.sigkill), isTrue);
+    // A process that ended has no command line any more.
+    final command = File('/proc/$renderer/cmdline');
+    for (var i = 0; i < 100 && _runs(command); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+    expect(_runs(command), isFalse);
     await e.browser.closeTab(tab);
     await e.b.front();
     await e.b.goto('${e.base}/d/?id=$id');
@@ -184,7 +196,7 @@ void main() {
     restore();
     await e.server.stop();
     await _type(e, first.page, ' two');
-    await first.page.wait(_kept('one two'), what: 'the copy');
+    await first.page.wait(keeps('one two'), what: 'the copy');
     await first.close();
     final next = await Browser.start(profile: profile.path);
     addTearDown(next.close);

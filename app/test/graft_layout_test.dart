@@ -131,4 +131,76 @@ void main() {
     ]);
     expect(tester.getSize(find.byType(TextField)).height, small + 100);
   });
+
+  testWidgets('a picture that comes before a button takes its own line', (
+    tester,
+  ) async {
+    await show(tester, 'one two three', [TextGraft(7, button('yes', () {}))]);
+    final line = tester.getRect(find.byType(TextButton));
+    await show(tester, 'one\n two three', [
+      TextGraft(3, button('picture', () {}, height: 100), isBlock: true),
+      TextGraft(8, button('yes', () {})),
+    ]);
+    final field = tester.getRect(find.byType(TextField));
+    final [picture, yes] = [
+      for (final one in find.byType(TextButton).evaluate())
+        tester.getRect(find.byWidget(one.widget)),
+    ];
+    // Alone between its two lines: at the edge, and all words under it.
+    expect(picture.left, closeTo(field.left, 1));
+    expect(picture.height, greaterThanOrEqualTo(100));
+    expect(yes.top, greaterThanOrEqualTo(picture.bottom));
+    expect(yes.size, line.size);
+  });
+
+  testWidgets('a word in the making keeps its underline beside a graft', (
+    tester,
+  ) async {
+    final grafts = [TextGraft(7, button('yes', () {}))];
+    await show(tester, 'one two three', grafts);
+    await tester.showKeyboard(find.byType(TextField));
+    text.moveTo(7);
+    await tester.pump();
+    String underlined() {
+      final out = StringBuffer();
+      tester
+          .renderObject<RenderGraftLayout>(find.byType(GraftLayout))
+          .letters!
+          .text!
+          .visitChildren((span) {
+            if (span case TextSpan(
+              :final text?,
+              style: TextStyle(decoration: TextDecoration.underline),
+            )) {
+              out.write(text);
+            }
+            return true;
+          });
+      return out.toString();
+    }
+
+    void compose(String word, {required bool isDone}) =>
+        tester.testTextInput.updateEditingValue(
+          TextEditingValue(
+            text: 'one two$graftLetter$word three',
+            selection: TextSelection.collapsed(offset: 8 + word.length),
+            composing: isDone
+                ? TextRange.empty
+                : TextRange(start: 8, end: 8 + word.length),
+          ),
+        );
+    compose('ni', isDone: false);
+    await tester.pump();
+    expect(heard, ['one twoni three']);
+    expect(underlined(), 'ni');
+    // The page builds again, as after each answer of the server.
+    await show(tester, 'one twoni three', grafts);
+    expect(text.value.composing, const TextRange(start: 8, end: 10));
+    expect(underlined(), 'ni');
+    compose('\u306B', isDone: true);
+    await tester.pump();
+    expect(heard.last, 'one two\u306B three');
+    expect(text.caret, 8);
+    expect(underlined(), isEmpty);
+  });
 }

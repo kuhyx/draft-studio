@@ -85,13 +85,7 @@ class _HeldCard extends StatelessWidget {
             look: LineButtonLook.small,
             onPressed: waiting ? null : () => desk.login(answer, origin),
           ),
-          Expanded(
-            child: Text(
-              host,
-              style: heldMono,
-              textDirection: TextDirection.ltr,
-            ),
-          ),
+          Expanded(child: HeldLine(host)),
           // For who is logged in already and the cookies came late.
           _retry('login-retry-$origin'),
         ],
@@ -133,13 +127,7 @@ class _HeldCard extends StatelessWidget {
                     spacing: AppSpacing.sm,
                     children: [
                       const HeldGlyph('imageOff', 'missingImage'),
-                      Expanded(
-                        child: Text(
-                          '$shot $reason',
-                          style: heldMono,
-                          textDirection: TextDirection.ltr,
-                        ),
-                      ),
+                      Expanded(child: HeldLine('$shot $reason')),
                     ],
                   ),
                 Row(

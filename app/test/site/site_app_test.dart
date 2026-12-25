@@ -42,7 +42,8 @@ void main() {
     expect(browser.localTime(DateTime.utc(1970)), 'local 0');
     expect(browser.write('k', 'v'), isTrue);
     expect(browser.read('k'), 'v');
-    expect(browser.keys('k'), ['k']);
+    expect(await browser.keepCopy('d', 'tab', '{}'), isTrue);
+    expect(await browser.copies('d'), ['{}']);
     browser
       ..mark('ready', '1')
       ..reload()

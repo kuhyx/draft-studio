@@ -149,6 +149,61 @@ void main() {
     session.dispose();
   });
 
+  testWidgets('an edit goes out although the look before it failed', (
+    tester,
+  ) async {
+    final server = FakeServer();
+    final session = open(server);
+    await tester.pump();
+    server.before = (path, _) => path == 'open' ? throw off : null;
+    // Nothing to send: it is just offline.
+    await session.sync();
+    expect(session.status, DraftStatus.offline);
+    expect(server.saves, isEmpty);
+
+    // Somebody wrote first: the save is refused, and joins what it hears.
+    server.write('zero one two three');
+    server.calls.clear();
+    session.type('one two three four');
+    await session.sync();
+    expect(server.calls, ['open', 'drafts/d1/save', 'drafts/d1/save']);
+    expect(server.text, 'zero one two three four');
+    expect(session.body.text, 'zero one two three four');
+    expect(session.status, DraftStatus.saved);
+
+    // The draft is in the trash: refused, and the edit waits here.
+    server.before = (path, _) =>
+        path == 'open' ? throw off : reply({'error': 'not-found'}, 404);
+    session.type('zero one two three four 5');
+    await session.sync();
+    expect(session.status, DraftStatus.refused);
+    expect(session.refusal, 'not-found');
+    expect(session.isDirty, isTrue);
+    server.before = null;
+    await session.sync();
+    expect(server.text, 'zero one two three four 5');
+    session.dispose();
+  });
+
+  testWidgets('a change told of during a look is looked at too', (
+    tester,
+  ) async {
+    final server = FakeServer();
+    final session = open(server);
+    await tester.pump();
+    server.after = (path) {
+      server
+        ..after = null
+        ..write('new');
+      unawaited(session.sync());
+    };
+    await session.sync();
+    expect(session.body.text, 'one two three');
+    await tester.pump();
+    expect(session.body.text, 'new');
+    session.dispose();
+  });
+
   testWidgets('a refused save waits and tries again', (tester) async {
     final server = FakeServer();
     final session = open(server);

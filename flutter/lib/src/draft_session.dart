@@ -258,12 +258,7 @@ class DraftSession extends ChangeNotifier {
     _refusal = null;
     if (_copy.isDirty) _show(DraftStatus.saving);
     try {
-      if (_unsure) {
-        final now = await api.open(seed);
-        await _adopt(api, now);
-        unawaited(held.follow(api, now));
-      }
-      _unsure = false;
+      if (_unsure) await _look(api);
       // Who types on, or shares the draft with another device, gets a second
       // round; the rest waits for his next pause.
       for (var round = 0; round < 3 && _copy.isDirty; round++) {

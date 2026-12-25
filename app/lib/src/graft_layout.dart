@@ -128,7 +128,7 @@ class GraftLayout extends MultiChildRenderObjectWidget {
   void updateRenderObject(
     BuildContext context,
     RenderGraftLayout renderObject,
-  ) => renderObject.anchor = anchor;
+  ) => renderObject.moveTo(anchor);
 }
 
 class _Place extends ContainerBoxParentData<RenderBox>;
@@ -152,12 +152,12 @@ class RenderGraftLayout extends RenderBox
   final GraftRooms _rooms;
   final ScrollController _scroll;
 
-  /// The letter that the floating box is about.
-  int? get anchor => _anchor;
   int? _anchor;
-  set anchor(int? value) {
-    if (value == _anchor) return;
-    _anchor = value;
+
+  /// Puts the floating box beside the letter [anchor]; null without a box.
+  void moveTo(int? anchor) {
+    if (anchor == _anchor) return;
+    _anchor = anchor;
     markNeedsLayout();
   }
 
@@ -198,6 +198,35 @@ class RenderGraftLayout extends RenderBox
     null => null,
     final field => _lettersIn(field),
   };
+
+  /// One box for each line that holds letters of [span]: [letters] has one for
+  /// each style. The line of a picture, which its room fills, has no letters.
+  List<Rect> linesOf(RenderEditable letters, TextSelection span) {
+    final alone = [
+      for (final room in _rooms._shown.values)
+        if (room._isBlock)
+          MatrixUtils.transformRect(
+            room.getTransformTo(letters),
+            Offset.zero & room.size,
+          ),
+    ];
+    final lines = <Rect>[];
+    for (final box in letters.getBoxesForSelection(span)) {
+      final rect = box.toRect();
+      // An empty line gives a sliver.
+      if (rect.width < 2) continue;
+      final middle = rect.center.dy;
+      if (alone.any((room) => room.top < middle && middle < room.bottom)) {
+        continue;
+      }
+      if (lines.isNotEmpty && lines.last.bottom > middle) {
+        lines.last = lines.last.expandToInclude(rect);
+      } else {
+        lines.add(rect);
+      }
+    }
+    return lines;
+  }
 
   @override
   void performLayout() {

@@ -51,11 +51,23 @@ abstract interface class Browser {
   /// The stored value of [key], or null.
   String? read(String key);
 
-  /// Stores [value] under [key]; null removes it. False: no room left.
+  /// Stores [value] under [key]; null removes it. False: no room left. Chrome
+  /// puts it on the disk seconds later: a killed browser forgets it.
   bool write(String key, String? value);
 
-  /// All stored keys that start with [prefix].
-  List<String> keys(String prefix);
+  /// The copies that tabs keep of [draft], each a JSON object. They outlive a
+  /// killed browser. Empty when the browser cannot read them.
+  Future<List<String>> copies(String draft);
+
+  /// Keeps [copy], a JSON object with [draft] as `id` and [owner] as `owner`,
+  /// in place of the last one of that tab; null removes it. The copies of the
+  /// tabs [drop] go in the same step. False: it failed and nothing changed.
+  Future<bool> keepCopy(
+    String draft,
+    String owner,
+    String? copy, {
+    List<String> drop,
+  });
 
   /// Writes [value] on the page's body as `data-<name>`, or removes it for
   /// null. The tests in a real browser read these: `ready` when a screen has
