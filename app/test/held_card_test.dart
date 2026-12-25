@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:draft_studio_app/src/held_cards.dart';
 import 'package:draft_studio_app/src/icon_paths.dart';
 import 'package:draft_studio_app/src/icons.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -79,6 +80,21 @@ void main() {
     fake.slow!.complete();
     await settle(tester);
     expect(fake.posts, ['/api/captures/r2/grant {}']);
+  });
+
+  testWidgets('on a phone a finger reaches the last request', (tester) async {
+    final fake = HeldServer([
+      answer(requests: [press(), writes()]),
+    ]);
+    await showHeld(tester, fake, size: const Size(390, 844));
+    final last = find.bySemanticsIdentifier('allow').last;
+    final place = tester.getRect(find.byType(HeldCards));
+    // Cut off by the edge of its place, so there is something to scroll.
+    expect(tester.getRect(last).bottom, greaterThan(place.bottom));
+    await tester.drag(find.byType(HeldCards), const Offset(0, -300));
+    await settle(tester);
+    expect(tester.getRect(last).bottom, lessThanOrEqualTo(place.bottom));
+    expect(last.hitTestable(), findsOneWidget);
   });
 
   testWidgets('on a phone the picture stands beside a refused press', (
