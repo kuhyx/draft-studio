@@ -1,0 +1,371 @@
+{
+ "render": [
+  {
+   "kind": "text",
+   "lang": "",
+   "brief": "A note",
+   "intake": [],
+   "text": "",
+   "out": "Draft kind: text\n\nDraft language tag: (detect from brief)\n\nBrief:\nA note\n\nIntake answers:\n(none)\n\nStored images:\n(none: write no image links)\n\nCurrent draft:\n(none yet)"
+  },
+  {
+   "kind": "mail",
+   "lang": "pl",
+   "brief": "Zapytaj o termin",
+   "intake": [
+    {
+     "q": "Do kogo?",
+     "a": "Do Ani"
+    }
+   ],
+   "text": "Cześć Aniu,\nczy piątek pasuje?",
+   "subject": "Termin",
+   "sel": [
+    12,
+    20
+   ],
+   "instruction": "uprzejmiej",
+   "previous": "czy sobota?",
+   "assets": [
+    "a-1.png"
+   ],
+   "out": "Draft kind: mail\n\nDraft language tag: pl\n\nBrief:\nZapytaj o termin\n\nIntake answers:\nQ: Do kogo?\nA: Do Ani\n\nMail subject: Termin\n\nStored images:\n![](assets/a-1.png)\n\nCurrent draft:\nCześć Aniu,\n[[[SEL]]]czy piąt[[[/SEL]]]ek pasuje?\n\nYour pending replacement for the marked span:\nczy sobota?\n\nInstruction:\nuprzejmiej"
+  }
+ ],
+ "strip": [
+  {
+   "text": "Keep ![](assets/a.png) this",
+   "stored": [
+    "a.png"
+   ],
+   "own": "",
+   "out": [
+    "Keep ![](assets/a.png) this",
+    []
+   ]
+  },
+  {
+   "text": "Intro\n\n![x](assets/TODO-1.png)\n\nOutro",
+   "stored": [],
+   "own": "",
+   "out": [
+    "Intro\n\nOutro",
+    [
+     "![x](assets/TODO-1.png)"
+    ]
+   ]
+  },
+  {
+   "text": "See [the guide](assets/nope.png) and ![](https://e.example/i.png), then go.",
+   "stored": [],
+   "own": "",
+   "out": [
+    "See the guide and, then go.",
+    [
+     "[the guide](assets/nope.png)",
+     "![](https://e.example/i.png)"
+    ]
+   ]
+  },
+  {
+   "text": "- ![shot](https://e.example/i.png)\n- two",
+   "stored": [],
+   "own": "",
+   "out": [
+    "- two",
+    [
+     "![shot](https://e.example/i.png)"
+    ]
+   ]
+  },
+  {
+   "text": "Mine ![](https://e.example/mine.png) stays",
+   "stored": [],
+   "own": "![](https://e.example/mine.png)",
+   "out": [
+    "Mine ![](https://e.example/mine.png) stays",
+    []
+   ]
+  }
+ ],
+ "markers": [
+  {
+   "text": "One\n\n[[[IMG:a]]]\n\nTwo",
+   "out": [
+    "One\n\nTwo",
+    [
+     "a"
+    ]
+   ]
+  },
+  {
+   "text": "Step [[[IMG:b]]] here\n[[[IMG broken\nend",
+   "out": [
+    "Step  here\nend",
+    [
+     "b",
+     "?"
+    ]
+   ]
+  }
+ ],
+ "keep": [
+  {
+   "answer": "New words",
+   "baselines": [
+    "Old words\n\n![](assets/a.png)"
+   ],
+   "instruction": "shorter",
+   "out": [
+    "New words\n\n[[[IMG:~kept-0]]]",
+    {
+     "~kept-0": "![](assets/a.png)"
+    }
+   ]
+  },
+  {
+   "answer": "Step\n\n[[[IMG:s]]]\n\nDone",
+   "baselines": [
+    "Step\n![](assets/a.png)\nDone",
+    "x"
+   ],
+   "instruction": "",
+   "out": [
+    "Step\n\n[[[IMG:s]]]\n\nDone",
+    {
+     "s": "![](assets/a.png)"
+    }
+   ]
+  },
+  {
+   "answer": "Just text",
+   "baselines": [
+    "![](assets/a.png)"
+   ],
+   "instruction": "remove the screenshot",
+   "out": [
+    "Just text",
+    {}
+   ]
+  },
+  {
+   "answer": "Tekst",
+   "baselines": [
+    "![](assets/a.png)"
+   ],
+   "instruction": "usuń obraz",
+   "out": [
+    "Tekst",
+    {}
+   ]
+  }
+ ],
+ "remap": [
+  {
+   "data": {
+    "seq": 4,
+    "list": [
+     {
+      "id": 1,
+      "from": 0,
+      "to": 5,
+      "replacement": "x",
+      "rev": 1
+     },
+     {
+      "id": 2,
+      "from": 8,
+      "to": 13,
+      "replacement": "x",
+      "rev": 1
+     },
+     {
+      "id": 3,
+      "from": 20,
+      "to": 24,
+      "replacement": "x",
+      "rev": 1
+     }
+    ],
+    "gone": {}
+   },
+   "old": "Hello 👋 world, see you soon",
+   "new": "Hello 👋 world, see you very soon",
+   "out": {
+    "seq": 4,
+    "list": [
+     {
+      "id": 1,
+      "from": 0,
+      "to": 5,
+      "replacement": "x",
+      "rev": 1
+     },
+     {
+      "id": 2,
+      "from": 8,
+      "to": 13,
+      "replacement": "x",
+      "rev": 1
+     }
+    ],
+    "gone": {
+     "3": "stale"
+    }
+   }
+  },
+  {
+   "data": {
+    "seq": 4,
+    "list": [
+     {
+      "id": 1,
+      "from": 0,
+      "to": 5,
+      "replacement": "x",
+      "rev": 1
+     },
+     {
+      "id": 2,
+      "from": 8,
+      "to": 13,
+      "replacement": "x",
+      "rev": 1
+     },
+     {
+      "id": 3,
+      "from": 20,
+      "to": 24,
+      "replacement": "x",
+      "rev": 1
+     }
+    ],
+    "gone": {}
+   },
+   "old": "Hello 👋 world, see you soon",
+   "new": "Oh. Hello 👋 world, see you soon",
+   "out": {
+    "seq": 4,
+    "list": [
+     {
+      "id": 2,
+      "from": 12,
+      "to": 17,
+      "replacement": "x",
+      "rev": 1
+     },
+     {
+      "id": 3,
+      "from": 24,
+      "to": 28,
+      "replacement": "x",
+      "rev": 1
+     }
+    ],
+    "gone": {
+     "1": "stale"
+    }
+   }
+  },
+  {
+   "data": {
+    "seq": 4,
+    "list": [
+     {
+      "id": 1,
+      "from": 0,
+      "to": 5,
+      "replacement": "x",
+      "rev": 1
+     },
+     {
+      "id": 2,
+      "from": 8,
+      "to": 13,
+      "replacement": "x",
+      "rev": 1
+     },
+     {
+      "id": 3,
+      "from": 20,
+      "to": 24,
+      "replacement": "x",
+      "rev": 1
+     }
+    ],
+    "gone": {}
+   },
+   "old": "Hello 👋 world, see you soon",
+   "new": "Hello 🎉 world, see us soon",
+   "out": {
+    "seq": 4,
+    "list": [
+     {
+      "id": 1,
+      "from": 0,
+      "to": 5,
+      "replacement": "x",
+      "rev": 1
+     }
+    ],
+    "gone": {
+     "2": "stale",
+     "3": "stale"
+    }
+   }
+  },
+  {
+   "data": {
+    "seq": 4,
+    "list": [
+     {
+      "id": 1,
+      "from": 0,
+      "to": 5,
+      "replacement": "x",
+      "rev": 1
+     },
+     {
+      "id": 2,
+      "from": 8,
+      "to": 13,
+      "replacement": "x",
+      "rev": 1
+     },
+     {
+      "id": 3,
+      "from": 20,
+      "to": 24,
+      "replacement": "x",
+      "rev": 1
+     }
+    ],
+    "gone": {}
+   },
+   "old": "aaaa bbbb cccc dddd eeee ffff",
+   "new": "aaaa bXbb cccc dddd eeYe ffff",
+   "out": {
+    "seq": 4,
+    "list": [
+     {
+      "id": 1,
+      "from": 0,
+      "to": 5,
+      "replacement": "x",
+      "rev": 1
+     },
+     {
+      "id": 2,
+      "from": 8,
+      "to": 13,
+      "replacement": "x",
+      "rev": 1
+     }
+    ],
+    "gone": {
+     "3": "stale"
+    }
+   }
+  }
+ ]
+}

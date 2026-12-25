@@ -218,15 +218,15 @@ void main() {
 
     setUp(() async {
       peer = Completer<WebSocket>();
-      server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-      server.listen((request) async {
-        if (request.uri.path != '/devtools') {
-          await request.response.close();
-          return;
-        }
-        expect(request.headers['origin'], isNull);
-        peer.complete(await WebSocketTransformer.upgrade(request));
-      });
+      server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0)
+        ..listen((request) async {
+          if (request.uri.path != '/devtools') {
+            await request.response.close();
+            return;
+          }
+          expect(request.headers['origin'], isNull);
+          peer.complete(await WebSocketTransformer.upgrade(request));
+        });
     });
     tearDown(() => server.close(force: true));
 

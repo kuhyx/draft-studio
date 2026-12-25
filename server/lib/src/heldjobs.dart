@@ -52,6 +52,9 @@ abstract interface class HeldHost {
   Future<Json> held(String draftId, Json body);
 }
 
+// The requests whose decision is running, per capture service.
+final _running = Expando<Set<String>>();
+
 /// The capture re-run of a decision and the held answer's move (one unit: a job
 /// covers both).
 Future<Reply> decide(
@@ -63,16 +66,23 @@ Future<Reply> decide(
 }) async {
   final captures = api.captures;
   final holds = HeldApi(api.shots());
+  Future<Reply> redo() => op == 'grant'
+      ? captures.grant(rid, body: body, resume: resume)
+      : captures.deny(rid, resume: resume);
+  final running = _running[captures] ??= {};
+  // A second click: its refusal says nothing about the hold, which the first
+  // one moves when it ends (else the image is lost and kuhy is asked again).
+  if (!running.add(rid)) return await redo();
   try {
-    final (status, out) = op == 'grant'
-        ? await captures.grant(rid, body: body, resume: resume)
-        : await captures.deny(rid, resume: resume);
+    final (status, out) = await redo();
     await holds.decided(rid, status, out);
     return (status, out);
   } on Object {
     // Never leave a granted request with a hold waiting on it.
     await holds.abandon(rid: rid);
     rethrow;
+  } finally {
+    running.remove(rid);
   }
 }
 

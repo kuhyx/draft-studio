@@ -17,6 +17,7 @@ import 'package:draft_studio_server/src/durable.dart';
 import 'package:draft_studio_server/src/env.dart';
 import 'package:draft_studio_server/src/gmail.dart';
 import 'package:draft_studio_server/src/jobs.dart';
+import 'package:draft_studio_server/src/log.dart';
 import 'package:draft_studio_server/src/server.dart';
 import 'package:draft_studio_server/src/store.dart';
 import 'package:logging/logging.dart';
@@ -102,6 +103,24 @@ Future<void> serve(Server server, Jobs? jobs, {Stream<Object?>? stop}) async {
   await jobs?.drain(drain);
 }
 
+/// Runs [body] so that an error nobody waits for is logged and no more: Python
+/// lost one thread to it, Dart would lose the whole server. An error of [body]
+/// itself (a port in use) still reaches the caller.
+Future<void> guarded(Future<void> Function() body) {
+  final done = Completer<void>();
+  unawaited(
+    runZonedGuarded(() async {
+      try {
+        await body();
+        done.complete();
+      } on Object catch (e, stack) {
+        done.completeError(e, stack);
+      }
+    }, (e, stack) => log.severe('uncaught error', e, stack)),
+  );
+  return done.future;
+}
+
 /// Entry point of the server.
 Future<void> run(
   List<String> argv, {
@@ -114,14 +133,19 @@ Future<void> run(
   );
   Logger.root.level = Level.INFO;
   final printing = Logger.root.onRecord.listen(printRecord);
-  final deps = makeDeps(options);
-  final server = await makeServer(deps, options.port);
-  server
-    ..resumeJobs()
-    ..resumeHeld();
-  unawaited(server.resumeLogin());
-  await serve(server, deps.jobs, stop: stop);
-  await printing.cancel();
+  try {
+    await guarded(() async {
+      final deps = makeDeps(options);
+      final server = await makeServer(deps, options.port);
+      server
+        ..resumeJobs()
+        ..resumeHeld();
+      unawaited(server.resumeLogin());
+      await serve(server, deps.jobs, stop: stop);
+    });
+  } finally {
+    await printing.cancel();
+  }
 }
 
 /// One log line on stderr, shaped like the Python server's.

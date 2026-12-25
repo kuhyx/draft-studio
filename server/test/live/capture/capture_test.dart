@@ -67,7 +67,8 @@ void main() {
     expect(status, 200, reason: '$body');
     expect(site().count('POST /api/save'), 1);
     final (twice, refused) = await rig.service.grant(id);
-    expect((twice, refused), (409, {'error': 'not-pending'}));
+    expect(twice, 409);
+    expect(refused, {'error': 'not-pending'});
 
     (status, body) = await rig.service.capture(rig.draft, spec);
     expect(status, 409, reason: '$body');
@@ -132,7 +133,8 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 50));
       }
       final (status, body) = await rig.service.capture(rig.draft, spec);
-      expect((status, body), (409, {'error': 'profile-busy'}));
+      expect(status, 409);
+      expect(body, {'error': 'profile-busy'});
     } finally {
       holder.kill();
       await holder.exitCode.timeout(const Duration(seconds: 10));

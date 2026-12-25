@@ -35,10 +35,13 @@ class PlaceParser extends RouteInformationParser<Place> {
 /// Shows the list or one draft. The browser's back button goes between them.
 class PlaceRouter extends RouterDelegate<Place> with ChangeNotifier {
   /// Creates the router; [show] builds the screen of a place.
-  new(this.show);
+  new(this.show, {this.navigatorKey});
 
   /// Builds the screen.
   final Widget Function(BuildContext context, String? draft) show;
+
+  /// Reaches the navigator from outside the screens.
+  final GlobalKey<NavigatorState>? navigatorKey;
 
   Place _place = (draft: null);
 
@@ -69,6 +72,7 @@ class PlaceRouter extends RouterDelegate<Place> with ChangeNotifier {
 
   @override
   Widget build(BuildContext context) => Navigator(
+    key: navigatorKey,
     pages: [
       _Still(
         key: ValueKey(_place),

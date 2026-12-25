@@ -38,8 +38,8 @@ Map<String, Object?> _cap(
   'alt': key,
 };
 
-final _more = _aim('', 'button', 'kaliszpsycholog.pl', -1);
-final _moreClick = _click(
+final Map<String, Object?> _more = _aim('', 'button', 'kaliszpsycholog.pl', -1);
+final Map<String, Object?> _moreClick = _click(
   '',
   role: 'button',
   within: 'kaliszpsycholog.pl',
@@ -181,7 +181,7 @@ void main() {
     expect(spec['url'], _login);
   });
 
-  test("a unit is the capture, or every capture of its walk", () {
+  test('a unit is the capture, or every capture of its walk', () {
     final rec = <String, Object?>{
       'shots': {
         'a': {
@@ -204,7 +204,9 @@ void main() {
   test('a standalone capture keeps its own spec and error', () {
     final one = parseShot(_cap('a', [], _aim())..['walk'] = '');
     expect(specOf([one]), one.spec());
-    expect(locate([one], {'error': 'x'}), ('a', {'error': 'x'}));
+    final (key, error) = locate([one], {'error': 'x'});
+    expect(key, 'a');
+    expect(error, {'error': 'x'});
   });
 
   test("a walk's error step is mapped to its own capture", () {
@@ -214,10 +216,16 @@ void main() {
     ]);
     expect(specOf(shots), walkSpec(shots).$1);
     // Steps: shot a, click x, click y, shot b.
-    expect(locate(shots, {'step': 2}), ('b', {'step': 1}));
-    expect(locate(shots, {'step': 3}), ('b', {'step': null}));
+    for (final (error, key, step) in <(Map<String, Object?>, String, int?)>[
+      ({'step': 2}, 'b', 1),
+      ({'step': 3}, 'b', null),
+      ({}, 'a', null),
+    ]) {
+      final (found, local) = locate(shots, error);
+      expect(found, key);
+      expect(local, {'step': step});
+    }
     expect(locate(shots, {'step': 9}).$1, 'b');
-    expect(locate(shots, {}), ('a', {'step': null}));
   });
 
   test('a walk with a bad capture is dropped whole', () {

@@ -270,14 +270,15 @@ void main() {
         'text': 'one two three',
         'from': 0,
         'to': 3,
-        'q': 'why?',
+        'question': 'why?',
       }),
     );
-    expect(ask['a'], startsWith('[pl]'));
+    expect(ask['answer'], startsWith('[pl]'));
+    expect(ask['span'], 'one');
     final state = _obj(await app.call('GET', url));
     expect(state['text'], 'one two three');
     final asks = (state['meta']! as Json)['asks']! as List;
-    expect((asks.first as Json)['q'], 'why?');
+    expect((asks.first as Json)['question'], 'why?');
     final prop = _obj(
       await app.call('POST', '$url/propose', {
         'text': 'one two three',
@@ -350,7 +351,12 @@ void main() {
   test('validation and odd routes', () async {
     final url = '/api/drafts/${await _draft(app)}';
     final cases = <(String, String, Object?, int)>[
-      ('POST', '$url/ask', {'text': 1, 'from': 0, 'to': 0, 'q': 'q'}, 400),
+      (
+        'POST',
+        '$url/ask',
+        {'text': 1, 'from': 0, 'to': 0, 'question': 'q'},
+        400,
+      ),
       ('POST', '$url/brief', {'brief': '  '}, 400),
       (
         'POST',

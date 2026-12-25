@@ -52,6 +52,11 @@ class WebBrowser implements Browser {
   }
 
   @override
+  void mark(String name, String? value) => value == null
+      ? web.document.body!.removeAttribute('data-$name')
+      : web.document.body!.setAttribute('data-$name', value);
+
+  @override
   void reload() => web.window.location.reload();
 
   @override

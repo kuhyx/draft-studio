@@ -47,14 +47,13 @@ List<Request>? parseClear(Object? body) {
   final raw = body is Map ? body['clear'] : null;
   if (raw == 'all') return null;
   if (raw is! List || raw.isEmpty) throw const BadClear('clear');
-  return [
-    for (final pair in raw)
-      if (pair case [final String method, final String url])
-        (method.toUpperCase(), url)
-      else
-        throw const BadClear('clear'),
-  ];
+  return [for (final pair in raw) _picked(pair)];
 }
+
+Request _picked(Object? pair) => switch (pair) {
+  [final String method, final String url] => (method.toUpperCase(), url),
+  _ => throw const BadClear('clear'),
+};
 
 /// The kept denials of each draft of one data dir.
 class Denials {
@@ -69,11 +68,16 @@ class Denials {
 
   Map<Request, double> _read(String draftId) {
     final data = readJson(_path(draftId)) as Json? ?? const {};
-    return {
-      for (final row in data['denials'] as List<Object?>? ?? const [])
-        if (row case {'request': final request, 'denied': final num denied})
-          pairOf(request): denied.toDouble(),
-    };
+    // A row skipped in silence would be lost on the next write.
+    final kept = <Request, double>{};
+    for (final row in data['denials'] as List<Object?>? ?? const []) {
+      if (row case {'request': final request, 'denied': final num denied}) {
+        kept[pairOf(request)] = denied.toDouble();
+      } else {
+        throw ValueError('not a kept denial: $row');
+      }
+    }
+    return kept;
   }
 
   void _change(

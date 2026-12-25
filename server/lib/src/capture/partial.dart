@@ -37,14 +37,13 @@ List<Request>? parse(Object? body) {
   final raw = body['allow'];
   if (raw == null) return null;
   if (raw is! List || raw.isEmpty) throw const BadAllow('allow');
-  return [
-    for (final pair in raw)
-      if (pair case [final String method, final String url])
-        (method.toUpperCase(), url)
-      else
-        throw const BadAllow('allow'),
-  ];
+  return [for (final pair in raw) _picked(pair)];
 }
+
+Request _picked(Object? pair) => switch (pair) {
+  [final String method, final String url] => (method.toUpperCase(), url),
+  _ => throw const BadAllow('allow'),
+};
 
 /// The pairs plus the OPTIONS preflight of each write, in order, once each.
 List<Request> withTwins(List<Request> pairs) => {

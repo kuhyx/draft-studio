@@ -10,11 +10,16 @@ import 'package:http/http.dart' as http;
 /// Everything the screens share, made once per page.
 class Studio {
   /// Connects the parts to [browser] and the server behind [client].
-  new({required this.browser, required http.Client client, required this.go})
-    : api = DraftApi(client, base: browser.origin),
-      words = WordsKeeper(client, browser),
-      live = LiveFeed(browser),
-      watch = BuildWatch(client, browser);
+  new({
+    required this.browser,
+    required http.Client client,
+    required this.go,
+    this.hasGmail = true,
+    this.printPdf,
+  }) : api = DraftApi(client, base: browser.origin),
+       words = WordsKeeper(client, browser),
+       live = LiveFeed(browser),
+       watch = BuildWatch(client, browser);
 
   /// The browser.
   final Browser browser;
@@ -33,6 +38,13 @@ class Studio {
 
   /// Opens a draft by id, or the list for null.
   final void Function(String? id) go;
+
+  /// Whether a mail can become a Gmail draft here.
+  final bool hasGmail;
+
+  /// Makes the PDF of a draft in its own way, where the server has none.
+  /// Null: the PDF comes from the server.
+  final Future<void> Function(String draftId)? printPdf;
 
   /// Opens the draft [id].
   Future<Desk> open(String id) =>

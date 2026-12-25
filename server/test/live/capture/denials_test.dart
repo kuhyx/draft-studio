@@ -40,7 +40,8 @@ void main() {
     expect(site().count('API POST /track'), 0);
     expect(site().count('API OPTIONS /track'), 0);
     final (twice, refused) = await rig.service.deny(id);
-    expect((twice, refused), (409, {'error': 'not-pending'}));
+    expect(twice, 409);
+    expect(refused, {'error': 'not-pending'});
   });
 
   test('a denied click shoots the page before it', () async {

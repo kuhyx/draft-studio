@@ -53,9 +53,10 @@ class HeldNotFound extends KeyError {
 Map<String, Json> slotsOf(Json rec) =>
     (rec['shots']! as Map).cast<String, Json>();
 
-// One lock for every HeldStore: each request builds its own, and a poll must
-// not write over a retry.
-final _lock = Lock();
+// One lock for every HeldStore of a store: each request builds its own, and a
+// poll must not write over a retry. Per store, so a restarted server never
+// waits on a run the old one left cut.
+final _locks = Expando<Lock>();
 
 /// The records under each draft's `held/` folder.
 ///
@@ -69,7 +70,7 @@ class HeldStore {
   final Store store;
 
   /// Held around every change to a held answer that waits on something.
-  Lock get lock => _lock;
+  Lock get lock => _locks[store] ??= Lock();
 
   String _dir(String draftId) =>
       p.join(store.dir(draftId), 'held'); // DraftNotFound for a bad id

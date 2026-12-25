@@ -44,6 +44,11 @@ abstract interface class Browser {
   /// All stored keys that start with [prefix].
   List<String> keys(String prefix);
 
+  /// Writes [value] on the page's body as `data-<name>`, or removes it for
+  /// null. The tests in a real browser read these: `ready` when a screen has
+  /// its data, `busy` while Claude works, `status`, and the text's marks.
+  void mark(String name, String? value);
+
   /// Loads the page again.
   void reload();
 

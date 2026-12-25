@@ -17,10 +17,10 @@ import 'package:draft_studio_server/src/json.dart';
 import 'package:draft_studio_server/src/proposals.dart' as proposals;
 import 'package:draft_studio_server/src/store.dart';
 
-/// The route: draft id, proposal id, accept or reject. A longer number than an
-/// int holds is no route.
+/// The route: draft id, proposal id, accept or reject. The number may be too
+/// long for an int; no proposal has such an id.
 final RegExp route = RegExp(
-  r'^/api/drafts/([^/]+)/proposals/([0-9]{1,18})/(accept|reject)$',
+  r'^/api/drafts/([^/]+)/proposals/([0-9]+)/(accept|reject)$',
 );
 
 /// Claude's answer for the span of [ask] (asked on `ask["text"]`) as a pending

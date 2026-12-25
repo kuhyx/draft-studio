@@ -67,7 +67,8 @@ void main() {
     expect(status, 200, reason: '$body');
     expect(site().count(save), before + 1);
     final (twice, refused) = await rig.service.grant(id);
-    expect((twice, refused), (409, {'error': 'not-pending'}));
+    expect(twice, 409);
+    expect(refused, {'error': 'not-pending'});
   });
 
   test("a worker's denied write is never sent, the shot is taken", () async {

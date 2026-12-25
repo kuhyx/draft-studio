@@ -56,6 +56,8 @@ const _types = {
       ? path.replaceFirst(RegExp('^/+'), '')
       : '${locale[1]}.json';
   if (locale == null && path.endsWith('/')) name = '${name}index.html';
+  // dart:io cuts a path at a NUL byte and would serve the file before it.
+  if (name.contains('\u0000')) return null;
   final file = File(p.join(root, name));
   final List<int> data;
   try {

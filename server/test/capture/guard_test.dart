@@ -44,7 +44,7 @@ void main() {
   });
 
   Future<void> fire(String method, Json message) async =>
-      cdp.handlers[method]!(message);
+      await cdp.handlers[method]!(message);
 
   test('continues GETs and fails other methods before they are sent', () {
     guard

@@ -16,6 +16,8 @@ dependencies:
       path: design_system
   draft_studio:
     path: ../flutter
+  draft_studio_server:
+    path: ../server
   flutter:
     sdk: flutter
   flutter_web_plugins:

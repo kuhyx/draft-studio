@@ -138,33 +138,22 @@ class Api implements HeldHost {
   /// A question about the marked span; Claude answers without editing.
   Future<Json> ask(String draftId, Json body) async {
     final (text, start, end) = span(body);
-    final question = body['q'];
+    final question = body['question'];
     if (question is! String || question.trim().isEmpty) {
       throw ApiError(400, 'bad-question');
     }
     final found = d.store.get(draftId);
-    final meta = found['meta']! as Json;
     final answer = await d.claude.ask(
-      ctx(
-        draftId,
-        found,
-        text: text,
-        sel: (start, end),
-        instruction: question.trim(),
-      ),
+      ctx(draftId, found, text: text, sel: (start, end), instruction: question),
     );
-    // A replayed job may find its answer already written.
-    final job = d.jobs?.tag()['job'];
-    for (final done in meta['asks']! as List<Object?>) {
-      if (job != null && done is Json && done['job'] == job) return done;
-    }
+    // The store answers a replayed job with what it already wrote.
     return d.store.addAsk(draftId, {
       'from': start,
       'to': end,
-      'quote': text.substring(start, end),
-      'q': question.trim(),
-      'a': answer,
-      'job': ?job,
+      'span': text.substring(start, end),
+      'question': question,
+      'answer': answer,
+      ...?d.jobs?.tag(),
     });
   }
 

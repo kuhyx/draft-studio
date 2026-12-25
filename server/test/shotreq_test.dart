@@ -22,6 +22,24 @@ Map<String, Object?> _aim([
 ]) => {'text': text, 'role': role, 'within': within, 'nth': nth};
 
 void main() {
+  test('only a click keeps a role and where it lands', () {
+    final shot = parseShot(<String, Object?>{
+      'url': 'https://panel.example/',
+      'steps': [
+        <String, Object?>{
+          'kind': 'type',
+          'text': 'Domena',
+          'role': 'button',
+          'lands': 'nowhere',
+          'value': 'x',
+        },
+      ],
+      'highlight': 'Domena',
+      'alt': 'a',
+    }, key: 'a');
+    expect('${shot.toJson()['steps']}', isNot(contains('nowhere')));
+  });
+
   test('parse a shot and its two shapes', () {
     final shot = parseShot(_raw);
     expect(shot.steps.map((s) => (s.kind, s.aim.text, s.lands)), [

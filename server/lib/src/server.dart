@@ -18,6 +18,7 @@ import 'package:draft_studio_server/src/capture/service.dart';
 import 'package:draft_studio_server/src/claude.dart';
 import 'package:draft_studio_server/src/feed.dart' as feed;
 import 'package:draft_studio_server/src/files.dart' as files;
+import 'package:draft_studio_server/src/headguard.dart';
 import 'package:draft_studio_server/src/heldjobs.dart' as heldjobs;
 import 'package:draft_studio_server/src/jobapi.dart' as jobapi;
 import 'package:draft_studio_server/src/json.dart';
@@ -48,8 +49,13 @@ const _jsonType = 'application/json; charset=utf-8';
 /// One listening server.
 class Server extends Resumable {
   /// Serves [deps] on a bound server; use [makeServer].
-  new(this.deps, this._http, {CaptureService? captures, SpawnWindow? spawn})
-    : captures = captures ?? CaptureService(deps.store) {
+  new(
+    this.deps,
+    this._socket,
+    this._http, {
+    CaptureService? captures,
+    SpawnWindow? spawn,
+  }) : captures = captures ?? CaptureService(deps.store) {
     logins = LoginWindows(
       deps.store.root,
       retryHeld,
@@ -74,6 +80,8 @@ class Server extends Resumable {
   @override
   late final LoginWindows logins;
 
+  // Ours to close: `HttpServer.listenOn` leaves it open.
+  final ServerSocket _socket;
   final HttpServer _http;
   late final StreamSubscription<HttpRequest> _listening;
 
@@ -83,17 +91,22 @@ class Server extends Resumable {
   /// Stops listening; requests in flight go on.
   Future<void> close({bool force = false}) async {
     await _http.close(force: force);
+    await _socket.close();
     await _listening.cancel();
   }
 
   Future<void> _handle(HttpRequest request) async {
     try {
       await _dispatch(request);
-    } on IOException catch (e) {
-      log.fine('client went away mid-request: $e');
     } on Object catch (e, stack) {
       // As Python: the fault is logged and the connection ends unanswered.
-      log.severe('request ${request.method} ${request.uri} failed', e, stack);
+      // Only the network errors are a client that hung up; a failed disk write
+      // or subprocess is an IOException too and must be seen.
+      if (e is SocketException || e is HttpException) {
+        log.fine('client went away mid-request: $e');
+      } else {
+        log.severe('request ${request.method} ${request.uri} failed', e, stack);
+      }
       await _drop(request.response);
     }
   }
@@ -127,8 +140,28 @@ class Server extends Resumable {
         response.headers.set(key, value, preserveHeaderCase: true);
       }
     }
-    response.add(body);
-    await response.close();
+    if (response.persistentConnection) {
+      response.add(body);
+      await response.close();
+    } else {
+      await _refuse(response, body);
+    }
+  }
+
+  // HttpResponse sends nothing while the request body is unread, so a refused
+  // upload would hang: take the socket, answer, then throw away what comes.
+  Future<void> _refuse(HttpResponse response, List<int> body) async {
+    final socket = await response.detachSocket();
+    socket.add(body);
+    await socket.flush();
+    await socket.close();
+    unawaited(
+      socket
+          .drain<void>()
+          .timeout(const Duration(seconds: 10))
+          .catchError((Object e) => log.fine('refused upload: $e'))
+          .whenComplete(socket.destroy),
+    );
   }
 
   Future<void> _json(
@@ -141,9 +174,11 @@ class Server extends Resumable {
   // Both checks of who may call. Never widen them.
   bool _allowedHost(HttpRequest request) {
     final hosts = {'127.0.0.1:$port', 'localhost:$port'};
+    // [GuardedServerSocket] turns disagreeing `Host` lines into a foreign one.
     if (!hosts.contains(request.headers['host']?.first)) return false;
-    final origin = request.headers['origin']?.first;
-    return origin == null || hosts.contains(_netloc.firstMatch(origin)?[1]);
+    return (request.headers['origin'] ?? const []).every(
+      (origin) => hosts.contains(_netloc.firstMatch(origin)?[1]),
+    );
   }
 
   // The request body; `{}` when none was declared.
@@ -276,7 +311,8 @@ class Server extends Resumable {
       return proposalapi.resolve(
         store,
         res[1]!,
-        int.parse(res[2]!),
+        // Too long for an int: no proposal has that id, like Python's bignum.
+        int.tryParse(res[2]!) ?? -1,
         res[3]!,
         body(),
       );
@@ -369,6 +405,14 @@ Future<Server> makeServer(
   CaptureService? captures,
   SpawnWindow? spawn,
 }) async {
-  final http = await HttpServer.bind(InternetAddress.loopbackIPv4, port);
-  return Server(deps, http, captures: captures, spawn: spawn);
+  final socket = GuardedServerSocket(
+    await ServerSocket.bind(InternetAddress.loopbackIPv4, port),
+  );
+  return Server(
+    deps,
+    socket,
+    HttpServer.listenOn(socket),
+    captures: captures,
+    spawn: spawn,
+  );
 }

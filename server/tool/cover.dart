@@ -25,27 +25,49 @@ Future<void> main(List<String> args) async {
     var missed = 0;
     for (final file in {...wanted.isEmpty ? hits.keys : wanted}) {
       final lines = hits[file];
+      // No lines to report is only right for a file with nothing to run.
+      if (lines == null) {
+        if (_hasCode(file)) {
+          missed++;
+          stdout.writeln('$file: not loaded by any test');
+        }
+        continue;
+      }
       final gaps = [
-        for (final MapEntry(:key, :value) in (lines ?? {}).entries)
+        for (final MapEntry(:key, :value) in lines.entries)
           if (value == 0) key,
       ]..sort();
       missed += gaps.length;
-      if (lines == null) {
-        stdout.writeln('$file: not loaded by any test');
-      } else if (gaps.isNotEmpty) {
+      if (gaps.isNotEmpty) {
         stdout.writeln(
           '$file: ${lines.length - gaps.length}/${lines.length}, '
           'missed ${gaps.join(' ')}',
         );
       }
     }
-    final all = hits.values.fold(0, (sum, lines) => sum + lines.length);
+    final all = hits.entries
+        .where((file) => wanted.isEmpty || wanted.contains(file.key))
+        .fold(0, (sum, file) => sum + file.value.length);
     stdout.writeln('missed $missed of $all lines');
     exitCode = failed != 0 || missed > 0 ? 1 : 0;
   } finally {
     out.deleteSync(recursive: true);
   }
 }
+
+/// Comments and string literals, which may look like code.
+final _quiet = RegExp(
+  r'//.*|/\*[\s\S]*?\*/|(?:\br)?(\x27{3}|"{3})[\s\S]*?\1|\br(["\x27])[^\n]*?\2'
+  r'|(["\x27])(?:\\.|(?!\3)[^\\\n])*\3',
+);
+
+/// The start of a function body.
+final _body = RegExp(r'=>|\)\s*(async\*?|sync\*)?\s*\{|\bget\s+\w+\s*\{');
+
+/// Whether [file] holds anything a test could run. Tables, types and
+/// interfaces do not, and coverage never lists them.
+bool _hasCode(String file) =>
+    _body.hasMatch(File(file).readAsStringSync().replaceAll(_quiet, "''"));
 
 Iterable<String> _sources() =>
     Directory('lib')

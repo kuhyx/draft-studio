@@ -28,7 +28,7 @@ Future<BrowserPage> tabPage(
     '__ds.point(1)': <String, Object?>{'x': 5, 'y': 5, 'hit': true},
     '__ds.takeSubmits()': <Object?>[],
   };
-  cdp.answers['Runtime.evaluate'] = (Json params) {
+  Object evaluate(Json params) {
     final expr = exprKey(params);
     final on = cdp.sent.last[1]! as String;
     var value = values[(on, expr)] ?? defaults[expr] ?? 'complete';
@@ -36,11 +36,15 @@ Future<BrowserPage> tabPage(
     return <String, Object?>{
       'result': <String, Object?>{'value': value},
     };
-  };
-  cdp.answers['Input.dispatchMouseEvent'] = (Json params) {
+  }
+
+  Object dispatch(Json params) {
     if (params['type'] == 'mousePressed') onPress(page);
     return <String, Object?>{};
-  };
+  }
+
+  cdp.answers['Runtime.evaluate'] = evaluate;
+  cdp.answers['Input.dispatchMouseEvent'] = dispatch;
   return page;
 }
 

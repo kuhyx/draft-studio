@@ -6,6 +6,7 @@ import 'package:draft_studio_app/src/editor_page.dart';
 import 'package:draft_studio_app/src/list_page.dart';
 import 'package:draft_studio_app/src/router.dart';
 import 'package:draft_studio_app/src/studio.dart';
+import 'package:draft_studio_app/src/tips.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
@@ -17,10 +18,53 @@ ThemeData withOwnFonts(ThemeData theme) => theme.copyWith(
   ),
 );
 
+/// Draws everything larger on a very wide screen: kuhy's 4K screen runs at
+/// one device pixel per logical pixel.
+class BigScreen extends StatelessWidget {
+  /// Scales [child] to 150% from 2400 px of width and to 200% from 3200 px.
+  const new({required this.child, super.key});
+
+  /// The page.
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final scale = switch (media.size.width) {
+      >= 3200 => 2.0,
+      >= 2400 => 1.5,
+      _ => 1.0,
+    };
+    // The box stays in the tree at every width, so no state is lost when the
+    // window grows.
+    return FittedBox(
+      child: SizedBox.fromSize(
+        size: media.size / scale,
+        child: MediaQuery(
+          data: media.copyWith(
+            size: media.size / scale,
+            padding: media.padding / scale,
+            viewPadding: media.viewPadding / scale,
+            viewInsets: media.viewInsets / scale,
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
 /// The whole page.
 class DraftStudioApp extends StatefulWidget {
   /// Creates the page on [browser], with [client] to reach the server.
-  const new({required this.browser, required this.client, super.key});
+  const new({
+    required this.browser,
+    required this.client,
+    this.navigatorKey,
+    this.hasGmail = true,
+    this.printPdf,
+    super.key,
+  });
 
   /// The browser.
   final Browser browser;
@@ -28,21 +72,33 @@ class DraftStudioApp extends StatefulWidget {
   /// Reaches the server.
   final http.Client client;
 
+  /// Reaches the navigator from outside, as for a dialog over every screen.
+  final GlobalKey<NavigatorState>? navigatorKey;
+
+  /// Whether a mail can become a Gmail draft here.
+  final bool hasGmail;
+
+  /// Makes a draft's PDF where the server cannot; null: the server does.
+  final Future<void> Function(String draftId)? printPdf;
+
   @override
   State<DraftStudioApp> createState() => _DraftStudioAppState();
 }
 
 class _DraftStudioAppState extends State<DraftStudioApp> {
-  final PlaceRouter _router = PlaceRouter(
+  late final PlaceRouter _router = PlaceRouter(
     (context, draft) => switch (draft) {
       null => const ListPage(),
       final id => EditorPage(id: id, key: ValueKey(id)),
     },
+    navigatorKey: widget.navigatorKey,
   );
   late final Studio _studio = Studio(
     browser: widget.browser,
     client: widget.client,
     go: _router.go,
+    hasGmail: widget.hasGmail,
+    printPdf: widget.printPdf,
   );
 
   @override
@@ -71,7 +127,10 @@ class _DraftStudioAppState extends State<DraftStudioApp> {
       builder: (context, words, _) => StudioScope(
         studio: _studio,
         words: words,
-        child: Directionality(textDirection: words.direction, child: child!),
+        child: Directionality(
+          textDirection: words.direction,
+          child: BigScreen(child: TipLayer(child: child!)),
+        ),
       ),
     ),
   );

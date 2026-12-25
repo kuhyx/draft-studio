@@ -1,0 +1,130 @@
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:draft_studio_app/src/browser.dart';
+
+/// A browser in memory. Give two of them the same [stored], [locks] and
+/// [lines] and they are two tabs.
+class FakeBrowser implements Browser {
+  FakeBrowser({
+    Map<String, String>? stored,
+    Map<String, Future<void>>? locks,
+    Map<String, List<FakeLine>>? lines,
+  }) : stored = stored ?? {},
+       locks = locks ?? {},
+       lines = lines ?? {};
+
+  /// What localStorage holds.
+  final Map<String, String> stored;
+
+  /// The held locks by name; each future ends when its holder lets go.
+  final Map<String, Future<void>> locks;
+
+  /// The tabs on each line.
+  final Map<String, List<FakeLine>> lines;
+
+  /// `data-<name>` on the page's body.
+  final Map<String, String> marks = {};
+
+  final List<({String name, String type, Uint8List bytes})> downloads = [];
+  int reloads = 0;
+  bool full = false;
+
+  /// Called by a new build's service worker.
+  void Function() onNewWorker = () {};
+
+  final StreamController<String?> served = StreamController();
+  final StreamController<void> leave = StreamController.broadcast(sync: true);
+  final StreamController<IncomingFiles> incoming = StreamController.broadcast(
+    sync: true,
+  );
+
+  @override
+  Uri get origin => Uri.parse('http://127.0.0.1:18797');
+
+  @override
+  String build = 'one';
+
+  @override
+  List<String> languages = ['en-GB'];
+
+  @override
+  String? read(String key) => stored[key];
+
+  @override
+  bool write(String key, String? value) {
+    if (full && value != null) return false;
+    value == null ? stored.remove(key) : stored[key] = value;
+    return true;
+  }
+
+  @override
+  List<String> keys(String prefix) => [
+    ...stored.keys.where((key) => key.startsWith(prefix)),
+  ];
+
+  @override
+  void mark(String name, String? value) =>
+      value == null ? marks.remove(name) : marks[name] = value;
+
+  @override
+  void reload() => reloads++;
+
+  @override
+  Stream<void> get leaving => leave.stream;
+
+  @override
+  Stream<IncomingFiles> get files => incoming.stream;
+
+  @override
+  Stream<String?> events(String path) => served.stream;
+
+  @override
+  TabLine line(String name) {
+    final line = FakeLine(lines.putIfAbsent(name, () => []));
+    line.tabs.add(line);
+    return line;
+  }
+
+  @override
+  Future<void> whileHeld(String name, Future<void> Function() body) async {
+    while (locks[name] != null) {
+      await locks[name];
+    }
+    final end = Completer<void>();
+    locks[name] = end.future;
+    await body();
+    locks.remove(name);
+    end.complete();
+  }
+
+  @override
+  Future<Set<String>> heldLocks() async => {...locks.keys};
+
+  @override
+  void startWorker(String path, void Function() onNew) => onNewWorker = onNew;
+
+  @override
+  void download(String name, String type, Uint8List bytes) =>
+      downloads.add((name: name, type: type, bytes: bytes));
+}
+
+/// One tab's end of a line: the others hear it, it does not hear itself.
+class FakeLine implements TabLine {
+  FakeLine(this.tabs);
+
+  final List<FakeLine> tabs;
+  final StreamController<String> _heard = StreamController.broadcast(
+    sync: true,
+  );
+
+  @override
+  Stream<String> get heard => _heard.stream;
+
+  @override
+  void say(String message) {
+    for (final tab in tabs) {
+      if (tab != this) tab._heard.add(message);
+    }
+  }
+}

@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:draft_studio_server/src/held.dart';
 import 'package:draft_studio_server/src/loginwin.dart';
+import 'package:draft_studio_server/src/storebase.dart';
 import 'package:draft_studio_server/src/subprocess.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart' hide Retry;
@@ -165,6 +166,9 @@ void main() {
     window.closed.complete(0);
     write(data, const Record('d', 'h', 'https://x', 'u', 1));
     await windows(retry: (d, h) => throw HeldNotFound(h)).adopt();
+    expect(read(data), isNull);
+    write(data, const Record('d', 'h', 'https://x', 'u', 1));
+    await windows(retry: (d, h) => throw DraftNotFound(d)).adopt();
     expect(read(data), isNull);
     write(data, const Record('d', 'h', 'https://x', 'u', 1));
     await windows(retry: (d, h) => throw StateError('boom')).adopt();
