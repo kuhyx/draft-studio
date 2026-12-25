@@ -44,7 +44,7 @@ void main() {
     final doc = await env().written();
     // `toggled` is the button's aria-pressed.
     String state(bool on) =>
-        "window.__e2e.find('#approve', null, false)[0]?.getAttribute("
+        "window.__e2e.find('#approve', null, false)[0]?.getAttribute( "
         "'aria-checked') === '$on'";
     await b.wait(state(false), what: 'not approved');
     // Type, then approve at once: the click saves first, so the approved hash

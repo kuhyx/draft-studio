@@ -61,6 +61,12 @@ class WebBrowser implements Browser {
       : web.document.body!.setAttribute('data-$name', value);
 
   @override
+  void language(String tag, {required bool isRtl}) =>
+      web.document.documentElement!
+        ..setAttribute('lang', tag)
+        ..setAttribute('dir', isRtl ? 'rtl' : 'ltr');
+
+  @override
   void reload() => web.window.location.reload();
 
   @override

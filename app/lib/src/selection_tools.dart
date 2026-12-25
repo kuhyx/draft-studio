@@ -53,7 +53,11 @@ class _SelectionToolsState extends State<SelectionTools> {
   void _open(Future<DraftNotice?> Function(String words) send) {
     _words.clear();
     setState(() => _send = send);
-    _focus.requestFocus();
+    // The field is built in the next frame; before that nothing can take the
+    // focus.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focus.requestFocus();
+    });
   }
 
   void _submit(Future<DraftNotice?> Function(String words) send) {

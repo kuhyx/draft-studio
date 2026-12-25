@@ -91,6 +91,10 @@ class SiteBrowser implements Browser {
   bool get hidden => _inner.hidden;
 
   @override
+  void language(String tag, {required bool isRtl}) =>
+      _inner.language(tag, isRtl: isRtl);
+
+  @override
   Stream<IncomingFiles> get files => _inner.files;
 
   @override

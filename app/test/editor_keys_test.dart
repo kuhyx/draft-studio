@@ -6,6 +6,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/draft_kit.dart';
 
 typedef _Key = LogicalKeyboardKey;
+typedef _Shown = (String text, (int, int) selection);
+typedef _Press = (
+  String name,
+  _Shown before,
+  Future<void> Function(DraftKit kit) press,
+  _Shown after,
+);
 
 void main() {
   Future<DraftKit> open(WidgetTester tester, String text) async {
@@ -98,6 +105,100 @@ void main() {
     expect(kit.body, '\none\none\none\ntwo six');
     await kit.close();
   });
+
+  // The text and the selection before, the keys, and what is there after.
+  for (final (name, before, press, after) in <_Press>[
+    (
+      'Ctrl+Shift+K drops the line',
+      ('a\nbcd\nefgh\ni', (4, 4)),
+      (kit) => kit.press(_Key.keyK, control: true, shift: true),
+      ('a\nefgh\ni', (4, 4)),
+    ),
+    (
+      'Ctrl+Enter opens a line below',
+      ('  ab\nc', (3, 3)),
+      (kit) => kit.press(_Key.enter, control: true),
+      ('  ab\n  \nc', (7, 7)),
+    ),
+    (
+      'Alt+L selects the line',
+      ('a\nbc\nd', (3, 3)),
+      (kit) => kit.press(_Key.keyL, alt: true),
+      ('a\nbc\nd', (2, 5)),
+    ),
+    (
+      'Ctrl+[ takes spaces from the line',
+      ('    ab', (5, 5)),
+      (kit) => kit.press(_Key.bracketLeft, control: true),
+      ('  ab', (3, 3)),
+    ),
+    (
+      'Alt+Shift+A makes the words a comment',
+      ('a b c', (2, 3)),
+      (kit) => kit.press(_Key.keyA, alt: true, shift: true),
+      ('a <!-- b --> c', (7, 8)),
+    ),
+    (
+      r'Ctrl+Shift+\ goes to the other bracket',
+      ('(a [b] c)', (0, 0)),
+      (kit) => kit.press(_Key.backslash, control: true, shift: true),
+      ('(a [b] c)', (9, 9)),
+    ),
+    (
+      'Ctrl+I selects what is around the cursor',
+      ('a bc', (3, 3)),
+      (kit) => kit.press(_Key.keyI, control: true),
+      ('a bc', (0, 4)),
+    ),
+    (
+      'Ctrl+Alt+Down goes to the line below',
+      ('one\ntwo', (1, 1)),
+      (kit) => kit.press(_Key.arrowDown, control: true, alt: true),
+      ('one\ntwo', (5, 5)),
+    ),
+    (
+      'Ctrl+Alt+Up goes to the line above',
+      ('one\ntwo', (4, 6)),
+      (kit) => kit.press(_Key.arrowUp, control: true, alt: true),
+      ('one\ntwo', (2, 2)),
+    ),
+    (
+      'Ctrl+Alt+Up in the first line does nothing',
+      ('one\ntwo', (1, 1)),
+      (kit) => kit.press(_Key.arrowUp, control: true, alt: true),
+      ('one\ntwo', (1, 1)),
+    ),
+    (
+      'a German keyboard has another sign on the place of the backslash',
+      ('(a)', (0, 0)),
+      (kit) => kit.press(
+        _Key.numberSign,
+        place: PhysicalKeyboardKey.backslash,
+        control: true,
+        shift: true,
+      ),
+      ('(a)', (3, 3)),
+    ),
+    (
+      'a German plus on the place of a bracket is left to the browser',
+      ('one', (1, 1)),
+      (kit) => kit.press(
+        _Key.add,
+        place: PhysicalKeyboardKey.bracketRight,
+        control: true,
+      ),
+      ('one', (1, 1)),
+    ),
+  ]) {
+    testWidgets(name, (tester) async {
+      final (text, (from, to)) = before;
+      final kit = await open(tester, text);
+      await kit.select(from, to);
+      await press(kit);
+      expect((kit.body, marked(kit)), after);
+      await kit.close();
+    });
+  }
 
   testWidgets('on a Mac it is Cmd, and Alt still moves lines', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.macOS;

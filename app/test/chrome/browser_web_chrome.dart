@@ -131,6 +131,15 @@ void main() {
     await events.cancel();
   });
 
+  test('the page element carries the language', () {
+    browser.language('ar', isRtl: true);
+    final root = web.document.documentElement!;
+    expect(root.getAttribute('lang'), 'ar');
+    expect(root.getAttribute('dir'), 'rtl');
+    browser.language('en', isRtl: false);
+    expect(root.getAttribute('dir'), 'ltr');
+  });
+
   test('the page says when it is looked at again', () async {
     expect(browser.hidden, isFalse);
     final shown = browser.shown.first;

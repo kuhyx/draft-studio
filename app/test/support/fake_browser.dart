@@ -70,6 +70,13 @@ class FakeBrowser implements Browser {
   void mark(String name, String? value) =>
       value == null ? marks.remove(name) : marks[name] = value;
 
+  /// The language last said, as `en ltr`.
+  String? said;
+
+  @override
+  void language(String tag, {required bool isRtl}) =>
+      said = '$tag ${isRtl ? 'rtl' : 'ltr'}';
+
   @override
   void reload() => reloads++;
 

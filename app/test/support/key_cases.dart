@@ -157,6 +157,7 @@ const KeyCases markupCases = {
     ('1.     a|', '1.     a\n2. |'),
     ('- a\n  > b|', '- a\n  > b\n  > |'),
     ('- a^b|', '- a\n|'),
+    ('- a\n  - b\n|c', '- a\n  - b\n\n|c'),
     ('>   - a\n> | b', '>   - a\n> \n|b'),
     ('- a\n\n\n- |\n', '- a\n\n\n|\n'),
     ('> - a\n> |', '> - a\n>\n> |'),

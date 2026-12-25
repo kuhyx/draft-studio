@@ -224,16 +224,20 @@ void main() {
     tester,
   ) async {
     var looks = 0;
+    var waits = 1;
     late final DraftKit kit;
     kit = DraftKit(
       tester,
       answers: {
         '/api/open': (_) => {
           ...kit.state,
-          'holds': ['h1'],
+          'holds': [if (waits > 0) 'h1'],
         },
+        // As the server does: what the page collected is gone from then on.
         '/api/drafts/a/held': (request) => request.method == 'POST'
-            ? {'collected': 1}
+            ? {'collected': waits = 0}
+            : waits == 0
+            ? {'held': <Object?>[], 'released': <Object?>[]}
             : looks++ == 0
             ? {
                 'held': [

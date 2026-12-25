@@ -12,6 +12,9 @@
   <style>
     html, body { margin: 0; height: 100%; background: #f6f4f3; }
     @media (prefers-color-scheme: dark) { html, body { background: #211d1b; } }
+    /* Flutter mirrors the page itself. Under <html dir="rtl"> its semantics
+       boxes would slide a screen's width away from what is painted. */
+    flutter-view { direction: ltr; }
   </style>
 </head>
 <body>

@@ -99,7 +99,11 @@ Future<String> buildPage() async {
     ..setLastModifiedSync(started);
   // Older ones than the two before may no longer be served by anyone.
   for (final old in done.take(done.length > 2 ? done.length - 2 : 0)) {
-    Directory(old).deleteSync(recursive: true);
+    try {
+      Directory(old).deleteSync(recursive: true);
+    } on FileSystemException {
+      // A run beside this one pruned it first.
+    }
   }
   return next;
 }

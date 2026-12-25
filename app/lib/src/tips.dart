@@ -64,6 +64,9 @@ class TipLayerState extends State<TipLayer> {
       'tip',
       jsonEncode({
         'label': label,
+        'text': error == null
+            ? Studio.wordsOf(context).tip(label)
+            : Studio.wordsOf(context).error(error),
         'demo': error == null && demoLabels.contains(label),
         'l': rect.left,
         't': rect.top,

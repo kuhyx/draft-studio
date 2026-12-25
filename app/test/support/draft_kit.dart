@@ -61,6 +61,7 @@ class DraftKit {
   List<Object?> claude;
   List<Object?> proposals;
   int version = 1;
+  Object? _to = '';
 
   /// The questions and rewrites the server got, by the end of their path.
   final List<(String, Map<String, Object?>)> asked = [];
@@ -71,7 +72,7 @@ class DraftKit {
       'id': 'a',
       'kind': kind,
       'version': version,
-      'to': '',
+      'to': _to,
       'subject': '',
       'lang': lang,
       'phase': 'editing',
@@ -99,6 +100,7 @@ class DraftKit {
     final dropped = patch['drop'] as List<Object?>? ?? const [];
     text = patch['text']! as String;
     claude = patch['claude']! as List<Object?>;
+    _to = patch['to'] ?? _to;
     proposals = [
       for (final one in proposals.cast<Map<String, Object?>>())
         if (!dropped.contains(one['id'])) one,
@@ -164,9 +166,11 @@ class DraftKit {
     await settle();
   }
 
-  /// Presses [key] with the held keys.
+  /// Presses [key] with the held keys; [place] is where another keyboard has
+  /// it.
   Future<void> press(
     LogicalKeyboardKey key, {
+    PhysicalKeyboardKey? place,
     bool control = false,
     bool shift = false,
     bool alt = false,
@@ -181,7 +185,7 @@ class DraftKit {
     for (final one in held) {
       await tester.sendKeyDownEvent(one);
     }
-    await tester.sendKeyEvent(key);
+    await tester.sendKeyEvent(key, physicalKey: place);
     for (final one in held.reversed) {
       await tester.sendKeyUpEvent(one);
     }

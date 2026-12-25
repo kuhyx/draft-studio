@@ -102,7 +102,9 @@ class WordsKeeper extends ValueNotifier<Words> {
 
   Future<void> _show(String tag) async {
     final words = Words.fromJson(tag, await _get('/locales/$tag.json'));
-    if (!_closed) value = words;
+    if (_closed) return;
+    value = words;
+    _browser.language(tag, isRtl: words.direction == TextDirection.rtl);
   }
 
   /// Loads the first language. With the server down the service worker still

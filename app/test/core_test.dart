@@ -50,8 +50,10 @@ void main() {
       await keeper.load();
       await keeper.loaded;
       expect(keeper.value.tag, 'en');
+      expect(browser.said, 'en ltr');
       await keeper.next();
       expect(keeper.value.tag, 'pl');
+      expect(browser.said, 'pl ltr');
       expect(browser.stored.values, ['pl']);
       await keeper.next();
       expect(keeper.value.tag, 'en');

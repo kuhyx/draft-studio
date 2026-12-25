@@ -52,6 +52,9 @@ abstract interface class Browser {
   /// its data, `busy` while Claude works, `status`, and the text's marks.
   void mark(String name, String? value);
 
+  /// Says on the page which language it is in and which way it reads.
+  void language(String tag, {required bool isRtl});
+
   /// Loads the page again.
   void reload();
 

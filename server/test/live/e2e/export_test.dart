@@ -13,10 +13,13 @@ import '../../support/imgdata.dart';
 import 'editor.dart';
 import 'env.dart';
 
-final _text = [
+const _intro =
+    'Ten tekst sprawdza eksport do PDF: **pogrubienie**, *kursywa* i '
+    '[link](https://example.com).';
+
+final String _text = [
   '# Instrukcja dla Pani Anny',
-  'Ten tekst sprawdza eksport do PDF: **pogrubienie**, *kursywa* i '
-      '[link](https://example.com).',
+  _intro,
   for (var n = 1; n < 9; n++)
     '## Krok $n\n\nZaloguj się i kliknij przycisk numer $n. Zażółć gęślą jaźń.',
   '![](assets/{shot})',
@@ -93,7 +96,7 @@ void main() {
 
     await b.click('#approve');
     const enabled =
-        "window.__e2e.find('#exportPdf', null, false)[0]"
+        "window.__e2e.find('#exportPdf', null, false)[0] "
         "?.getAttribute('aria-disabled') !== 'true'";
     await b.wait(enabled, what: 'export enabled');
     await b.screenshot('export-on');
@@ -157,7 +160,7 @@ void main() {
 
     await b.click('#approve');
     await b.wait(
-      "window.__e2e.find('#copyWhatsapp', null, false)[0]"
+      "window.__e2e.find('#copyWhatsapp', null, false)[0] "
       "?.getAttribute('aria-disabled') !== 'true'",
       what: 'copy enabled',
     );

@@ -255,7 +255,14 @@ class RenderGraftLayout extends RenderBox
     final letters = this.letters!;
     final caret = MatrixUtils.transformRect(
       letters.getTransformTo(this),
-      letters.getLocalRectForCaret(TextPosition(offset: _anchor!)),
+      letters
+              .getEndpointsForSelection(
+                TextSelection.collapsed(offset: _anchor!),
+              )
+              .single
+              .point
+              .translate(0, -letters.preferredLineHeight) &
+          Size(1, letters.preferredLineHeight),
     );
     final above = caret.top - box.height - _gap;
     return Offset(

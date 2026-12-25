@@ -112,6 +112,25 @@ class _EditorKeysState extends State<EditorKeys> {
       }
       return KeyEventResult.handled;
     }
+    if (pressed case 'Mod Alt Up' || 'Mod Alt Down') {
+      final (_, at) = _now;
+      final body = widget.text.body;
+      final isDown = name == 'Down';
+      // The old editor added a cursor on the next line, if there is one. With
+      // one cursor at most that one took the place of the first.
+      if ((isDown ? body.substring(at) : body.substring(0, at)).contains(
+        '\n',
+      )) {
+        Actions.invoke(
+          widget.editor.textFocus.context!,
+          ExtendSelectionVerticallyToAdjacentLineIntent(
+            forward: isDown,
+            collapseSelection: true,
+          ),
+        );
+      }
+      return KeyEventResult.handled;
+    }
     final edit = _commands[pressed]?.call(widget.text.body, _now);
     if (edit == null) return KeyEventResult.ignored;
     _press(edit);
@@ -137,6 +156,10 @@ final Map<LogicalKeyboardKey, String> _names = {
   LogicalKeyboardKey.slash: '/',
   LogicalKeyboardKey.backslash: 'Bracket',
   LogicalKeyboardKey.bar: 'Bracket',
+  // On many keyboards one of these has the place of a bracket. They have no
+  // command here, so that the browser still zooms with them.
+  LogicalKeyboardKey.add: '+',
+  LogicalKeyboardKey.equal: '=',
   LogicalKeyboardKey.keyA: 'A',
   LogicalKeyboardKey.keyI: 'I',
   LogicalKeyboardKey.keyK: 'K',

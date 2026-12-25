@@ -103,12 +103,14 @@ void main() {
     expect(kit.asked, isEmpty);
     await tester.enterText(form, 'why\nso? ');
     await kit.tap('submit');
-    expect(kit.asked, [
-      (
-        'ask',
-        {'text': 'one two three', 'from': 4, 'to': 7, 'question': 'why\nso?'},
-      ),
-    ]);
+    final (name, request) = kit.asked.single;
+    expect(name, 'ask');
+    expect(request, {
+      'text': 'one two three',
+      'from': 4,
+      'to': 7,
+      'question': 'why\nso?',
+    });
     expect(form, findsNothing);
     await kit.close();
   });
@@ -138,8 +140,8 @@ void main() {
       await kit.tap('submit');
       final (_, request) = kit.asked.single;
       expect(request['instruction'], 'in German');
-      expect(request['revises'], revised ? 1 : null);
-      expect(request['previous'], revised ? 'zwei' : isNull);
+      expect(request['revises'], revised ? [1] : isEmpty);
+      expect(request['previous'], revised ? 'zwei' : isEmpty);
       expect((request['from'], request['to']), revised ? (4, 7) : (from, to));
       expect(kit.editor.session.proposals, hasLength(1));
       await kit.close();
