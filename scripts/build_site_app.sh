@@ -18,4 +18,6 @@ grep -q "${BASE}canvaskit/" "$OUT/flutter_bootstrap.js"
 mkdir -p "$OUT/d"
 cp "$OUT/index.html" "$OUT/d/index.html"
 rm -f "$OUT/sw.js"
+# Flutter always ships flutter.js.map, and the publisher refuses maps.
+rm -f "$OUT/flutter.js.map"
 cp -R locales "$OUT/locales"
