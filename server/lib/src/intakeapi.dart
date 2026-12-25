@@ -43,7 +43,7 @@ Future<Json> nextStep(Api api, String draftId) async {
       'intake': [..._rounds(meta), ...pending],
       'phase': 'intake',
     };
-    state = store.save(draftId, patch, kind: 'intake', job: tag['job'] ?? '');
+    state = store.save(draftId, patch, kind: 'intake', job: tag['job']);
     return {'questions': questions, 'state': state, 'stripped': <Object?>[]};
   }
   final draft = await claude.draft(api.ctx(draftId, state));

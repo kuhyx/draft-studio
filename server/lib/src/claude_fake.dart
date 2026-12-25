@@ -8,6 +8,7 @@ import 'package:draft_studio_server/src/claude.dart';
 import 'package:draft_studio_server/src/env.dart';
 import 'package:draft_studio_server/src/errors.dart';
 import 'package:draft_studio_server/src/json.dart';
+import 'package:draft_studio_server/src/translit.dart';
 
 final _polish = RegExp(
   r'[ąćęłńóśźż]|(?<![\p{L}\p{N}_])(napisz|jest|dzień)(?![\p{L}\p{N}_])',
@@ -24,26 +25,21 @@ final _trailing = RegExp(r'[.,;:!?]+$');
 /// The key of the one screenshot `[shot]` asks for.
 const shotKey = 'shot-1';
 
-const _plain = {
-  'ą': 'a',
-  'ć': 'c',
-  'ę': 'e',
+final Map<String, String> _plain = {
   'ł': 'l',
-  'ń': 'n',
-  'ó': 'o',
-  'ś': 's',
-  'ź': 'z',
-  'ż': 'z',
+  'Ł': 'l',
+  for (final MapEntry(key: plain, value: folded) in asciiFolds.entries)
+    for (final c in folded.split('')) c: plain,
 };
 final _marks = RegExp(r'\p{M}', unicode: true);
 
-/// Case and Polish diacritics folded, composed or not.
+/// Case and diacritics folded, composed or not.
 String fold(String text) => text
-    .toLowerCase()
-    .replaceAll(_marks, '')
     .split('')
     .map((c) => _plain[c] ?? c)
-    .join();
+    .join()
+    .replaceAll(_marks, '')
+    .toLowerCase();
 
 /// What `[shot]` asks for: the first URL in [where] (else [also]), a click per
 /// „quoted” text.

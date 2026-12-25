@@ -17,7 +17,7 @@ Future<String> _rw(Context context) async =>
 void main() {
   setUp(ownEnvironment);
   final f = FakeClaude();
-  const Json qa = {'q': 'a', 'a': 'b'};
+  const qa = <String, Object?>{'q': 'a', 'a': 'b'};
 
   test('intake rounds and language', () async {
     final first = await f.intake(
@@ -121,11 +121,13 @@ void main() {
       'within': 'Bob',
       'nth': -1,
     });
-    expect(walkRequest('a', 'no url'), ('a', <Json>[]));
+    final (kept, shots) = walkRequest('a', 'no url');
+    expect((kept, shots), ('a', shots));
+    expect(shots, isEmpty);
   });
 
   test('fixCapture swaps in the label it folds to', () async {
-    final Json capture = {
+    final capture = <String, Object?>{
       'key': 'k',
       'steps': [
         {'text': 'zapisz zmiany', 'within': 'x'},
