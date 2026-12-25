@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import http.client
 import json
 from typing import Any
@@ -68,7 +69,6 @@ def test_asset_bad_type_and_size(app: App) -> None:
     _, d = app.call("POST", "/api/drafts", {"kind": "text"})
     did = d["id"]
     assert upload(app, did, "x.svg", SVG, "image/svg+xml") == (400, {"error": "bad-image"})
-    assert upload(app, did, "x.png", png(), "application/json") == (415, {"error": "bad-image"})
     assert upload(app, did, "x.png", png(), "text/plain") == (415, {"error": "bad-image"})
     # Declared too large: refused before the body is read, and the connection is closed.
     status, headers, body = raw(
@@ -153,3 +153,15 @@ def test_trashed_draft_takes_its_assets(app: App) -> None:
     assert raw(app, "GET", f"/api/drafts/{did}/assets/{name}")[0] == 404
     (trashed,) = (app.store.root / "trash").iterdir()
     assert (trashed / "assets" / name).read_bytes() == png()
+
+
+def test_asset_as_json_for_a_client_that_sends_only_text(app: App) -> None:
+    _, d = app.call("POST", "/api/drafts", {"kind": "text"})
+    path = f"/api/drafts/{d['id']}/assets"
+    status, out = app.call("POST", path, {"name": "my pic.png", "data": base64.b64encode(png()).decode()})
+    assert status == 200 and out["name"].startswith("my-pic-")
+    assert raw(app, "GET", f"{path}/{out['name']}")[2] == png()
+    for bad in ({"name": "x.png"}, {"name": "x.png", "data": "%"}, {"name": "x.png", "data": 3}, [1]):
+        assert app.call("POST", path, bad) == (400, {"error": "bad-image"})
+    assert upload(app, d["id"], "x.png", b"{", "application/json") == (400, {"error": "bad-image"})
+    assert len(app.store.list_assets(d["id"])) == 1

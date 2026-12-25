@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 
 from tests.conftest import App
+from tests.test_held import hold, saving
 
 SEED = {
     "key": "some-app/mail_one",
@@ -68,3 +69,18 @@ def test_the_post_save_keeps_the_stale_check(app: App) -> None:
     status, out = app.call("POST", path, {"text": "two", "base": 1})
     assert (status, out["error"], out["state"]["text"]) == (409, "stale", "one")
     assert app.call("GET", "/api/open")[0] == 404
+
+
+def test_a_listed_draft_opens_by_its_id_and_goes_to_the_trash_by_post(app: App) -> None:
+    _, made = app.call("POST", "/api/drafts", {"kind": "text"})
+    status, state = app.call("POST", "/api/open", {"id": made["id"]})
+    assert (status, state["meta"]["phase"], state["holds"]) == (200, "brief", [])
+    assert app.call("POST", f"/api/drafts/{made['id']}/delete", {}) == (200, {"ok": True})
+    assert app.call("POST", "/api/open", {"id": made["id"]}) == (404, {"error": "not-found"})
+    assert app.store.list_drafts() == []
+
+
+def test_an_open_names_the_answers_that_wait(app: App) -> None:
+    saving(app)
+    did, waiting = hold(app)
+    assert app.call("POST", "/api/open", {"id": did})[1]["holds"] == [waiting["id"]]

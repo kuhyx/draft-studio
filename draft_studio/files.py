@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+import binascii
 import json
 import mimetypes
 import re
@@ -14,6 +16,8 @@ from draft_studio.apiutil import Json
 from draft_studio.store import MAX_ASSET_BYTES, AssetError, Store
 
 _LOCALE = re.compile(r"^/locales/([A-Za-z-]{2,16})\.json$")
+# Base64 makes 4 bytes of 3; the rest is room for the name.
+MAX_JSON_BYTES = MAX_ASSET_BYTES * 4 // 3 + 1024
 # Stored names carry a content hash, so a name never changes meaning: cache it for good.
 ASSET_HEADERS = {
     "Cache-Control": "private, max-age=31536000, immutable",
@@ -51,18 +55,33 @@ def static_file(deps: Deps, path: str) -> tuple[bytes, str] | None:
     return data, ctype
 
 
+def _unpacked(body: bytes) -> tuple[str, bytes]:
+    """(name, image bytes) of a JSON upload."""
+    try:
+        sent = json.loads(body)
+        return str(sent["name"]), base64.b64decode(sent["data"], validate=True)
+    except (ValueError, KeyError, TypeError, binascii.Error) as exc:
+        raise ApiError(400, "bad-image") from exc
+
+
 def upload(store: Store, draft_id: str, headers: Message, rfile: BufferedIOBase, raw_path: str) -> Json:
-    """Check type and declared size before reading the body; the store sniffs the bytes."""
+    """Check type and declared size before reading the body; the store sniffs the bytes.
+
+    The body is the image itself, or JSON {"name", "data": base64}: the phone's relay carries only text.
+    """
     ctype = (headers.get("Content-Type") or "").split(";")[0].strip().lower()
-    if not ctype.startswith("image/"):
+    is_json = ctype == "application/json"
+    if not is_json and not ctype.startswith("image/"):
         raise ApiError(415, "bad-image", close=True)
     declared = headers.get("Content-Length") or ""
     if not declared.isdigit():
         raise ApiError(411, "no-length", close=True)
-    if int(declared) > MAX_ASSET_BYTES:
+    if int(declared) > (MAX_JSON_BYTES if is_json else MAX_ASSET_BYTES):
         raise ApiError(413, "too-large", close=True)
     data = rfile.read(int(declared))
     raw_name = parse_qs(urlsplit(raw_path).query).get("name", [""])[0]
+    if is_json:
+        raw_name, data = _unpacked(data)
     try:
         stored = store.add_asset(draft_id, raw_name, data)
     except AssetError as exc:

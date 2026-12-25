@@ -199,6 +199,9 @@ class Handler(BaseHTTPRequestHandler):
                 return api.gmail(draft_id)
             if action == "save":  # PUT for a client that can only GET and POST (the phone's relay)
                 return api.save(draft_id, body)
+            if action == "delete":  # DELETE for the same client
+                store.delete(draft_id)
+                return {"ok": True}
             if action in ("approve", "unapprove"):
                 return api.approval(draft_id, action, body)
         raise ApiError(404, "not-found")
