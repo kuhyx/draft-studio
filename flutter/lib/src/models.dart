@@ -8,7 +8,7 @@ import 'package:flutter/foundation.dart';
 typedef Json = Map<String, Object?>;
 
 /// Reads a list of `[from, to]` pairs.
-List<Range> _ranges(List<Object?> json) => [
+List<Range> readRanges(List<Object?> json) => [
   for (final item in json)
     if (item case [final int from, final int to]) (from, to),
 ];
@@ -23,8 +23,31 @@ class Proposal {
     required this.from,
     required this.to,
     required this.replacement,
-    this.missing = 0,
+    this.missing = const [],
   });
+
+  /// Reads a list as the server sends it.
+  static List<Proposal> listFrom(List<Object?> json) => [
+    for (final proposal in json)
+      if (proposal case {
+        'id': final int id,
+        'rev': final int rev,
+        'from': final int from,
+        'to': final int to,
+        'replacement': final String replacement,
+      })
+        Proposal(
+          id: id,
+          rev: rev,
+          from: from,
+          to: to,
+          replacement: replacement,
+          missing: switch (proposal['missing']) {
+            final List<Object?> keys => keys.whereType<String>().toList(),
+            _ => const [],
+          },
+        ),
+  ];
 
   /// Its number in the draft.
   final int id;
@@ -41,8 +64,11 @@ class Proposal {
   /// What Claude would write there.
   final String replacement;
 
-  /// How many screenshots Claude wanted and did not get.
-  final int missing;
+  /// The screenshots that Claude wanted and did not get.
+  final List<String> missing;
+
+  /// The stretch it replaces.
+  Range get span => (from, to);
 
   /// The same change, elsewhere in the text.
   Proposal at(Range span) => Proposal(
@@ -61,6 +87,7 @@ class Proposal {
     'from': from,
     'to': to,
     'replacement': replacement,
+    'missing': missing,
   };
 }
 
@@ -125,29 +152,9 @@ class DraftState {
             })
               Ask(span: span, question: question, answer: answer),
         ],
-        body: Tinted(text, _ranges(claude)),
+        body: Tinted(text, readRanges(claude)),
         approved: approved,
-        proposals: [
-          for (final proposal in proposals)
-            if (proposal case {
-              'id': final int id,
-              'rev': final int rev,
-              'from': final int from,
-              'to': final int to,
-              'replacement': final String replacement,
-            })
-              Proposal(
-                id: id,
-                rev: rev,
-                from: from,
-                to: to,
-                replacement: replacement,
-                missing: switch (proposal['missing']) {
-                  final List<Object?> keys => keys.length,
-                  _ => 0,
-                },
-              ),
-        ],
+        proposals: Proposal.listFrom(proposals),
       );
     }
     throw const FormatException('not a draft');

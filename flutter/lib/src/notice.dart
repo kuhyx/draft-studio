@@ -48,7 +48,7 @@ enum DraftNotice {
   /// Anything else.
   failed('Something went wrong. Your text is unchanged.', isError: true);
 
-  const new(this.text, {this.isError = false});
+  new(this.text, {this.isError = false});
 
   /// The notice for the server's error [code].
   factory fromCode(String code) => switch (code) {

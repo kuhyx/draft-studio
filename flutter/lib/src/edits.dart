@@ -87,10 +87,7 @@ List<Splice> diffChars(String old, String now) {
   );
 }
 
-final _word = RegExp(
-  r'\s+|[\p{L}\p{N}_]+|[^\s\p{L}\p{N}_]',
-  unicode: true,
-);
+final _word = RegExp(r'\s+|[\p{L}\p{N}_]+|[^\s\p{L}\p{N}_]', unicode: true);
 
 /// The changed stretches from [old] to [now] in whole words: what the owner
 /// takes or leaves one by one.
@@ -200,10 +197,7 @@ List<Range> normalize(Iterable<Range> ranges) {
 List<Range> carryRanges(List<Range> ranges, List<Splice> splices) {
   var out = normalize([
     for (final (from, to) in ranges)
-      (
-        mapPos(splices, from, after: true),
-        mapPos(splices, to, after: false),
-      ),
+      (mapPos(splices, from, after: true), mapPos(splices, to, after: false)),
   ]);
   var shift = 0;
   for (final splice in splices) {

@@ -1,0 +1,206 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:draft_studio/src/draft_api.dart';
+import 'package:draft_studio/src/edits.dart';
+import 'package:draft_studio/src/models.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:relay_http_flutter/relay_http_flutter.dart';
+
+/// Draft Studio's server for one draft, with the rules of the Python one.
+class FakeServer {
+  int version = -1;
+  String text = '';
+  List<Range> claude = [];
+  String to = '';
+  String subject = '';
+  bool approved = false;
+  List<Json> proposals = [];
+  Map<int, String> gone = {};
+  List<Json> asks = [];
+  List<Json> history = [];
+  int _seq = 1;
+
+  /// Every path that was asked for, without `/api/`.
+  final List<String> calls = [];
+
+  /// Every save as it came in.
+  final List<Json> saves = [];
+
+  /// Runs before a call; may throw or answer in its place.
+  FutureOr<http.Response?> Function(String path, Json body)? before;
+
+  /// Runs after a call took effect; may throw: the answer got lost.
+  FutureOr<void> Function(String path)? after;
+
+  /// What Claude writes for a span.
+  String Function(Json request) rewrite = (_) => '';
+
+  http.Client get client => MockClient((request) async {
+    final path = request.url.path.replaceFirst('/api/', '');
+    calls.add(path);
+    final body = request.body.isEmpty
+        ? <String, Object?>{}
+        : jsonDecode(request.body) as Json;
+    final instead = await before?.call(path, body);
+    if (instead != null) return instead;
+    final answer = _answer(path.split('/').last, body);
+    await after?.call(path);
+    return answer;
+  });
+
+  DraftApi get api => DraftApi(client);
+
+  Json get state => {
+    'meta': {
+      'id': 'd1',
+      'version': version,
+      'to': to,
+      'subject': subject,
+      'asks': asks,
+    },
+    'text': text,
+    'claude': [
+      for (final (from, to) in claude) [from, to],
+    ],
+    'approved': approved,
+    'proposals': proposals,
+    'gone': {for (final e in gone.entries) '${e.key}': e.value},
+  };
+
+  http.Response _answer(String action, Json body) {
+    switch (action) {
+      case 'open':
+        if (version < 0) {
+          to = body['to']! as String;
+          subject = body['subject']! as String;
+          final first = body['text']! as String;
+          write(first, claude: normalize([(0, first.length)]));
+        }
+      case 'save':
+        if (body['base'] != version) {
+          return reply({'error': 'stale', 'state': state}, 409);
+        }
+        saves.add(body);
+        to = body['to'] as String? ?? to;
+        subject = body['subject'] as String? ?? subject;
+        write(
+          body['text']! as String,
+          claude: readRanges(body['claude']! as List<Object?>),
+        );
+        _revive((body['revive'] ?? const <Object?>[]) as List<Object?>);
+        for (final id in (body['drop'] ?? const <Object?>[]) as List<Object?>) {
+          proposals.removeWhere((p) => p['id'] == id);
+          gone[id! as int] = 'rejected';
+        }
+      case 'history':
+        return reply({'versions': history});
+      case 'ask':
+        asks.add({
+          'span': (body['text']! as String).substring(
+            body['from']! as int,
+            body['to']! as int,
+          ),
+          'question': body['question'],
+          'answer': 'Because.',
+        });
+        return reply(asks.last);
+      case 'propose':
+        return reply(_propose(body));
+      case 'approve':
+        if (body['text'] != text) return reply({'error': 'stale'}, 409);
+        approved = true;
+      case 'unapprove':
+        approved = false;
+      case 'gmail':
+        if (!approved) return reply({'error': 'not-approved'}, 409);
+        return reply({'id': 'g1'});
+    }
+    return reply(state);
+  }
+
+  /// Another device writes [now].
+  void write(String now, {List<Range>? claude}) {
+    final splices = diffChars(text, now);
+    this.claude = claude ?? carryRanges(this.claude, splices);
+    final left = <Json>[];
+    for (final p in proposals) {
+      final span = carrySpan((p['from']! as int, p['to']! as int), splices);
+      if (span == null) {
+        gone[p['id']! as int] = 'stale';
+      } else {
+        left.add({...p, 'from': span.$1, 'to': span.$2});
+      }
+    }
+    proposals = left;
+    approved = approved && now == text;
+    text = now;
+    version++;
+    history.add({'v': version, 'text': text});
+  }
+
+  /// Claude proposes [replacement] for [from] to [to].
+  int propose(int from, int to, String replacement, {int? id, int rev = 1}) {
+    final own = id ?? _seq++;
+    proposals
+      ..add({
+        'id': own,
+        'rev': rev,
+        'from': from,
+        'to': to,
+        'replacement': replacement,
+      })
+      ..sort((a, b) => (a['from']! as int).compareTo(b['from']! as int));
+    return own;
+  }
+
+  Json _propose(Json body) {
+    final asked = body['text']! as String;
+    final span = carrySpan((
+      body['from']! as int,
+      body['to']! as int,
+    ), diffChars(asked, text));
+    if (span == null) return {'outcome': 'stale', 'proposal': null};
+    final revises = (body['revises']! as List<Object?>).cast<int>();
+    final had = {for (final p in proposals) p['id']};
+    if (!had.containsAll(revises)) return {'outcome': 'gone', 'proposal': null};
+    proposals.removeWhere((p) => revises.contains(p['id']));
+    final words = rewrite(body);
+    if (words == text.substring(span.$1, span.$2)) {
+      return {'outcome': 'ok', 'proposal': null};
+    }
+    final id = propose(
+      span.$1,
+      span.$2,
+      words,
+      id: revises.firstOrNull,
+      rev: revises.isEmpty ? 1 : 2,
+    );
+    return {'outcome': 'ok', 'proposal': id};
+  }
+
+  void _revive(List<Object?> items) {
+    for (final item in items.cast<Json>()) {
+      final id = item['id']! as int;
+      if (gone[id] != 'stale' && gone[id] != 'rejected') continue;
+      gone.remove(id);
+      propose(
+        item['from']! as int,
+        item['to']! as int,
+        item['replacement']! as String,
+        id: id,
+        rev: (item['rev']! as int) + 1,
+      );
+    }
+  }
+}
+
+http.Response reply(Object? json, [int status = 200]) =>
+    http.Response.bytes(utf8.encode(jsonEncode(json)), status);
+
+/// The PC did not answer.
+final off = PcException('off');
+
+/// The answer got lost on the way.
+final lost = PcException('lost', mayHaveRun: true);

@@ -109,7 +109,10 @@ void main() {
         merge(base, Tinted(mine, const []), Tinted(theirs, const []));
 
     test('both keep what they wrote', () {
-      expect(join('one two', 'one, two', 'one two three').text, 'one, two three');
+      expect(
+        join('one two', 'one, two', 'one two three').text,
+        'one, two three',
+      );
       expect(join('ab', 'aXb', 'aYb').text, 'aXYb');
       expect(join('ab', 'aXbQ', 'aXb').text, 'aXbQ');
     });

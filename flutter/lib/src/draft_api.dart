@@ -29,8 +29,11 @@ class StaleDraft extends DraftApiException {
 
 /// Where Claude's answer to a rewrite went.
 enum Outcome {
-  /// It waits as a proposal, or there was nothing to change.
-  ok,
+  /// It waits as a proposal.
+  proposed,
+
+  /// Claude would change nothing.
+  unchanged,
 
   /// An edit came first.
   dropped,
@@ -52,9 +55,6 @@ class DraftApi {
   /// The draft of [seed]: as it is, or made from it.
   Future<DraftState> open(DraftSeed seed) async =>
       _state(await _send('open', seed.toJson()));
-
-  /// The draft [id] as it is now.
-  Future<DraftState> load(String id) async => _state(await _send('drafts/$id'));
 
   /// Every version of the draft, oldest first: `(version, text)`.
   Future<List<(int, String)>> versions(String id) async =>
@@ -80,28 +80,9 @@ class DraftApi {
       switch (await _send('drafts/$id/propose', request)) {
         {'held': _} => Outcome.held,
         {'outcome': 'stale' || 'gone' || 'overlap'} => Outcome.dropped,
-        _ => Outcome.ok,
+        {'proposal': int()} => Outcome.proposed,
+        _ => Outcome.unchanged,
       };
-
-  /// Takes the proposal, or only [text] of it.
-  Future<DraftState> accept(String id, Proposal proposal, {String? text}) =>
-      _resolve(id, proposal, 'accept', {'text': ?text});
-
-  /// Drops the proposal.
-  Future<DraftState> reject(String id, Proposal proposal) =>
-      _resolve(id, proposal, 'reject', const {});
-
-  Future<DraftState> _resolve(
-    String id,
-    Proposal proposal,
-    String action,
-    Json more,
-  ) async => _state(
-    await _send('drafts/$id/proposals/${proposal.id}/$action', {
-      'rev': proposal.rev,
-      ...more,
-    }),
-  );
 
   /// Marks [text] as fit to send, if it is still the text of the draft.
   Future<DraftState> approve(String id, String text) async =>
