@@ -75,6 +75,23 @@ class WebBrowser implements Browser {
   }
 
   @override
+  late final Stream<void> shown = _shown();
+
+  Stream<void> _shown() {
+    final out = StreamController<void>.broadcast();
+    void tell(web.Event _) {
+      if (!hidden) out.add(null);
+    }
+
+    web.window.addEventListener('focus', tell.toJS);
+    web.document.addEventListener('visibilitychange', tell.toJS);
+    return out.stream;
+  }
+
+  @override
+  bool get hidden => web.document.visibilityState == 'hidden';
+
+  @override
   late final Stream<IncomingFiles> files = _files();
 
   Stream<IncomingFiles> _files() {

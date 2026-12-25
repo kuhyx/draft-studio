@@ -1,5 +1,4 @@
-/// A held answer's span follows the draft text (Python's
-/// `tests/test_held_span.py`).
+/// A held answer's span follows the draft text.
 library;
 
 import 'package:draft_studio_server/src/json.dart';

@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'dart:js_interop';
 
 import 'package:draft_studio_app/src/site/site_store.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:web/web.dart' as web;
 
 @JS('JSON.stringify')
@@ -37,7 +38,9 @@ class IndexedDbStore implements SiteStore {
     return done.future;
   }
 
-  Future<JSAny?> _run(
+  /// One request in its own transaction; done when that has committed.
+  @visibleForTesting
+  Future<JSAny?> run(
     String mode,
     web.IDBRequest Function(web.IDBObjectStore store) work,
   ) async {
@@ -54,23 +57,23 @@ class IndexedDbStore implements SiteStore {
 
   @override
   Future<Object?> get(String key) async {
-    final found = await _run('readonly', (s) => s.get(key.toJS));
+    final found = await run('readonly', (s) => s.get(key.toJS));
     return found == null ? null : jsonDecode(_stringify(found).toDart);
   }
 
   @override
-  Future<void> put(String key, Object? value) async => await _run(
+  Future<void> put(String key, Object? value) async => await run(
     'readwrite',
     (s) => s.put(_parse(jsonEncode(value).toJS), key.toJS),
   );
 
   @override
   Future<void> delete(String key) async =>
-      await _run('readwrite', (s) => s.delete(key.toJS));
+      await run('readwrite', (s) => s.delete(key.toJS));
 
   @override
   Future<List<String>> list(String prefix) async {
-    final keys = await _run('readonly', (s) => s.getAllKeys());
+    final keys = await run('readonly', (s) => s.getAllKeys());
     return [
       for (final key in (keys! as JSArray<JSString>).toDart)
         if (key.toDart.startsWith(prefix)) key.toDart,
@@ -80,11 +83,11 @@ class IndexedDbStore implements SiteStore {
   @override
   Future<T> locked<T>(Future<T> Function() work) async {
     late T result;
-    JSPromise<JSAny?> run(web.Lock? _) => work().then<JSAny?>((value) {
+    JSPromise<JSAny?> alone(web.Lock? _) => work().then<JSAny?>((value) {
       result = value;
       return null;
     }).toJS;
-    await web.window.navigator.locks.request(_name, run.toJS).toDart;
+    await web.window.navigator.locks.request(_name, alone.toJS).toDart;
     return result;
   }
 }

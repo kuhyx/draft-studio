@@ -1,6 +1,5 @@
 /// A proposal whose screenshots were all dropped is held failed: retried,
-/// dismissed, or landing partial (Python's `tests/test_shots_failed.py`; its
-/// other cases are in `shots_test`).
+/// dismissed, or landing partial (other cases are in `shots_test`).
 library;
 
 import 'package:draft_studio_server/src/json.dart';

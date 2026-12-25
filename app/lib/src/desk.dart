@@ -70,7 +70,8 @@ class Desk {
     _watch.keep = keep;
     _hears
       ..add(_live.of(id).listen((_) => unawaited(_changed())))
-      ..add(_browser.leaving.listen((_) => unawaited(keep())));
+      ..add(_browser.leaving.listen((_) => unawaited(keep())))
+      ..add(_browser.shown.listen((_) => unawaited(_resume())));
     session.addListener(_follow);
     session.held.addListener(_follow);
     await session.connect(_api);
@@ -99,6 +100,19 @@ class Desk {
     _follow();
   }
 
+  /// Only an answer that did not fail can still change by itself.
+  bool get _waiting => session.held.list.any((held) => held.failed.isEmpty);
+
+  /// The page is looked at again: asks at once, and fast again.
+  Future<void> _resume() async {
+    if (!_waiting) return;
+    _pause = const Duration(seconds: 1);
+    _ask?.cancel();
+    _ask = null;
+    await session.held.look(_api, id);
+    if (!_closed) _follow();
+  }
+
   void _follow() {
     if (_closed) return;
     if (session.status == DraftStatus.offline) {
@@ -107,8 +121,10 @@ class Desk {
         unawaited(session.sync());
       });
     }
-    if (session.held.list.isEmpty) return;
+    if (!_waiting) return;
     _ask ??= Timer(_pause, () async {
+      // A page nobody sees waits until it is shown.
+      if (_browser.hidden) return _ask = null;
       final next = _pause * 2;
       _pause = next > _slowest ? _slowest : next;
       await session.held.look(_api, id);

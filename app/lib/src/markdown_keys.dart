@@ -1,11 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:draft_studio/web.dart';
+import 'package:draft_studio_app/src/line_keys.dart';
 import 'package:draft_studio_app/src/markdown_blocks.dart';
-
-/// What a key does to a text: the changes, counted in the text before them,
-/// and the selection after them, from its fixed to its moving end.
-typedef KeyEdit = ({List<Splice> splices, Range selection});
 
 /// The sign of one list item or quotation around a place, as columns of the
 /// line it starts on.
@@ -54,21 +51,13 @@ final _word = RegExp(r'\S');
   return ((from, found.end), int.parse(found.group(2)!));
 }
 
-int _lineStart(String text, int at) =>
-    at == 0 ? 0 : text.lastIndexOf('\n', at - 1) + 1;
-
-int _lineEnd(String text, int at) => switch (text.indexOf('\n', at)) {
-  -1 => text.length,
-  final end => end,
-};
-
 /// The signs around [block], from the outside in; none inside of code.
 List<_Sign> _signs(Block block, String text) {
   if (block.chain.any((one) => one.kind == BlockKind.fence)) return [];
   final out = <_Sign>[];
   for (final one in block.chain.toList().reversed) {
-    final start = one.from - _lineStart(text, one.from);
-    final line = text.substring(one.from, _lineEnd(text, one.from));
+    final start = one.from - lineStart(text, one.from);
+    final line = text.substring(one.from, lineEnd(text, one.from));
     void add(int length, String before, String sign, String after) {
       final extra = after.length >= ('.)'.contains(sign) ? 4 : 5) ? 4 : 0;
       out.add(
@@ -126,10 +115,12 @@ List<Splice> _renumber(Block item, String text, [int offset = 0]) {
 /// Enter at [pos] behind a list item or in a quotation: the next line gets
 /// the signs too, and an item without words ends its list. Null elsewhere.
 KeyEdit? continueMarkup(String text, int pos) {
-  final start = _lineStart(text, pos);
-  final line = text.substring(start, _lineEnd(text, pos));
+  final start = lineStart(text, pos);
+  final line = text.substring(start, lineEnd(text, pos));
   final column = pos - start;
-  final signs = _signs(readBlocks(text).at(pos), text);
+  final block = readBlocks(text).at(pos);
+  if (_isInHtml(block, pos)) return null;
+  final signs = _signs(block, text);
   while (signs.isNotEmpty && signs.last.from > column) {
     signs.removeLast();
   }
@@ -143,7 +134,7 @@ KeyEdit? continueMarkup(String text, int pos) {
       .contains(_word);
   final above = start == 0
       ? ''
-      : text.substring(_lineStart(text, start - 1), start - 1);
+      : text.substring(lineStart(text, start - 1), start - 1);
   if (inner.isItem && isEmpty) {
     if (inner.block.from < start &&
         !_signsOnly.hasMatch(
@@ -225,10 +216,10 @@ bool _isLoose(_Sign sign, String text) {
   if (!sign.isItem) return false;
   final items = sign.block.parent!.children;
   if (items.length < 2) return false;
-  final end = _lineEnd(text, items.first.to);
-  final last = text.substring(_lineStart(text, items.first.to), end);
+  final end = lineEnd(text, items.first.to);
+  final last = text.substring(lineStart(text, items.first.to), end);
   final next = _signsOnly.hasMatch(last) ? end : end + 1;
-  return next < _lineStart(text, items[1].from);
+  return next < lineStart(text, items[1].from);
 }
 
 String _blankLine(List<_Sign> signs, String line) {
@@ -246,4 +237,68 @@ String _blankLine(List<_Sign> signs, String line) {
     );
   }
   return out.toString();
+}
+
+/// Backspace right behind the sign of a list item or a quotation: the sign
+/// goes. An item below another one keeps the space, so the next one drops
+/// that too. Null elsewhere.
+KeyEdit? deleteMarkup(String text, int pos) {
+  final start = lineStart(text, pos);
+  final line = text.substring(start, lineEnd(text, pos));
+  final root = readBlocks(text);
+  if (_isInHtml(root.at(pos), pos)) return null;
+  final signs = _signs(_blockBefore(root, pos), text);
+  if (signs.isEmpty) return null;
+  final inner = signs.last;
+  final column = pos - start;
+  final signEnd = inner.to - inner.after.length + (inner.after.isEmpty ? 0 : 1);
+  if (column < signEnd) return null;
+  if (column > signEnd) {
+    return line.substring(signEnd, column).contains(_word)
+        ? null
+        : _replaced(start + signEnd, pos, '');
+  }
+  final isOwnLine = inner.isItem && start <= inner.block.from;
+  final before = line.substring(0, math.min(inner.to, line.length));
+  if (!isOwnLine && !_signsOnly.hasMatch(before)) return null;
+  final from = start + inner.from;
+  if (inner.isItem &&
+      inner.block != inner.block.parent!.children.first &&
+      before.substring(inner.from).contains(_word)) {
+    final width = columnsOf(line, inner.to) - columnsOf(line, inner.from);
+    return _replaced(from, start + inner.to, inner.blank(width));
+  }
+  return from < pos ? _replaced(from, pos, '') : null;
+}
+
+/// Enter: the next line goes on with the list or quotation.
+KeyEdit enterKey(String text, Range selection) =>
+    (selection.$1 == selection.$2
+        ? continueMarkup(text, selection.$1)
+        : null) ??
+    breakLine(text, selection);
+
+/// Backspace, where it drops more or other than the letter before [pos].
+KeyEdit? backspaceKey(String text, int pos) =>
+    pos > 0 && ' \t>*+-.)'.contains(text[pos - 1])
+    ? deleteMarkup(text, pos) ?? deleteIndent(text, pos)
+    : null;
+
+bool _isInHtml(Block block, int pos) =>
+    block.kind == BlockKind.html && pos < block.to;
+
+KeyEdit _replaced(int from, int to, String insert) => (
+  splices: [Splice(from, to, insert)],
+  selection: (from + insert.length, from + insert.length),
+);
+
+/// The block that [pos] is in, or the last item of the list above it.
+Block _blockBefore(Block root, int pos) {
+  var block = root.at(pos);
+  for (var end = pos; ; end = block.to) {
+    final above = block.children.where((child) => child.from < end).lastOrNull;
+    if (above == null || above.children.isEmpty) return block;
+    if (above.kind == BlockKind.quote) return block;
+    block = above.children.last;
+  }
 }

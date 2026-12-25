@@ -1,5 +1,5 @@
 /// The held answer's retry is one job: the card's button, the login window's
-/// end, a restart (Python's `tests/test_held_retry.py`).
+/// end, a restart.
 library;
 
 import 'dart:async';

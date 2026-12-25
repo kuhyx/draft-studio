@@ -1,6 +1,5 @@
 /// `POST /api/drafts/<id>/gmail`: only an approved, unedited mail reaches
-/// Gmail, images inline (`tests/test_api.py`), and the gate for mail approved
-/// by an older build (`tests/test_invented_images.py`).
+/// Gmail, images inline, and the gate for mail approved by an older build.
 library;
 
 import 'dart:io';

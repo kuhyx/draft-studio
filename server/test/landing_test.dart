@@ -1,6 +1,5 @@
 /// A replayed job lands exactly once: brief, intake and propose, also after a
-/// crash right after the save (Python's `tests/test_landing.py`; the two store
-/// cases are in `store_test`).
+/// crash right after the save (the two store cases are in `store_test`).
 library;
 
 import 'dart:io';

@@ -12,7 +12,6 @@ import 'package:draft_studio_app/main.dart' as page;
 import 'package:draft_studio_app/src/app.dart';
 import 'package:draft_studio_app/src/browser.dart';
 import 'package:draft_studio_app/src/browser_web.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:web/web.dart' as web;
 
@@ -132,10 +131,24 @@ void main() {
     await events.cancel();
   });
 
-  testWidgets('main starts the page', (tester) async {
+  test('the page says when it is looked at again', () async {
+    expect(browser.hidden, isFalse);
+    final shown = browser.shown.first;
+    web.window.dispatchEvent(web.Event('focus'));
+    await shown;
+  });
+
+  // Not testWidgets: the page keeps its semantics on for good, which the end
+  // check of a widget test refuses.
+  test('main starts the page', () async {
+    // main() sets path addresses, which wants a base that ends in a slash;
+    // the runner's page has none of the app's index.html.
+    (web.document.querySelector('base') ??
+            web.document.head!.appendChild(web.HTMLBaseElement())
+                as web.Element)
+        .setAttribute('href', '/');
     page.main();
-    await tester.pump();
+    await Future<void>.delayed(const Duration(seconds: 1));
     expect(find.byType(DraftStudioApp), findsOneWidget);
-    await tester.pumpWidget(const SizedBox());
   });
 }

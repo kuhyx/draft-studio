@@ -1,6 +1,6 @@
 /// `POST /api/drafts/<id>/held/<hid>/login`: a detached login window, then the
-/// server retries by itself (Python's `tests/test_login_route.py`; the spawner,
-/// the lock wait and the record are in `loginwin_test`).
+/// server retries by itself (the spawner, the lock wait and the record are in
+/// `loginwin_test`).
 library;
 
 import 'dart:async';

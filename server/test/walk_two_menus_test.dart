@@ -1,5 +1,4 @@
-/// A fixed aim and the click stay together (Python's `TwoMenus` tests of
-/// `tests/test_walk_align.py`).
+/// A fixed aim and the click stay together.
 library;
 
 import 'package:draft_studio_server/src/capture/aim.dart';

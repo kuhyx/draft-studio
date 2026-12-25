@@ -1,6 +1,4 @@
-/// Claude's screenshots before the answer: stored, fixed, dropped or held
-/// (Python's `tests/test_shots.py`, `test_shots_more.py`,
-/// `test_shots_keep.py`).
+/// Claude's screenshots before the answer: stored, fixed, dropped or held.
 library;
 
 import 'package:draft_studio_server/src/claude.dart';

@@ -232,6 +232,26 @@ void main() {
       before = asked();
       await tester.pump(const Duration(seconds: 15));
       expect(asked(), greaterThan(before));
+      // Hidden, it does not ask; shown again, it asks at once.
+      browser.hidden = true;
+      before = asked();
+      await tester.pump(const Duration(seconds: 40));
+      expect(asked(), before);
+      browser
+        ..hidden = false
+        ..show.add(null);
+      await tester.pump();
+      expect(asked(), before + 1);
+      // An answer that failed only waits for the user.
+      fake.held.single['failed'] = <Object?>[
+        {'key': 'shot', 'reason': 'gone'},
+      ];
+      await desk.session.held.look(fake.api, 'd1');
+      await tester.pump(const Duration(seconds: 16));
+      before = asked();
+      browser.show.add(null);
+      await tester.pump(const Duration(seconds: 40));
+      expect(asked(), before);
       await shutInFakeTime(tester, desk);
     });
 

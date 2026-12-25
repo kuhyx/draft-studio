@@ -76,6 +76,15 @@ class FakeBrowser implements Browser {
   @override
   Stream<void> get leaving => leave.stream;
 
+  /// Says the page was focused or is seen again.
+  final StreamController<void> show = StreamController.broadcast();
+
+  @override
+  Stream<void> get shown => show.stream;
+
+  @override
+  bool hidden = false;
+
   @override
   Stream<IncomingFiles> get files => incoming.stream;
 

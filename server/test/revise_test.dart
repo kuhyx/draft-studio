@@ -1,5 +1,5 @@
-/// Revising a pending proposal over HTTP (Python's `tests/test_revise.py`; the
-/// prompt, CLI and fake cases are in `claude_test` and `claude_fake_test`).
+/// Revising a pending proposal over HTTP (the prompt, CLI and fake cases are in
+/// `claude_test` and `claude_fake_test`).
 library;
 
 import 'package:draft_studio_server/src/json.dart';

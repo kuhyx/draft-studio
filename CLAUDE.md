@@ -50,7 +50,7 @@ subscription (never the API, never `--bare`).
   version its text grew from); an older base gets 409 with the current state and the tab
   rebases its unsaved edits on it (`flutter/lib/src/draft_session.dart`, `working_copy.dart`:
   both tabs' edits stay, your typing never takes Claude's tint) and saves again. A save
-  without `base` (scripts, `post_draft.py`) stays last-write-wins. Every meta write bumps
+  without `base` (scripts) stays last-write-wins. Every meta write bumps
   the change feed (`storebase.dart` `putMeta` -> `feed.dart`, SSE `GET /api/events`); one tab per
   browser holds the stream (Web Lock) and passes ids on over a BroadcastChannel
   (`app/lib/src/live.dart`): a stream per tab would take all six HTTP/1.1 connections and starve

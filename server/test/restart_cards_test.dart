@@ -1,5 +1,5 @@
 /// A permission card and its held answer live on disk: a new server answers
-/// them where the old one left off (Python's `tests/test_restart_cards.py`).
+/// them where the old one left off.
 library;
 
 import 'package:draft_studio_server/src/json.dart';

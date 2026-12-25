@@ -1,5 +1,5 @@
 /// kuhy's renewal walk: the panel page, Claude's four captures and the run of
-/// them through propose (the helpers of Python's `test_shots_walk.py`).
+/// them through propose.
 library;
 
 import 'dart:typed_data';

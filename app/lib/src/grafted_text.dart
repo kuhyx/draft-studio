@@ -1,5 +1,7 @@
 import 'package:draft_studio/web.dart';
 import 'package:draft_studio_app/src/graft_layout.dart';
+import 'package:draft_studio_app/src/line_keys.dart';
+import 'package:draft_studio_app/src/markdown_keys.dart';
 import 'package:draft_studio_app/src/text_marks.dart';
 import 'package:flutter/widgets.dart';
 
@@ -25,9 +27,11 @@ class Spot {
 /// there; at a block before it, on the line that the block belongs to.
 class GraftedText extends TextEditingController {
   /// Shows [_body]; [_onType] hears what the owner made of it.
-  new(this._body, this._onType) : super(text: _body);
+  /// [_onKey] hears of a key that changed several places at once.
+  new(this._body, this._onType, [this._onKey]) : super(text: _body);
 
   final void Function(String body) _onType;
+  final void Function(List<Splice> splices)? _onKey;
 
   /// Shared with the layout around the field.
   final GraftRooms rooms = GraftRooms();
@@ -88,6 +92,29 @@ class GraftedText extends TextEditingController {
     selection: _cursor(at),
     composing: TextRange.empty,
   );
+
+  /// Does what a key asks for.
+  void press(KeyEdit edit) {
+    final (:splices, :selection) = edit;
+    _set(applySplices(_body, splices), splices, null);
+    super.value = _value(selection, null);
+    if (splices.isNotEmpty) (_onKey ?? (_) => _onType(_body))(splices);
+  }
+
+  /// What Enter or Backspace does more than one letter, when the text [now]
+  /// with the cursor at [cursor] comes from one of them.
+  KeyEdit? _keyOf(String now, int cursor) {
+    final from = toBody(selection.start);
+    final to = toBody(selection.end);
+    if (cursor == from + 1 && now == _body.replaceRange(from, to, '\n')) {
+      return enterKey(_body, (from, to));
+    }
+    return from == to &&
+            cursor == from - 1 &&
+            now == _body.replaceRange(cursor, from, '')
+        ? backspaceKey(_body, from)
+        : null;
+  }
 
   void _take(String body, List<({int at, bool isBlock})>? grafts) {
     final splices = diffChars(_body, body);
@@ -187,6 +214,14 @@ class GraftedText extends TextEditingController {
     final typing = composing.isValid
         ? (placeOf(composing.start), placeOf(composing.end))
         : null;
+    if (typing == null && marked != null && this.selection.isValid) {
+      final edit = _keyOf(body, marked.$2);
+      if (edit != null && edit.splices.length > 1) return press(edit);
+      if (edit != null) {
+        body = applySplices(_body, edit.splices);
+        marked = edit.selection;
+      }
+    }
     final splices = diffChars(_body, body);
     _set(body, splices, null);
     super.value = _value(marked, typing);

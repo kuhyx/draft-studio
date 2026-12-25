@@ -1,5 +1,4 @@
-/// Claude's walkthrough through propose: one run, one grant, four shots
-/// (Python's `tests/test_shots_walk.py`).
+/// Claude's walkthrough through propose: one run, one grant, four shots.
 library;
 
 import 'package:draft_studio_server/src/held.dart';

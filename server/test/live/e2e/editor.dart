@@ -16,9 +16,12 @@ typedef Draft = Map<String, Object?>;
 
 /// Helpers of the editor screen.
 extension Editing on Env {
-  /// The English words of [key] in `labels`.
-  String label(String key) =>
-      (words('en')['labels']! as Map<String, Object?>)[key]! as String;
+  /// The English name of the control [key]: its `labels` word, else its tip.
+  String label(String key) {
+    final en = words('en');
+    return (en['labels']! as Map<String, Object?>)[key] as String? ??
+        (en['tips']! as Map<String, Object?>)[key]! as String;
+  }
 
   /// Waits for the draft's text field.
   Future<Node> textShown() => b.find(label('editor'), role: 'textbox');
@@ -27,7 +30,7 @@ extension Editing on Env {
   Future<String> written() async {
     await textShown();
     await b.wait('!!document.body.dataset.text', timeout: 15, what: 'a text');
-    return doc();
+    return await doc();
   }
 
   /// Puts the focus in the draft's text, the cursor staying where it is.
@@ -52,7 +55,7 @@ extension Editing on Env {
   /// Selects the first [needle] of the text field.
   Future<(int, int)> selectText(String needle) async {
     await focusText();
-    return b.selectText(needle);
+    return await b.selectText(needle);
   }
 
   /// Puts the cursor at [at].

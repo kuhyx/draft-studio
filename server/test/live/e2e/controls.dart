@@ -175,6 +175,22 @@ extension Controls on Tab {
     });
   }
 
+  /// The painted pixels of a control, as base64 PNG, the mouse kept away: an
+  /// icon is only paint, so this is how one is told from another.
+  Future<String> pixels(Node node) async {
+    await mouse('mouseMoved', 0, 0);
+    final shot = await call('Page.captureScreenshot', {
+      'clip': {
+        'x': node.x,
+        'y': node.y,
+        'width': node.w,
+        'height': node.h,
+        'scale': 1,
+      },
+    });
+    return shot['data']! as String;
+  }
+
   /// Types into whatever has the focus.
   Future<void> type(String text) => call('Input.insertText', {'text': text});
 
@@ -212,7 +228,7 @@ extension Controls on Tab {
   /// The text of a field, which the page fills only while it has the focus.
   Future<String> fieldText(String label, {int nth = 0}) async {
     await focus(label, nth: nth);
-    return focusedText();
+    return await focusedText();
   }
 
   /// What the focused field holds.

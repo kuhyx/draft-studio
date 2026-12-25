@@ -59,6 +59,12 @@ abstract interface class Browser {
   /// keep something.
   Stream<void> get leaving;
 
+  /// The page got the focus, or can be seen again.
+  Stream<void> get shown;
+
+  /// Nobody can see the page now.
+  bool get hidden;
+
   /// Pictures pasted into or dropped on the page.
   Stream<IncomingFiles> get files;
 

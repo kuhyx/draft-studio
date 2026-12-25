@@ -1,6 +1,8 @@
 @TestOn('browser')
 library;
 
+import 'dart:async';
+import 'dart:js_interop';
 import 'dart:typed_data';
 
 import 'package:draft_studio_app/src/site/site_store_web.dart';
@@ -9,6 +11,27 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:web/web.dart' as web;
 
 void main() {
+  // First: no store of this page may hold the database open yet.
+  test('a database that will not open is an error', () async {
+    final newer = web.window.indexedDB.open('draft-studio-site', 2);
+    final opened = Completer<void>();
+    void success(web.Event _) => opened.complete();
+    newer.onsuccess = success.toJS;
+    await opened.future;
+    (newer.result! as web.IDBDatabase).close();
+    await expectLater(IndexedDbStore().get('t:a'), throwsStateError);
+    web.window.indexedDB.deleteDatabase('draft-studio-site');
+  });
+
+  test('a write that is refused is an error', () async {
+    final store = IndexedDbStore();
+    Future<Object?> add() =>
+        store.run('readwrite', (s) => s.add('x'.toJS, 't:taken'.toJS));
+    await add();
+    await expectLater(add(), throwsStateError);
+    await store.delete('t:taken');
+  });
+
   test('drafts stay in IndexedDB', () async {
     final store = IndexedDbStore();
     await store.put('t:a', {'n': 1});

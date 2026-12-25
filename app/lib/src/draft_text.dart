@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:design_system/design_system.dart';
 import 'package:draft_studio/web.dart';
 import 'package:draft_studio_app/src/browser.dart';
+import 'package:draft_studio_app/src/editor_keys.dart';
 import 'package:draft_studio_app/src/editor_scope.dart';
 import 'package:draft_studio_app/src/graft_layout.dart';
 import 'package:draft_studio_app/src/grafted_text.dart';
@@ -33,6 +34,12 @@ class _DraftTextState extends State<DraftText> {
   late final GraftedText _text = GraftedText(
     widget.editor.session.body.text,
     (text) => widget.editor.session.type(text),
+    (splices) {
+      final Tinted(:text, :claude) = widget.editor.session.body;
+      widget.editor.session.restore(
+        Tinted(applySplices(text, splices), carryRanges(claude, splices)),
+      );
+    },
   );
   final ScrollController _scroll = ScrollController();
   final GlobalKey _layout = GlobalKey();
@@ -142,16 +149,21 @@ class _DraftTextState extends State<DraftText> {
       },
       child: Semantics(
         label: Studio.wordsOf(context).label('editor'),
-        child: TextField(
-          controller: _text,
-          focusNode: editor.textFocus,
-          maxLines: null,
-          textDirection: directionOf(body.text),
-          decoration: null,
-          // The usual strut holds every line at one height; grafts are taller.
-          strutStyle: StrutStyle.disabled,
-          scrollPhysics: const NeverScrollableScrollPhysics(),
-          style: const TextStyle(fontSize: AppTextSize.body, height: 1.6),
+        child: EditorKeys(
+          editor,
+          _text,
+          child: TextField(
+            controller: _text,
+            focusNode: editor.textFocus,
+            maxLines: null,
+            textDirection: directionOf(body.text),
+            decoration: null,
+            // The usual strut holds every line at one height; grafts are
+            // taller.
+            strutStyle: StrutStyle.disabled,
+            scrollPhysics: const NeverScrollableScrollPhysics(),
+            style: const TextStyle(fontSize: AppTextSize.body, height: 1.6),
+          ),
         ),
       ),
     );

@@ -44,26 +44,41 @@ Future<void> _run(List<String> argv, String folder) async {
     workingDirectory: folder,
   );
   if (done.exitCode != 0) {
-    throw StateError('${argv.join(' ')}: ${done.stdout}${done.stderr}');
+    throw ProcessException(
+      argv.first,
+      argv.sublist(1),
+      '${done.stdout}${done.stderr}',
+      done.exitCode,
+    );
   }
 }
 
 /// The built page, in a folder of these tests (never the one a live unit
-/// serves). A build that fails leaves the last good one in place.
+/// serves). Each build gets a folder of its own, so a run beside this one
+/// keeps the page it serves. A build that fails leaves the last good one.
 Future<String> buildPage() async {
   final app = p.join(repo, 'app');
-  final web = p.join(scratchRoot, 'web');
-  final next = p.join(scratchRoot, 'web-next');
-  final stamp = File(p.join(web, '.e2e-stamp'));
   final sources = [
     for (final name in ['lib', 'web', 'fonts', 'pubspec.yaml', 'pubspec.lock'])
       p.join(app, name),
     p.join(repo, 'flutter', 'lib'),
     p.join(repo, 'flutter', 'pubspec.yaml'),
   ];
-  if (_newerThan(stamp, sources)) return web;
+  Directory(scratchRoot).createSync(recursive: true);
+  // Only finished builds carry the stamp; the newest sorts last.
+  final done = [
+    for (final dir in Directory(scratchRoot).listSync().whereType<Directory>())
+      if (p.basename(dir.path).startsWith('page-') &&
+          File(p.join(dir.path, '.e2e-stamp')).existsSync())
+        dir.path,
+  ]..sort();
+  final last = done.lastOrNull;
+  if (last != null && _newerThan(File(p.join(last, '.e2e-stamp')), sources)) {
+    return last;
+  }
   // Stamped with the start: an edit made during the build builds again.
   final started = DateTime.now();
+  final next = p.join(scratchRoot, 'page-${started.microsecondsSinceEpoch}');
   try {
     await _run([
       'flutter',
@@ -74,18 +89,19 @@ Future<String> buildPage() async {
       '-o',
       next,
     ], app);
-  } on StateError catch (e) {
-    if (!stamp.existsSync()) rethrow;
+  } on ProcessException catch (e) {
+    if (last == null) rethrow;
     stderr.writeln('THE PAGE DID NOT BUILD, testing the last good one: $e');
-    return web;
+    return last;
   }
-  final old = Directory(web);
-  if (old.existsSync()) old.deleteSync(recursive: true);
-  Directory(next).renameSync(web);
-  stamp
+  File(p.join(next, '.e2e-stamp'))
     ..writeAsStringSync('')
     ..setLastModifiedSync(started);
-  return web;
+  // Older ones than the two before may no longer be served by anyone.
+  for (final old in done.take(done.length > 2 ? done.length - 2 : 0)) {
+    Directory(old).deleteSync(recursive: true);
+  }
+  return next;
 }
 
 /// The compiled server.
@@ -103,8 +119,9 @@ Future<String> buildServer() async {
       'exe',
       'bin/draft_studio.dart',
       '-o',
-      program,
+      '$program.$pid',
     ], server);
+    File('$program.$pid').renameSync(program);
   }
   return program;
 }

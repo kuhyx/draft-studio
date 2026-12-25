@@ -1,5 +1,4 @@
-/// Decisions and retries as jobs: once, also across a restart (Python's
-/// `tests/test_held_jobs.py`, `test_held_once.py`, `test_held_sweep.py`).
+/// Decisions and retries as jobs: once, also across a restart.
 library;
 
 import 'dart:async';

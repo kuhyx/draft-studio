@@ -1,5 +1,4 @@
-/// The server with a job store: busy, retry, replay (`tests/test_server_jobs.py`),
-/// and the emoji spans of `tests/test_span.py`.
+/// The server with a job store: busy, retry, replay, and spans over emoji.
 library;
 
 import 'dart:async';

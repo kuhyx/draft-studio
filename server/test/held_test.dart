@@ -1,5 +1,5 @@
 /// Held answers: permission, login and busy holds, grant chains, deny, expiry,
-/// collection (Python's `tests/test_held.py`).
+/// collection.
 library;
 
 import 'dart:io';

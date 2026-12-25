@@ -311,7 +311,7 @@ void main() {
   });
 
   test('a blocked preflight card names the write it announces', () async {
-    // From test_capture_announces.py: aligned index by index with `blocked`.
+    // Aligned index by index with `blocked`.
     const same = ('POST', 'https://site.example/api/track');
     const preChat = ('OPTIONS', 'https://chat.site.example/request');
     const preLater = ('OPTIONS', 'https://api.site.example/later');

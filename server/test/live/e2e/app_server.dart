@@ -39,6 +39,11 @@ class Refused implements Exception {
 final class AppServer {
   new _(this.program, this.dist, this.port, this.root, this.environment);
 
+  /// A server the test runs itself (in process, with fakes) on [port], over
+  /// [root]; only the calls and [close] are for it.
+  static AppServer attach(int port, String root) =>
+      AppServer._('', '', port, root, {});
+
   /// Builds what is needed and makes the folder; [extra] adds variables, e.g.
   /// `{'DRAFT_STUDIO_JOBS': 'files'}`. Call [start] next.
   static Future<AppServer> create({
@@ -164,6 +169,20 @@ final class AppServer {
     if (response.statusCode >= 300) throw Refused(response.statusCode, text);
     final type = response.headers.contentType?.mimeType ?? '';
     return type.contains('json') ? jsonDecode(text) : text;
+  }
+
+  /// Posts the bytes of a picture; the JSON answered.
+  Future<Object?> upload(String path, List<int> bytes) async {
+    final request = await _client.postUrl(Uri.parse('$base$path'));
+    request.persistentConnection = false;
+    request.headers.contentType = ContentType('image', 'png');
+    request
+      ..contentLength = bytes.length
+      ..add(bytes);
+    final response = await request.close();
+    final text = await utf8.decodeStream(response);
+    if (response.statusCode >= 300) throw Refused(response.statusCode, text);
+    return jsonDecode(text);
   }
 
   /// `GET`, the JSON decoded.

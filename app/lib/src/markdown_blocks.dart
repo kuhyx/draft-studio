@@ -1,7 +1,9 @@
 /// Which list, quotation or code a place in a Markdown text belongs to. The
-/// keys of the text field need no more than that, so there is no HTML, and no
-/// bold text or links in here.
+/// keys of the text field need no more than that, so there is no bold text
+/// and no links in here.
 library;
+
+import 'package:draft_studio_app/src/markdown_html.dart';
 
 /// What a [Block] is.
 enum BlockKind {
@@ -22,6 +24,9 @@ enum BlockKind {
 
   /// Code between two fences.
   fence,
+
+  /// HTML, or a comment.
+  html,
 
   /// Any other text: a paragraph, a heading, a line, indented code.
   leaf,
@@ -170,6 +175,9 @@ class _Reader {
   /// What opened [_leaf] when it is code: the fence, or nothing.
   String? _code;
 
+  /// The last line of [_leaf] when it is HTML.
+  RegExp? _htmlEnd;
+
   Block read() {
     var start = 0;
     for (final text in _text.split('\n')) {
@@ -220,7 +228,8 @@ class _Reader {
         line.moveToColumn(line.baseColumn + block.mark);
         return true;
       case _:
-        if (line.isBlank ||
+        if (line.isBlank) return true;
+        if (depth + 1 < _open.length &&
             line.column >= _open[depth + 1].mark + line.baseColumn) {
           return true;
         }
@@ -249,8 +258,20 @@ class _Reader {
     final leaf = _leaf;
     if (leaf == null) return false;
     final isInside = depth == _open.length;
+    final htmlEnd = _htmlEnd;
+    if (htmlEnd != null) {
+      if (!isInside ||
+          (htmlEnd == blankLine && blankLine.hasMatch(line.text))) {
+        _leaf = _htmlEnd = null;
+        return false;
+      }
+      leaf.to = line.end;
+      if (htmlEnd.hasMatch(line.text)) _leaf = _htmlEnd = null;
+      return true;
+    }
     final isMore = switch (_code) {
-      null => !line.isBlank && (line.isCode || !_breaks(line)),
+      null =>
+        !line.isBlank && (line.isCode || !_breaks(line, isInside: isInside)),
       '' => isInside && (line.isBlank || line.isCode),
       _ => isInside,
     };
@@ -277,15 +298,17 @@ class _Reader {
         rest.split('').every((letter) => letter == fence[0]);
   }
 
-  /// Whether [line] ends the paragraph above it.
-  bool _breaks(_Line line) {
+  /// Whether [line] ends the paragraph above it. A heading's underline does
+  /// not, but only [isInside] the same block it is one.
+  bool _breaks(_Line line, {required bool isInside}) {
     if (line.text[line.pos] == '>' ||
         _heading.matchAsPrefix(line.text, line.pos) != null ||
-        _fence.matchAsPrefix(line.text, line.pos) != null) {
+        _fence.matchAsPrefix(line.text, line.pos) != null ||
+        htmlEnd(line.text, line.pos, isBehindWords: true) != null) {
       return true;
     }
     if (_rule.matchAsPrefix(line.text, line.pos) != null) {
-      return _underline.matchAsPrefix(line.text, line.pos) == null;
+      return !isInside || _underline.matchAsPrefix(line.text, line.pos) == null;
     }
     for (final (kind, sign) in [
       (BlockKind.bullets, _bullet),
@@ -346,6 +369,13 @@ class _Reader {
           if (_listSign(line, kind) != null) kind,
       ].firstOrNull;
       if (kind == null) {
+        final end = htmlEnd(line.text, line.pos);
+        if (end != null) {
+          final isOpen = !end.hasMatch(line.text);
+          leaf(null, isOpen: isOpen, kind: BlockKind.html);
+          if (isOpen) _htmlEnd = end;
+          return;
+        }
         return leaf(
           null,
           isOpen: _heading.matchAsPrefix(line.text, line.pos) == null,

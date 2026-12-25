@@ -1,7 +1,5 @@
 // A partial grant (kuhy, 2026-11-27): only the picked blocked pairs are sent,
 // the rest of the card stays blocked like a deny.
-//
-// The held-answer case of test_capture_partial.py needs the HTTP flow.
 import 'package:draft_studio_server/src/capture/spec.dart';
 import 'package:draft_studio_server/src/capture/volatile.dart';
 import 'package:draft_studio_server/src/json.dart';

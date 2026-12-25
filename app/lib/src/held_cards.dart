@@ -102,7 +102,7 @@ class _HeldCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hue = desk.hue(context, answer.id);
-    return MouseRegion(
+    final card = MouseRegion(
       onEnter: (_) => editor.litHeld.value = answer.id,
       onExit: (_) => editor.litHeld.value = null,
       child: DecoratedBox(
@@ -162,6 +162,12 @@ class _HeldCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      identifier: 'held-${answer.id}',
+      child: card,
     );
   }
 }

@@ -85,6 +85,12 @@ class SiteBrowser implements Browser {
   Stream<void> get leaving => _inner.leaving;
 
   @override
+  Stream<void> get shown => _inner.shown;
+
+  @override
+  bool get hidden => _inner.hidden;
+
+  @override
   Stream<IncomingFiles> get files => _inner.files;
 
   @override

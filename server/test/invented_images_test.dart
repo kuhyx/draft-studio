@@ -1,5 +1,5 @@
 /// Claude's made-up image links never reach kuhy: stripped, the rest of the
-/// answer kept (`tests/test_invented_images.py`, the route side).
+/// answer kept.
 library;
 
 import 'package:draft_studio_server/src/claude.dart';

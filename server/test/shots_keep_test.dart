@@ -1,6 +1,5 @@
-/// A walk that fails at step N keeps the shots it took before it (Python's
-/// `tests/test_shots_keep.py`; its other cases are in `capture/routes_test`
-/// and `capture/walk_runner_test`).
+/// A walk that fails at step N keeps the shots it took before it (other cases
+/// are in `capture/routes_test` and `capture/walk_runner_test`).
 library;
 
 import 'package:draft_studio_server/src/capture/errors.dart';
