@@ -25,6 +25,8 @@ Future<void> main(List<String> args) async {
   final out = Directory.systemTemp.createTempSync('cover');
   try {
     final run = await Process.start('dart', [
+      'run',
+      '--no-dds', // See scripts/cover.sh.
       'test',
       '--coverage=${out.path}',
       '--reporter=failures-only',

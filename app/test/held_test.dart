@@ -237,6 +237,31 @@ void main() {
     expect(fake.posts, ['/api/captures/r1/grant {}']);
   });
 
+  testWidgets(
+    'the button on the picture enlarges it once, as the picture does',
+    (tester) async {
+      await showHeld(
+        tester,
+        HeldServer([
+          answer(requests: [press()]),
+        ]),
+      );
+      await tester.ensureVisible(byKey('zoom-r1'));
+      await tester.pump();
+      await tester.tap(
+        find.descendant(
+          of: byKey('zoom-r1'),
+          matching: find.byType(IconButton),
+        ),
+      );
+      await settle(tester);
+      expect(find.byType(Dialog), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+      expect(find.byType(Dialog), findsNothing);
+    },
+  );
+
   testWidgets('marks: a colour each, lit under the pointer, gone when edited', (
     tester,
   ) async {
