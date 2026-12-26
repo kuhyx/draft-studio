@@ -119,11 +119,11 @@ packages:
     dependency: "direct main"
     description:
       path: design_system
-      ref: "design_system-v0.7.1"
-      resolved-ref: "629b91bb61e10dc20cac0f50c4f6fb21d48f924a"
+      ref: "design_system-v0.7.6"
+      resolved-ref: "0bb4f3dacc7086d82742e3152b2b9e36231b516c"
       url: "https://github.com/kuhyx/utils"
     source: git
-    version: "0.7.1"
+    version: "0.7.6"
   draft_studio:
     dependency: "direct main"
     description:
@@ -427,11 +427,11 @@ packages:
     dependency: "direct main"
     description:
       path: "kuhy_credit/flutter"
-      ref: "kuhy-credit-v0.4.1"
-      resolved-ref: bfc41e894f837f537860f2b4899fcc17439c18d2
+      ref: "kuhy-credit-v0.4.3"
+      resolved-ref: "46ac1d04b1e998db9ad943555963ef6161b740b1"
       url: "https://github.com/kuhyx/utils"
     source: git
-    version: "0.4.1"
+    version: "0.4.3"
   leak_tracker:
     dependency: transitive
     description:
@@ -700,11 +700,11 @@ packages:
     dependency: transitive
     description:
       path: relay_http_flutter
-      ref: "relay_http_flutter-v0.1.5"
-      resolved-ref: bfc41e894f837f537860f2b4899fcc17439c18d2
+      ref: "relay_http_flutter-v0.1.7"
+      resolved-ref: "46ac1d04b1e998db9ad943555963ef6161b740b1"
       url: "https://github.com/kuhyx/utils"
     source: git
-    version: "0.1.5"
+    version: "0.1.7"
   rtdb_relay:
     dependency: transitive
     description:

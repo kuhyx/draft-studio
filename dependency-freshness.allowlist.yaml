@@ -1,0 +1,14 @@
+# Dependencies held below latest stable (or overridden) in this repo, and why.
+# `transitive:` entries clear themselves when the blocker moves.
+
+exceptions:
+  - ecosystem: gittag
+    package: design_system
+    pinned: "0.7.6"
+    latest_known: "0.7.6"
+    reason: >-
+      app and flutter pubspec.yaml override design_system to 0.7.6, the one
+      shared look: kuhy_credit 0.4.3 and relay_http_flutter 0.1.7 (the newest)
+      still name design_system 0.7.4.
+      The overrides go when both are released on 0.7.6.
+    blocked_by: transitive:relay_http_flutter@0.1.7

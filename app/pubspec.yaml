@@ -12,7 +12,7 @@ dependencies:
   design_system:
     git:
       url: https://github.com/kuhyx/utils
-      ref: design_system-v0.7.1
+      ref: design_system-v0.7.6
       path: design_system
   draft_studio:
     path: ../flutter
@@ -26,11 +26,19 @@ dependencies:
   kuhy_credit:
     git:
       url: https://github.com/kuhyx/utils
-      ref: kuhy-credit-v0.4.1
+      ref: kuhy-credit-v0.4.3
       path: kuhy_credit/flutter
   material_ui: 1.14.0
   shared_preferences: 2.5.6
   web: 1.1.2
+
+# kuhy_credit pins an older design_system; the app decides.
+dependency_overrides:
+  design_system:
+    git:
+      url: https://github.com/kuhyx/utils
+      ref: design_system-v0.7.6
+      path: design_system
 
 dev_dependencies:
   flutter_test:
