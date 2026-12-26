@@ -99,11 +99,11 @@ subscription (never the API, never `--bare`).
 - run: `bash scripts/build.sh && DRAFT_STUDIO_CLAUDE=fake DRAFT_STUDIO_GMAIL=fake release/dev/draft_studio --port 8795` (live service: `systemctl --user status draft-studio`, http://127.0.0.1:8794/)
 - install deps: `(cd server && dart pub get) && (cd flutter && flutter pub get) && (cd app && flutter pub get)`
 - test: `(cd server && dart test) && (cd flutter && flutter test) && (cd app && flutter test)`
-- nightly: `scripts/nightly.sh`
+- nightly: `scripts/nightly.sh` (server lines: `scripts/cover.sh`, in parts under 60 s each)
 - flutter package: `cd flutter && flutter analyze && flutter test --coverage test/*_test.dart`
 - test-changed: `scripts/test_changed.sh`
-- e2e: `cd server && dart test -P live test/live/e2e` (fake Claude + fake Gmail, headless chromium on the built page; the harness builds what is stale)
-- capture-live: `cd server && dart test -P live test/live/capture` (screenshot capture on real headless chromium against a loopback test site; API in `server/lib/src/capture/capture.dart`)
+- e2e: `scripts/live.sh e2e` (fake Claude + fake Gmail, headless chromium on the built page; builds what is stale first). A whole live folder always through `live.sh`: it runs in groups that each hold a build slot under 60 s. One file: `cd server && dart test -P live test/live/e2e/<file>`
+- capture-live: `scripts/live.sh capture` (screenshot capture on real headless chromium against a loopback test site; API in `server/lib/src/capture/capture.dart`)
 - capture login (kuhy, once per site): `~/src/draft-studio/release/live/draft_studio capture login <url>`
 - live smoke (real claude -p): `cd server && dart run tool/live_smoke.dart`
 - live shots check (real claude -p, asked like kuhy, plans his cyber_Folks walkthrough; `shoot` runs it on headless chromium against the loopback mimic and grants the one impersonation; run `ask` 2+ times, LLM variance): `cd server && dart run tool/live_shots_check.dart ask <out.json> && dart run tool/live_shots_check.dart shoot <out.json>`
@@ -113,7 +113,7 @@ subscription (never the API, never `--bare`).
 - coverage: n/a: dropped (kuhy, 2026-11-27)
 - coverage-gaps: n/a: dropped (kuhy, 2026-11-27)
 - deploy: `bash ~/src/draft-studio/scripts/deploy.sh` (pulls, builds into `release/build.<id>`, swaps the `release/live` symlink, restarts at once, checks `/version`; safe at any time, see Deploy model)
-- restart under load (real systemd --user, throwaway instance; one test file per call): `cd server && dart test -P live test/live/deploy/login_test.dart` (also `restart_test.dart`)
+- restart under load (real systemd --user, throwaway instance): `scripts/live.sh deploy`
 
 ## Deploy model
 

@@ -1,0 +1,24 @@
+#!/bin/bash
+
+# ============================================================================
+# Every server test with coverage, and the lines they miss. In parts, each a
+# call (and a build slot) of its own: counting lines compiles all of lib again
+# for each test file, 300 s of CPU for the whole suite. Exits 1 when a test
+# fails or a line is missed. A few tests alone: server/tool/cover.dart.
+# ============================================================================
+
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/../server"
+readonly PARTS=3
+hits="$(mktemp -d /var/tmp/draft-studio-cover.XXXXXX)"
+readonly hits
+trap 'rm -rf "$hits"' EXIT
+
+status=0
+for ((part = 0; part < PARTS; part++)); do
+    dart test --coverage="$hits/$part" --reporter=failures-only \
+        --total-shards="$PARTS" --shard-index="$part" --shard-by-suite || status=1
+done
+dart run tool/cover.dart --hits "$hits" || status=1
+exit "$status"

@@ -28,7 +28,7 @@ every_line_tested() {
 }
 
 run in_dir server dart analyze --fatal-infos
-run in_dir server dart run tool/cover.dart
+run scripts/cover.sh
 for package in flutter app; do
     run in_dir "$package" flutter analyze
     run every_line_tested "$package"

@@ -188,6 +188,13 @@ Future<void> shoot(Env env, String name) async {
     await env.b.screenshot('$name-${width}x$height');
   }
   await env.b.viewport(1920, 1080);
+  // Until the page is laid out again, its controls say where they were on the
+  // phone.
+  await env.b.wait(
+    "[...document.querySelectorAll('flt-semantics')].some((e) => "
+    'Math.round(e.getBoundingClientRect().width) === innerWidth)',
+    what: 'the desktop layout',
+  );
 }
 
 /// Waits until the card's picture is painted: most of its place has the colour

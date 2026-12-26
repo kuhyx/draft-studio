@@ -8,7 +8,7 @@ readonly OUT="$PWD/build/site"
 build="${DS_BUILD:-$(git rev-parse --short HEAD)}"
 rm -rf "$OUT"
 (cd app && flutter pub get --enforce-lockfile &&
-    flutter build web --release --no-web-resources-cdn -t lib/main_site.dart -o "$OUT")
+    flutter build web --release --no-web-resources-cdn --no-wasm-dry-run -t lib/main_site.dart -o "$OUT")
 # The app's own index.html and bootstrap name the server's root; the demo lives below it.
 sed -i "s|<base href=\"/\">|<base href=\"$BASE\">|; s|__BUILD__|$build|g" "$OUT/index.html"
 sed -i "s|'/canvaskit/'|'${BASE}canvaskit/'|; s|'/fonts/'|'${BASE}fonts/'|" "$OUT/flutter_bootstrap.js"

@@ -33,7 +33,8 @@ main() {
     mkdir -p "$OUT"
     (cd "$REPO/server" && dart pub get --enforce-lockfile && dart compile exe bin/draft_studio.dart -o "$OUT/draft_studio")
     # Everything the page needs comes from this PC: no fonts or canvaskit from a CDN.
-    (cd "$REPO/app" && flutter pub get --enforce-lockfile && flutter build web --release --no-web-resources-cdn)
+    # The wasm dry run compiles the page a second time, for a hint only: 34 s instead of 22.
+    (cd "$REPO/app" && flutter pub get --enforce-lockfile && flutter build web --release --no-web-resources-cdn --no-wasm-dry-run)
     cp -R "$REPO/app/build/web" "$OUT/web"
     cp -R "$REPO/locales" "$OUT/locales"
     printf '%s\n' "$build" > "$OUT/web/build-id"

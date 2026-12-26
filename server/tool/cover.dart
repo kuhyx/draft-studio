@@ -1,7 +1,9 @@
 /// Runs tests and prints the lines they miss.
 ///
 /// `dart run tool/cover.dart test/x_test.dart lib/src/x.dart`: these tests,
-/// these files. Without arguments: everything, and a file no test loads
+/// these files. Everything is `scripts/cover.sh`: the runner compiles all of
+/// `lib` again for each test file to count its lines, so the whole suite runs
+/// in parts, and `--hits <folder>` reads what they left; a file no test loads
 /// counts as missed. Exits 1 when a line is missed or a test fails.
 library;
 
@@ -9,8 +11,17 @@ import 'dart:convert';
 import 'dart:io';
 
 Future<void> main(List<String> args) async {
+  if (args case ['--hits', final folder]) {
+    exitCode = _report(_hits(Directory(folder)), {..._sources()}) ? 0 : 1;
+    return;
+  }
   final tests = [...args.where((a) => a.startsWith('test'))];
   final wanted = {...args.where((a) => a.startsWith('lib'))};
+  if (tests.isEmpty) {
+    stderr.writeln('Name the tests, or run scripts/cover.sh for all of them.');
+    exitCode = 64;
+    return;
+  }
   final out = Directory.systemTemp.createTempSync('cover');
   try {
     final run = await Process.start('dart', [
@@ -21,38 +32,42 @@ Future<void> main(List<String> args) async {
     ], mode: ProcessStartMode.inheritStdio);
     final failed = await run.exitCode;
     final hits = _hits(out);
-    if (tests.isEmpty) wanted.addAll(_sources());
-    var missed = 0;
-    for (final file in {...wanted.isEmpty ? hits.keys : wanted}) {
-      final lines = hits[file];
-      // No lines to report is only right for a file with nothing to run.
-      if (lines == null) {
-        if (_hasCode(file)) {
-          missed++;
-          stdout.writeln('$file: not loaded by any test');
-        }
-        continue;
-      }
-      final gaps = [
-        for (final MapEntry(:key, :value) in lines.entries)
-          if (value == 0) key,
-      ]..sort();
-      missed += gaps.length;
-      if (gaps.isNotEmpty) {
-        stdout.writeln(
-          '$file: ${lines.length - gaps.length}/${lines.length}, '
-          'missed ${gaps.join(' ')}',
-        );
-      }
-    }
-    final all = hits.entries
-        .where((file) => wanted.isEmpty || wanted.contains(file.key))
-        .fold(0, (sum, file) => sum + file.value.length);
-    stdout.writeln('missed $missed of $all lines');
-    exitCode = failed != 0 || missed > 0 ? 1 : 0;
+    final whole = _report(hits, wanted.isEmpty ? {...hits.keys} : wanted);
+    exitCode = failed == 0 && whole ? 0 : 1;
   } finally {
     out.deleteSync(recursive: true);
   }
+}
+
+/// Prints the lines of [files] that [hits] misses; whether there are none.
+bool _report(Map<String, Map<int, int>> hits, Set<String> files) {
+  var missed = 0;
+  var all = 0;
+  for (final file in files) {
+    final lines = hits[file];
+    // No lines to report is only right for a file with nothing to run.
+    if (lines == null) {
+      if (_hasCode(file)) {
+        missed++;
+        stdout.writeln('$file: not loaded by any test');
+      }
+      continue;
+    }
+    all += lines.length;
+    final gaps = [
+      for (final MapEntry(:key, :value) in lines.entries)
+        if (value == 0) key,
+    ]..sort();
+    missed += gaps.length;
+    if (gaps.isNotEmpty) {
+      stdout.writeln(
+        '$file: ${lines.length - gaps.length}/${lines.length}, '
+        'missed ${gaps.join(' ')}',
+      );
+    }
+  }
+  stdout.writeln('missed $missed of $all lines');
+  return missed == 0;
 }
 
 /// Comments and string literals, which may look like code.

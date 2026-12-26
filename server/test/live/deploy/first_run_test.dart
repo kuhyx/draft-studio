@@ -1,7 +1,7 @@
-/// Two deploys with the real build (scripts/build.sh: the server compiled, the
-/// Flutter page built), from a copy of this repo state, each swapping and
-/// restarting while an ask runs. A build takes minutes; the queue for a build
-/// slot can take longer.
+/// A deploy with the real build (scripts/build.sh: the server compiled, the
+/// Flutter page built) from a copy of this repo state, swapping and restarting
+/// while an ask runs. One, as each build holds a build slot; restart_test.dart
+/// deploys more in a row.
 @Tags(['live'])
 library;
 
@@ -74,7 +74,7 @@ void main() {
   final program = useProgram();
 
   test(
-    'real builds swap while an ask runs, and the last two are kept',
+    'a real build swaps while an ask runs, and the last release is kept',
     () async {
       final instance = await Instance.create(program());
       addTearDown(instance.stop);
@@ -85,35 +85,30 @@ void main() {
       final atSwap = File(p.join(instance.root, 'at-swap'));
       final go = File(p.join(instance.root, 'go'));
 
-      for (final (build, text) in [
-        ('c1', 'one two three four'),
-        ('c2', 'five six seven eight'),
-      ]) {
-        ProcessResult? done;
-        final deploy = instance
-            .deploy(build, from: copy, real: true, shim: shim)
-            .then((result) => done = result);
-        await until(
-          () => atSwap.existsSync() || done != null,
-          'the build of $build never reached the swap',
-          timeout: const Duration(minutes: 15),
-        );
-        expect(done, isNull, reason: '${done?.stdout}${done?.stderr}');
-        final (:draft, :answer) = await startAsk(instance, text);
-        go.createSync();
-        final result = await deploy;
-        expect(result.exitCode, 0, reason: '${result.stdout}${result.stderr}');
-        expect((await instance.get('/version'))['build'], build);
-        expect(
-          Link(p.join(instance.releases, 'live')).targetSync(),
-          'build.$build',
-        );
-        await expectLandsOnce(instance, draft, answer, text);
-        atSwap.deleteSync();
-        go.deleteSync();
-      }
+      const build = 'c1';
+      const text = 'one two three four';
+      ProcessResult? done;
+      final deploy = instance
+          .deploy(build, from: copy, real: true, shim: shim)
+          .then((result) => done = result);
+      await until(
+        () => atSwap.existsSync() || done != null,
+        'the build of $build never reached the swap',
+        timeout: const Duration(minutes: 15),
+      );
+      expect(done, isNull, reason: '${done?.stdout}${done?.stderr}');
+      final (:draft, :answer) = await startAsk(instance, text);
+      go.createSync();
+      final result = await deploy;
+      expect(result.exitCode, 0, reason: '${result.stdout}${result.stderr}');
+      expect((await instance.get('/version'))['build'], build);
+      expect(
+        Link(p.join(instance.releases, 'live')).targetSync(),
+        'build.$build',
+      );
+      await expectLandsOnce(instance, draft, answer, text);
 
-      expect(_releases(instance), ['build.c1', 'build.c2']);
+      expect(_releases(instance), ['build.b1', 'build.c1']);
       final states = File(log).readAsStringSync();
       expect(states, contains('mv present'), reason: 'no swap was seen');
       expect(states, isNot(contains('missing')), reason: states);

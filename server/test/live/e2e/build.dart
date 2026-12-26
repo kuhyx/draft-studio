@@ -53,10 +53,56 @@ Future<void> _run(List<String> argv, String folder) async {
   }
 }
 
+/// Runs [body] while no other test file or run is in the same one: the first
+/// builds, the rest find its result. The files of one run are isolates of one
+/// process, which a file lock does not keep apart; creating a file does. It
+/// names its process, so one left by a killed run holds nobody up.
+Future<T> _alone<T>(String name, Future<T> Function() body) async {
+  Directory(scratchRoot).createSync(recursive: true);
+  final lock = File(p.join(scratchRoot, '$name.lock'));
+  while (true) {
+    try {
+      lock
+        ..createSync(exclusive: true)
+        ..writeAsStringSync('$pid');
+      break;
+    } on FileSystemException {
+      if (_abandoned(lock)) {
+        try {
+          lock.deleteSync();
+        } on FileSystemException {
+          // Another waiter removed it first.
+        }
+        continue;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+  }
+  try {
+    return await body();
+  } finally {
+    lock.deleteSync();
+  }
+}
+
+/// Whether the process that made [lock] is gone. One without a number yet is
+/// being made right now, or its maker died in that moment: 2 seconds tell.
+bool _abandoned(File lock) {
+  try {
+    final owner = int.tryParse(lock.readAsStringSync());
+    if (owner != null) return !Directory('/proc/$owner').existsSync();
+    return DateTime.now().difference(lock.lastModifiedSync()).inSeconds >= 2;
+  } on FileSystemException {
+    return false; // It was released in between.
+  }
+}
+
 /// The built page, in a folder of these tests (never the one a live unit
 /// serves). Each build gets a folder of its own, so a run beside this one
 /// keeps the page it serves. A build that fails leaves the last good one.
-Future<String> buildPage() async {
+Future<String> buildPage() => _alone('page', _buildPage);
+
+Future<String> _buildPage() async {
   final app = p.join(repo, 'app');
   final sources = [
     for (final name in ['lib', 'web', 'fonts', 'pubspec.yaml', 'pubspec.lock'])
@@ -86,6 +132,7 @@ Future<String> buildPage() async {
       'web',
       '--release',
       '--no-web-resources-cdn',
+      '--no-wasm-dry-run',
       '-o',
       next,
     ], app);
@@ -109,7 +156,9 @@ Future<String> buildPage() async {
 }
 
 /// The compiled server.
-Future<String> buildServer() async {
+Future<String> buildServer() => _alone('server', _buildServer);
+
+Future<String> _buildServer() async {
   final server = p.join(repo, 'server');
   final program = p.join(scratchRoot, 'bin', 'draft_studio');
   final sources = [
