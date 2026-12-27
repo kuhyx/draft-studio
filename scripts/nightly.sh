@@ -20,6 +20,10 @@ browser_files() { in_dir "$1" grep -rl "^import 'dart:js_interop" lib/src; }
 # A file without a line to run (a table of constants) is no gap in the tests.
 has_code() { grep -qE '=>|^[^=]*\{$|\)[^=]*\{$' "$1"; }
 
+# Copies of server sources, which scripts/cover.sh holds to 100%. The server's
+# phone_sources_test.dart fails when one differs or another file is beside them.
+server_copy() { [[ "$1" == lib/src/phone/* ]]; }
+
 # kuhy asked for 100% (2026-12-25). lcov lists only the files a test loaded,
 # so each file in lib/ must be in it too. The VM cannot load a browser file,
 # and Flutter counts no lines in Chrome: browser_tested runs those.
@@ -29,7 +33,7 @@ every_line_tested() {
     awk -F: '/^LF:/{f+=$2} /^LH:/{h+=$2} END{print "lines run: " h+0 " of " f+0; exit !(f && f==h)}' \
         "$info" || return 1
     while IFS= read -r file; do
-        grep -qxF "SF:$file" "$info" || ! has_code "$1/$file" ||
+        grep -qxF "SF:$file" "$info" || ! has_code "$1/$file" || server_copy "$file" ||
             grep -qxF "$file" <<<"$(browser_files "$1")" ||
             { echo "no test loads $1/$file"; status=1; }
     done < <(in_dir "$1" find lib/src -name '*.dart')
