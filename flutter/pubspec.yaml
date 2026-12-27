@@ -3,7 +3,7 @@ description: >-
   Draft Studio inside another Flutter app: write a text, ask Claude about it,
   take or drop each of his changes, approve it, and put it in Gmail's drafts.
 publish_to: 'none'
-version: 0.2.1
+version: 0.3.0
 
 environment:
   sdk: ^3.14.0
@@ -19,10 +19,15 @@ dependencies:
   http: 1.7.0
   image_picker: 1.2.4
   material_ui: 1.14.0
+  phone_claude:
+    git:
+      url: https://github.com/kuhyx/utils
+      ref: phone_claude-v0.1.1
+      path: phone_claude
   relay_http_flutter:
     git:
       url: https://github.com/kuhyx/utils
-      ref: relay_http_flutter-v0.1.7
+      ref: relay_http_flutter-v0.1.8
       path: relay_http_flutter
   share_plus: 13.3.1
   shared_preferences: 2.5.6

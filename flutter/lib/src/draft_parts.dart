@@ -5,6 +5,7 @@ import 'package:design_system/design_system.dart';
 import 'package:draft_studio/src/draft_session.dart';
 import 'package:draft_studio/src/models.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:phone_claude/phone_claude.dart' show AnsweredByLabel;
 
 /// The day and the time of [at], in short.
 String momentOf(BuildContext context, DateTime at) {
@@ -174,6 +175,7 @@ class AnswerCard extends StatelessWidget {
             style: theme.bodySmall,
           ),
           SelectableText(answer),
+          if (ask.by case final by?) AnsweredByLabel(by, languageCode: 'en'),
         ],
       ),
     );

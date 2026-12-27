@@ -97,11 +97,14 @@ extension DraftSessionSaved on DraftSession {
     _unsure = false;
     try {
       final now = await api.open(seed);
-      await _adopt(api, now);
+      if (!await _handStart(api, now)) await _adopt(api, now);
       unawaited(held.follow(api, now));
     } on Exception {
       _unsure = true;
-      if (_copy.server == null || !_copy.isDirty) rethrow;
+      // A start that did not get there must not go out as a save.
+      if (_copy.server == null || !_copy.isDirty || _copy.start != null) {
+        rethrow;
+      }
     }
   }
 }

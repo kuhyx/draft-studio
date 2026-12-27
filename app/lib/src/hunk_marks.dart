@@ -88,6 +88,8 @@ class _Hunk extends StatelessWidget {
         spacing: 2,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
+          if (proposal.by case final by? when index == 0)
+            AnsweredByLabel(by, languageCode: 'en'),
           if (insert.isNotEmpty)
             Text(
               insert,

@@ -27,9 +27,11 @@ final RegExp route = RegExp(
 /// proposal.
 ///
 /// `outcome`: ok | stale (an edit touched the span since it was asked) | gone |
-/// overlap. [job] is the job that asked (jobs.dart); it is noted in the same
-/// write as the proposal (`Store.landed`). [missing] are the keys of the
-/// screenshots the answer asked for and did not get (kept on the proposal).
+/// overlap | known (the answer of [job] landed before). [job] is the job that
+/// asked (jobs.dart, or the phone's own id); it is noted in the same write as
+/// the proposal (`Store.landed`). [by] names the phone's writer
+/// (phoneapi.dart). [missing] are the keys of the screenshots the answer asked
+/// for and did not get (kept on the proposal).
 Json land(
   Store store,
   String draftId,
@@ -37,7 +39,11 @@ Json land(
   String replacement, {
   String job = '',
   List<String> missing = const [],
+  String? by,
 }) {
+  if (job.isNotEmpty && store.landed(draftId, job)) {
+    return {'outcome': 'known', 'proposal': null};
+  }
   final path = store.dir(draftId);
   final text = store.get(draftId)['text']! as String;
   var data = proposals.read(path);
@@ -57,6 +63,7 @@ Json land(
       revises: (ask['revises'] as List? ?? const []).cast<int>(),
       span: proposals.cut(text, start, end),
       missing: missing,
+      by: by,
     );
     data = added.data;
     outcome = added.outcome;

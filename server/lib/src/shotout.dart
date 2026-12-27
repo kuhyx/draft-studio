@@ -211,12 +211,14 @@ Json _deliver(Store store, Json rec, String text) {
         text,
         job: rec['job'] as String? ?? '',
         missing: [for (final d in dropped) d['key']! as String],
+        by: rec['by'] as String?,
       ),
     };
     store.log(did, {
       'type': 'proposal',
       'instruction': ask['instruction'],
       'previous': ask['previous'],
+      'by': ?rec['by'],
       ...out,
     });
     return out;
@@ -228,6 +230,8 @@ Json _deliver(Store store, Json rec, String text) {
     'claude': [
       if (text.isNotEmpty) [0, text.length],
     ],
+    // Which phone model wrote it; null, the PC, takes an older name away.
+    'by': rec['by'],
   };
   final subject = (rec['answer']! as Map)['subject'] as String?;
   if (meta['kind'] == 'mail' &&

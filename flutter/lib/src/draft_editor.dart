@@ -23,6 +23,7 @@ import 'package:draft_studio/src/picture_strip.dart';
 import 'package:draft_studio/src/proposal_card.dart';
 import 'package:draft_studio/src/start_forms.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:phone_claude/phone_claude.dart' show AnsweredByLabel;
 
 /// Shows [session] and keeps it in touch with the server behind [link].
 class DraftEditor extends StatefulWidget {
@@ -69,6 +70,13 @@ class _DraftEditorState extends State<DraftEditor> {
       onHide: () => _clock?.cancel(),
     );
     _watch();
+    unawaited(_resume());
+  }
+
+  /// What the phone was asked when the draft was last left.
+  Future<void> _resume() async {
+    final notices = await _session.resume();
+    if (mounted) notices.forEach(_say);
   }
 
   @override
@@ -82,10 +90,32 @@ class _DraftEditorState extends State<DraftEditor> {
     super.dispose();
   }
 
+  late Future<void> _first;
+
   void _watch() {
     _clock?.cancel();
     _clock = Timer.periodic(DraftEditor.every, (_) => unawaited(_refresh()));
-    unawaited(_refresh());
+    _first = _refresh();
+  }
+
+  /// Before the first look at the link a request would skip the PC.
+  Future<T> _linked<T>(Future<T> Function() request) async {
+    if (_link == null) await _first;
+    return await request();
+  }
+
+  /// Whether a brief or the answers wait for the first look at the link.
+  bool _sending = false;
+
+  /// Sends a start once, however often the button is tapped meanwhile.
+  Future<void> _start(Future<DraftNotice?> Function() request) async {
+    if (_sending) return;
+    setState(() => _sending = true);
+    try {
+      await _do(_linked(request));
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
   }
 
   /// Fetches what is new. Without an answer from the server it looks first
@@ -131,9 +161,11 @@ class _DraftEditorState extends State<DraftEditor> {
     if (words.isEmpty && job == DraftJob.ask) return;
     final (scope, revised) = (_scope, _revised);
     setState(() => _asking = null);
-    final notice = job == DraftJob.ask
-        ? await _session.ask(words, selection: scope)
-        : await _session.rewrite(words, selection: scope);
+    final notice = await _linked(
+      () => job == DraftJob.ask
+          ? _session.ask(words, selection: scope)
+          : _session.rewrite(words, selection: scope),
+    );
     if (!mounted) return;
     if (notice != null) _say(notice);
     if (notice == null || notice == DraftNotice.shotMissing) {
@@ -257,7 +289,7 @@ class _DraftEditorState extends State<DraftEditor> {
   );
 
   List<Widget> _content() {
-    final isBusy = _session.jobs.contains(DraftJob.brief);
+    final isBusy = _sending || _session.jobs.contains(DraftJob.brief);
     return switch (_session.phase) {
       DraftPhase.unknown => [_waiting()],
       DraftPhase.brief => [
@@ -265,7 +297,7 @@ class _DraftEditorState extends State<DraftEditor> {
         BriefForm(
           brief: _session.brief,
           isBusy: isBusy,
-          onSend: (words) => unawaited(_do(_session.sendBrief(words))),
+          onSend: (words) => unawaited(_start(() => _session.sendBrief(words))),
         ),
       ],
       DraftPhase.intake => [
@@ -273,7 +305,8 @@ class _DraftEditorState extends State<DraftEditor> {
         IntakeForm(
           questions: _session.intake,
           isBusy: isBusy,
-          onSend: (answers) => unawaited(_do(_session.sendAnswers(answers))),
+          onSend: (answers) =>
+              unawaited(_start(() => _session.sendAnswers(answers))),
         ),
       ],
       DraftPhase.written => _written(),
@@ -326,6 +359,8 @@ class _DraftEditorState extends State<DraftEditor> {
   }
 
   List<Widget> _written() => [
+    if (_session.startedBy case final by?)
+      AnsweredByLabel(by, languageCode: 'en'),
     if (_session.seed.isMail) ...[
       LineField(
         label: 'To',

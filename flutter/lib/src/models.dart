@@ -2,7 +2,9 @@
 library;
 
 import 'package:draft_studio/src/edits.dart';
+import 'package:draft_studio/src/phone_items.dart' show phoneBy;
 import 'package:flutter/foundation.dart';
+import 'package:phone_claude/phone_claude.dart' show AnsweredBy;
 
 /// A JSON object.
 typedef Json = Map<String, Object?>;
@@ -24,6 +26,7 @@ class Proposal {
     required this.to,
     required this.replacement,
     this.missing = const [],
+    this.by,
   });
 
   /// Reads a list as the server sends it.
@@ -46,6 +49,7 @@ class Proposal {
             final List<Object?> keys => keys.whereType<String>().toList(),
             _ => const [],
           },
+          by: phoneBy(proposal['by']),
         ),
   ];
 
@@ -67,6 +71,9 @@ class Proposal {
   /// The screenshots that Claude wanted and did not get.
   final List<String> missing;
 
+  /// Who on the phone wrote it; null for the PC.
+  final AnsweredBy? by;
+
   /// The stretch it replaces.
   Range get span => (from, to);
 
@@ -78,6 +85,7 @@ class Proposal {
     to: span.$2,
     replacement: replacement,
     missing: missing,
+    by: by,
   );
 
   /// As the server wants it back after an undo.
@@ -88,6 +96,7 @@ class Proposal {
     'to': to,
     'replacement': replacement,
     'missing': missing,
+    'by': ?by?.name,
   };
 }
 
@@ -95,7 +104,12 @@ class Proposal {
 @immutable
 class Ask {
   /// Creates the pair.
-  const new({required this.span, required this.question, required this.answer});
+  const new({
+    required this.span,
+    required this.question,
+    required this.answer,
+    this.by,
+  });
 
   /// The words the question was about.
   final String span;
@@ -105,6 +119,9 @@ class Ask {
 
   /// What Claude said.
   final String answer;
+
+  /// Who on the phone answered; null for the PC.
+  final AnsweredBy? by;
 }
 
 /// How far a draft is.
@@ -338,7 +355,12 @@ class DraftState {
               'question': final String question,
               'answer': final String answer,
             })
-              Ask(span: span, question: question, answer: answer),
+              Ask(
+                span: span,
+                question: question,
+                answer: answer,
+                by: phoneBy((ask as Map)['by']),
+              ),
         ],
         body: Tinted(text, readRanges(claude)),
         approved: approved,
@@ -347,6 +369,12 @@ class DraftState {
     }
     throw const FormatException('not a draft');
   }
+
+  /// Who on the phone wrote the first text, while it is as he wrote it.
+  AnsweredBy? get startedBy => switch (json) {
+    {'meta': {'by': final Object? by}} => phoneBy(by),
+    _ => null,
+  };
 
   /// The answers that wait for the owner. Only a draft just opened says so.
   final List<String> holds;

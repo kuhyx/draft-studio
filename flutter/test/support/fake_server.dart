@@ -91,6 +91,7 @@ class FakeServer {
       'brief': brief,
       'intake': intake,
       'asks': asks,
+      'by': ?by,
     },
     'text': text,
     'claude': [
@@ -143,6 +144,77 @@ class FakeServer {
     return reply({'held': held, 'released': released});
   }
 
+  /// Who on the phone wrote the first text.
+  String? by;
+
+  /// What the phone brought, by its job.
+  final Set<String> landed = {};
+
+  /// What the route for the phone answers; a test can change it.
+  String phoneOutcome = 'ok';
+
+  http.Response _phone(Json body) {
+    final job = body['job']! as String;
+    if (landed.contains(job)) {
+      return reply({'outcome': 'known', 'proposal': null, 'state': state});
+    }
+    int? number;
+    switch (body['kind']! as String) {
+      case 'ask':
+        asks.add({
+          'span': (body['text']! as String).substring(
+            body['from']! as int,
+            body['to']! as int,
+          ),
+          'question': body['question'],
+          'answer': body['answer'],
+          'by': body['by'],
+        });
+      case 'proposal':
+        number = _seq++;
+        final revised = body['revises']! as List<Object?>;
+        proposals
+          ..removeWhere((proposal) => revised.contains(proposal['id']))
+          ..add({
+            'id': number,
+            'rev': 1,
+            'from': body['from'],
+            'to': body['to'],
+            'replacement': body['replacement'],
+            'by': body['by'],
+          });
+      case 'start':
+        brief = body['brief']! as String;
+        intake = [...(body['intake']! as List<Object?>).cast<Json>()];
+        final first = body['text']! as String;
+        if (text.isNotEmpty) {
+          number = _seq++;
+          proposals.add({
+            'id': number,
+            'rev': 1,
+            'from': 0,
+            'to': text.length,
+            'replacement': first,
+            'by': body['by'],
+          });
+        } else if (first.isEmpty) {
+          phase = 'intake';
+          lang = body['lang']! as String;
+          version++;
+        } else {
+          phase = 'editing';
+          lang = body['lang']! as String;
+          subject = body['subject']! as String;
+          text = first;
+          claude = [(0, first.length)];
+          by = body['by']! as String;
+          version++;
+        }
+    }
+    landed.add(job);
+    return reply({'outcome': phoneOutcome, 'proposal': number, 'state': state});
+  }
+
   http.Response _answer(String action, Json body) {
     switch (action) {
       case 'held':
@@ -161,6 +233,8 @@ class FakeServer {
       case 'delete':
         drafts.removeAt(0);
         return reply({'ok': true});
+      case 'phone':
+        return _phone(body);
       case 'brief':
         brief = body['brief']! as String;
         return reply(start(this));

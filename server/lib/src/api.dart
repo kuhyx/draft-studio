@@ -161,7 +161,18 @@ class Api implements HeldHost {
   }
 
   /// A replacement for the marked span, which the writer accepts or rejects.
-  Future<Json> propose(String draftId, Json body) async {
+  Future<Json> propose(String draftId, Json body) =>
+      landRewrite(draftId, body, null, tag: d.jobs?.tag() ?? const {});
+
+  /// Lands a replacement for the marked span of [body]: [written]
+  /// (`replacement` and `captures`), or Claude's when that is null. [tag] names
+  /// the job, and who wrote it when that was the phone.
+  Future<Json> landRewrite(
+    String draftId,
+    Json body,
+    Json? written, {
+    required Json tag,
+  }) async {
     final (text, start, end) = span(body);
     // previous: the pending replacement kuhy commented on; Claude revises it.
     // revises: the pending proposals this answer replaces (landing checks
@@ -177,16 +188,18 @@ class Api implements HeldHost {
       throw ApiError(400, 'bad-revises');
     }
     final found = d.store.get(draftId);
-    final out = await d.claude.rewrite(
-      ctx(
-        draftId,
-        found,
-        text: text,
-        sel: (proposals.units(text, start), proposals.units(text, end)),
-        instruction: instruction,
-        previous: previous,
-      ),
-    );
+    final out =
+        written ??
+        await d.claude.rewrite(
+          ctx(
+            draftId,
+            found,
+            text: text,
+            sel: (proposals.units(text, start), proposals.units(text, end)),
+            instruction: instruction,
+            previous: previous,
+          ),
+        );
     final meta = found['meta']! as Json;
     // kuhy's instruction is his own words too: a walkthrough's start URL is
     // often only there.
@@ -215,7 +228,7 @@ class Api implements HeldHost {
       'sources': sources,
       'answer': <String, Object?>{'text': out['replacement'], 'subject': ''},
       // A replay finds this answer held (`shots.dart`).
-      ...?d.jobs?.tag(),
+      ...tag,
     };
     return await shots().answer(rec, out['captures']! as List<Object?>);
   }

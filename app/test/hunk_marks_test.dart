@@ -232,4 +232,20 @@ void main() {
     expect(editor.session.body.text, '1 two three');
     await _leave(tester);
   });
+
+  testWidgets('a change of the phone says who made it', (tester) async {
+    await _show(
+      tester,
+      PageServer({
+        '/api/open': (_) => _draft([
+          {
+            ..._proposal(1, 0, _text.length, 'one 2 three better'),
+            'by': 'phoneModel',
+          },
+        ]),
+      }),
+    );
+    expect(find.textContaining('small model on the phone'), findsOneWidget);
+    await _leave(tester);
+  });
 }

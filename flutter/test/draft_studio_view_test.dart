@@ -173,7 +173,7 @@ void main() {
     expect(controller(tester).text, 'something else');
     server.before = (_, _) => throw off;
     await more(tester, 'Earlier texts');
-    expect(find.text(DraftNotice.offline.text), findsOneWidget);
+    expect(find.text(DraftNotice.needsPc.text), findsOneWidget);
     await close(tester);
   });
 

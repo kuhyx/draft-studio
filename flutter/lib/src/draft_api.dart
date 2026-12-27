@@ -32,6 +32,9 @@ class StaleDraft extends DraftApiException {
 }
 
 /// Talks to the server. Uses only GET and POST: the phone's way to the PC
+/// Where the server put what the phone wrote.
+typedef PhoneLanding = ({bool isIn, int? proposal, DraftState state});
+
 /// carries no other.
 class DraftApi {
   /// Creates the client. The relay ignores the host of [base].
@@ -59,6 +62,23 @@ class DraftApi {
   Future<DraftItem> create({required bool isMail}) async {
     final made = await _send('drafts', {'kind': isMail ? 'mail' : 'text'});
     return _read<DraftItem>(DraftItem.fromJson, made);
+  }
+
+  /// Gives the server what the phone wrote; the same `job` lands once.
+  Future<PhoneLanding> phone(String id, Json body) async {
+    final answer = await _send('drafts/$id/phone', body);
+    if (answer case {
+      'outcome': final String outcome,
+      'proposal': final Object? proposal,
+      'state': final Object? state,
+    }) {
+      return (
+        isIn: outcome == 'ok' || outcome == 'known',
+        proposal: proposal is int ? proposal : null,
+        state: _state(state),
+      );
+    }
+    throw const DraftApiException('bad-answer');
   }
 
   /// Puts the draft in the trash.

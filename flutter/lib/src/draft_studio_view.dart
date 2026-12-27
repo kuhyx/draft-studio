@@ -38,7 +38,13 @@ class _DraftStudioViewState extends State<DraftStudioView> {
   Future<void> _open() async {
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
-    setState(() => _session = DraftSession(seed: widget.seed, prefs: prefs));
+    setState(
+      () => _session = DraftSession(
+        seed: widget.seed,
+        prefs: prefs,
+        phone: const PhoneWriter(),
+      ),
+    );
   }
 
   @override

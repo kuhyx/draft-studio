@@ -107,6 +107,13 @@ void main() {
     expect(again.get(id)['proposals'], [found]);
   });
 
+  test('a job lands once, also when it is run again', () {
+    final id = draft();
+    final asked = <String, Object?>{'text': _text, 'from': 0, 'to': 5};
+    expect(land(app.store, id, asked, 'Alpha', job: 'j1')['outcome'], 'ok');
+    expect(land(app.store, id, asked, 'Alpha', job: 'j1')['outcome'], 'known');
+  });
+
   test('accept applies the replacement, tints it, tells the feed', () async {
     final id = draft();
     await ask(id, _first);

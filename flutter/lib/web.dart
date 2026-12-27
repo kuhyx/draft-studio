@@ -4,6 +4,8 @@
 /// the server, what it says, and the plain text work on top of them.
 library;
 
+export 'package:phone_claude/phone_claude.dart' show AnsweredByLabel;
+
 export 'src/draft_api.dart';
 export 'src/draft_session.dart';
 export 'src/edits.dart';

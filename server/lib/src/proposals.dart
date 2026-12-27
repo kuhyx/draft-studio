@@ -22,6 +22,10 @@ const fileName = 'proposals.json';
 /// How many endings and landed jobs are remembered.
 const keep = 50;
 
+/// Who on the phone may have written an answer: Claude there, or the phone's
+/// own small model.
+const phoneWriters = ['phoneClaude', 'phoneModel'];
+
 /// Above this many character pairs the middle counts as one change.
 const diffLimit = 2000000;
 
@@ -160,7 +164,8 @@ List<Json> _byStart(Iterable<Json> all) =>
 /// Lands Claude's [replacement] for `[start, end)`, which now holds [span].
 ///
 /// [revises] are the proposals it replaces, [missing] the screenshots it asked
-/// for and did not get. The outcome is `ok`, `gone` (one it revises is no
+/// for and did not get, [by] who on the phone wrote it ([phoneWriters]; null:
+/// Claude on this PC). The outcome is `ok`, `gone` (one it revises is no
 /// longer pending) or `overlap` (another one holds part of the span). An
 /// answer equal to the text only retires what it revised, so it has no id.
 ({Json data, String outcome, int? id}) add(
@@ -171,6 +176,7 @@ List<Json> _byStart(Iterable<Json> all) =>
   required List<int> revises,
   required String span,
   List<String> missing = const [],
+  String? by,
 }) {
   final (revised, others) = _split(data, revises);
   if (!revises.every((id) => revised.any((q) => q['id'] == id))) {
@@ -188,6 +194,7 @@ List<Json> _byStart(Iterable<Json> all) =>
     'replacement': replacement,
     'rev': revised.fold(0, (top, q) => max(top, _int(q, 'rev'))) + 1,
     if (missing.isNotEmpty) 'missing': missing,
+    'by': ?by,
   };
   final changed = replacement != span;
   final next = {
@@ -283,6 +290,7 @@ Json revived(Json data, Object? items, String text) {
         'replacement': replacement,
         'rev': (item['rev'] as int? ?? 0) + 1,
         if (missing.isNotEmpty) 'missing': [...missing],
+        if (phoneWriters.contains(item['by'])) 'by': item['by'],
       });
       gone.remove('$id');
     } else {

@@ -65,6 +65,7 @@ class _AskCard extends StatelessWidget {
           ),
           _words(ask.question, const TextStyle(fontWeight: FontWeight.w600)),
           _words(ask.answer),
+          if (ask.by case final by?) AnsweredByLabel(by, languageCode: 'en'),
         ],
       ),
     );

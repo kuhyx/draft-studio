@@ -162,6 +162,8 @@ class EditorLayout extends StatelessWidget {
       children: [
         EditorTools(editor),
         if (editor.isMail) MailFields(editor),
+        if (editor.session.startedBy case final by?)
+          AnsweredByLabel(by, languageCode: 'en'),
         Expanded(
           child: switch (editor.session.phase) {
             DraftPhase.unknown => const SizedBox.shrink(),

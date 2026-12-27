@@ -27,6 +27,7 @@ import 'package:draft_studio_server/src/loginapi.dart' as loginapi;
 import 'package:draft_studio_server/src/loginwin.dart';
 import 'package:draft_studio_server/src/mail.dart';
 import 'package:draft_studio_server/src/opening.dart' as opening;
+import 'package:draft_studio_server/src/phoneapi.dart' as phoneapi;
 import 'package:draft_studio_server/src/proposalapi.dart' as proposalapi;
 import 'package:draft_studio_server/src/resume.dart';
 import 'package:draft_studio_server/src/shots.dart';
@@ -356,6 +357,9 @@ class Server extends Resumable {
           return _delete(id);
         case 'approve' || 'unapprove':
           return api.approval_(id, action!, sent);
+        // What the phone wrote while this PC was out of reach.
+        case 'phone':
+          return await phoneapi.land(api, id, sent);
       }
     }
     throw ApiError(404, 'not-found');

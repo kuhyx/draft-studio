@@ -130,7 +130,7 @@ packages:
       path: "../flutter"
       relative: true
     source: path
-    version: "0.2.1"
+    version: "0.3.0"
   draft_studio_server:
     dependency: "direct main"
     description:
@@ -664,6 +664,15 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "7.3.0"
+  phone_claude:
+    dependency: transitive
+    description:
+      path: phone_claude
+      ref: "phone_claude-v0.1.1"
+      resolved-ref: "5186ba58bb3b0ad9c39e096f952ac3d07270d90c"
+      url: "https://github.com/kuhyx/utils"
+    source: git
+    version: "0.1.1"
   platform:
     dependency: transitive
     description:
@@ -700,11 +709,11 @@ packages:
     dependency: transitive
     description:
       path: relay_http_flutter
-      ref: "relay_http_flutter-v0.1.7"
-      resolved-ref: "46ac1d04b1e998db9ad943555963ef6161b740b1"
+      ref: "relay_http_flutter-v0.1.8"
+      resolved-ref: d8663175f75bc85b156fb84ac37ccbc8519b8647
       url: "https://github.com/kuhyx/utils"
     source: git
-    version: "0.1.7"
+    version: "0.1.8"
   rtdb_relay:
     dependency: transitive
     description:

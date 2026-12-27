@@ -9,6 +9,7 @@ import 'package:draft_studio/src/picture_refs.dart';
 import 'package:draft_studio/src/picture_strip.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:phone_claude/phone_claude.dart' show AnsweredByLabel;
 
 /// Shows [proposal] word by word. A tap on a changed word leaves it out.
 class ProposalCard extends StatefulWidget {
@@ -109,6 +110,8 @@ class _ProposalCardState extends State<ProposalCard> {
           Text.rich(TextSpan(children: _words(context, hunks))),
           if (picturesIn(proposal.replacement).isNotEmpty)
             PictureStrip(session: session, text: proposal.replacement),
+          if (proposal.by case final by?)
+            AnsweredByLabel(by, languageCode: 'en'),
           if (proposal.missing.isNotEmpty)
             const Tooltip(
               message: 'A screenshot is missing here',

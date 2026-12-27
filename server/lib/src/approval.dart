@@ -59,6 +59,8 @@ Json approve(Store store, String draftId, String seen) {
   final hash = fileSha256(draft);
   meta['phase'] = approved;
   meta['approvedSha256'] = hash;
+  // He read it: it is his now.
+  meta.remove('by');
   store
     ..putMeta(draftId, meta)
     ..append(path, {'ts': now(), 'type': 'approve', 'sha256': hash});

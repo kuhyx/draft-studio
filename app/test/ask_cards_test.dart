@@ -19,9 +19,12 @@ Map<String, Object?> _draft(List<Object?> asks) => {
     'brief': '',
     'intake': <Object?>[],
     'asks': asks,
+    'by': 'phoneModel',
   },
   'text': 'one two three',
-  'claude': <Object?>[],
+  'claude': [
+    [0, 1],
+  ],
   'approved': false,
   'proposals': <Object?>[],
 };
@@ -47,7 +50,12 @@ void main() {
   testWidgets('one card per question, the newest on top, words keep their own '
       'direction', (tester) async {
     await _show(tester, [
-      {'span': 'one', 'question': 'why?', 'answer': 'because'},
+      {
+        'span': 'one',
+        'question': 'why?',
+        'answer': 'because',
+        'by': 'phoneModel',
+      },
       {'span': 'שלום', 'question': 'what?', 'answer': 'a greeting'},
     ]);
     expect(
@@ -58,6 +66,8 @@ void main() {
       findsNWidgets(2),
     );
     expect(find.bySemanticsIdentifier('asks'), findsOne);
+    // The card's, and the written page's: the draft names its writer too.
+    expect(find.textContaining('small model on the phone'), findsNWidgets(2));
     expect(
       tester.getTopLeft(find.text('what?')).dy,
       lessThan(tester.getTopLeft(find.text('why?')).dy),

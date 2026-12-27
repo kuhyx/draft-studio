@@ -3,23 +3,33 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:draft_studio/src/draft_api.dart';
 import 'package:draft_studio/src/edits.dart';
 import 'package:draft_studio/src/held_answers.dart';
 import 'package:draft_studio/src/models.dart';
 import 'package:draft_studio/src/notice.dart';
+import 'package:draft_studio/src/phone_items.dart';
+import 'package:draft_studio/src/phone_pending.dart';
+import 'package:draft_studio/src/phone_writer.dart';
 import 'package:draft_studio/src/picture_refs.dart';
 import 'package:draft_studio/src/session_types.dart';
 import 'package:draft_studio/src/signals.dart';
 import 'package:draft_studio/src/working_copy.dart';
 import 'package:flutter/foundation.dart';
+import 'package:phone_claude/phone_claude.dart'
+    show AnsweredBy, PhoneClaudeException, phoneUlid;
 import 'package:relay_http_flutter/relay_http_flutter.dart' show PcException;
 import 'package:shared_preferences/shared_preferences.dart';
 
+export 'package:draft_studio/src/phone_writer.dart';
 export 'package:draft_studio/src/session_types.dart';
 
 part 'session_hunks.dart';
+part 'session_pending.dart';
+part 'session_phone.dart';
+part 'session_requests.dart';
 part 'session_saved.dart';
 
 /// Holds a draft open. Every edit counts at once and is kept on the device;
@@ -33,6 +43,7 @@ class DraftSession extends ChangeNotifier {
     CopyStore? copies,
     this.saveAfter = saveDelay,
     this.clock = DateTime.now,
+    this.phone,
   }) : _copies = copies ?? PrefsCopyStore(prefs!) {
     _copy = _restore();
     signals = Signals(_copy.body.text);
@@ -55,6 +66,9 @@ class DraftSession extends ChangeNotifier {
 
   final CopyStore _copies;
 
+  /// Writes when the PC is unreachable; null never asks the phone.
+  final PhoneWriter? phone;
+
   /// The saved version that [undoSaved] shows; null after any other edit.
   int? _shownSaved;
   late final WorkingCopy _copy;
@@ -65,6 +79,9 @@ class DraftSession extends ChangeNotifier {
   final Map<String, Future<Uint8List?>> _pictures = {};
   Timer? _pause;
   bool _closed = false;
+
+  /// The requests to the phone that wait here.
+  final Set<String> _running = {};
 
   /// Whether to look at the server's state before the next save.
   bool _unsure = true;
@@ -100,21 +117,29 @@ class DraftSession extends ChangeNotifier {
   String get lang => _copy.lang;
 
   /// How far the draft is.
-  DraftPhase get phase =>
-      _copy.server?.phase ??
-      (seed.id == null ? DraftPhase.written : DraftPhase.unknown);
+  DraftPhase get phase => _phonePhase(
+    _copy.server?.phase ??
+        (seed.id == null ? DraftPhase.written : DraftPhase.unknown),
+  );
 
   /// What the owner needs.
-  String get brief => _copy.server?.brief ?? '';
+  String get brief => _copy.start?.brief ?? _copy.server?.brief ?? '';
 
   /// Claude's questions about the brief, oldest first.
-  List<Question> get intake => _copy.server?.intake ?? const [];
+  List<Question> get intake => switch (_copy.start) {
+    null => _copy.server?.intake ?? const [],
+    final start => Question.listFrom(start.intake),
+  };
+
+  /// Who on the phone wrote the start that waits here; null for none.
+  AnsweredBy? get startedBy =>
+      _copy.start?.by ?? (body.claude.isEmpty ? null : _copy.server?.startedBy);
 
   /// Claude's changes that wait for the owner.
   List<Proposal> get proposals => _copy.shown;
 
   /// The questions so far, oldest first.
-  List<Ask> get asks => _copy.server?.asks ?? const [];
+  List<Ask> get asks => [...?_copy.server?.asks, ..._copy.phoneAsks];
 
   /// Whether the owner approved exactly this text.
   bool get isApproved => _copy.isApproved;
@@ -258,12 +283,14 @@ class DraftSession extends ChangeNotifier {
     _refusal = null;
     if (_copy.isDirty) _show(DraftStatus.saving);
     try {
-      if (_unsure) await _look(api);
+      if (_unsure || _copy.start != null) await _look(api);
       // Who types on, or shares the draft with another device, gets a second
       // round; the rest waits for his next pause.
       for (var round = 0; round < 3 && _copy.isDirty; round++) {
         await _save(api);
       }
+      if (!_copy.isDirty) await _handOver(api);
+      _forgetBegun();
       _show(_copy.isDirty ? DraftStatus.saving : DraftStatus.saved);
       _saveSoon();
     } on DraftApiException catch (error) {
@@ -335,117 +362,44 @@ class DraftSession extends ChangeNotifier {
     _tell();
   }
 
-  /// What a request about [selection] is about.
-  Target targetOf(Range? selection) =>
-      targetIn(body.text, proposals, selection);
-
-  /// Asks Claude [question] about [selection]. The answer comes in [asks].
-  Future<DraftNotice?> ask(String question, {Range? selection}) {
-    final text = body.text;
-    final (from, to) = selection ?? (0, text.length);
-    return signals.watch((from, to), text, (at) {
-      return work(DraftJob.ask, (api, id) async {
-        await api.ask(id, {
-          'text': text,
-          'from': from,
-          'to': to,
-          'question': question,
-        });
-        await sync();
-        return null;
-      });
-    });
-  }
-
-  /// Asks Claude for other words for [selection], as [instruction] says. They
-  /// come in [proposals].
-  Future<DraftNotice?> rewrite(String instruction, {Range? selection}) {
-    final text = body.text;
-    final (:span, :previous, :revises) = targetOf(selection);
-    return signals.watch(span, text, (at) {
-      return work(DraftJob.rewrite, (api, id) async {
-        final (outcome, signal) = await api.proposeMarked(id, {
-          'text': text,
-          'from': span.$1,
-          'to': span.$2,
-          'instruction': instruction,
-          'previous': previous,
-          'revises': revises,
-        });
-        await sync();
-        if (signal != null) signals.pulse(signal, at.span);
-        return switch (outcome) {
-          Outcome.proposed => null,
-          Outcome.partial => DraftNotice.shotMissing,
-          Outcome.unchanged => DraftNotice.unchanged,
-          Outcome.dropped => DraftNotice.dropped,
-          Outcome.held => DraftNotice.held,
-        };
-      });
-    });
-  }
-
-  /// Says what he needs. Claude asks back, or writes.
-  Future<DraftNotice?> sendBrief(String words) =>
-      _start((api, id) => api.brief(id, words));
-
-  /// Answers Claude's open questions, in their order.
-  Future<DraftNotice?> sendAnswers(List<String> answers) =>
-      _start((api, id) => api.answer(id, answers));
-
-  Future<DraftNotice?> _start(
-    Future<Outcome> Function(DraftApi api, String id) send,
-  ) => work(DraftJob.brief, (api, id) async {
-    final outcome = await send(api, id);
-    await sync();
-    // The first text lost a picture: all of it says so.
-    if (outcome == Outcome.partial) {
-      signals.pulse(SignalKind.stripped, (0, body.text.length));
-    }
-    return switch (outcome) {
-      Outcome.held => DraftNotice.held,
-      Outcome.partial => DraftNotice.shotMissing,
-      _ => null,
-    };
-  });
-
-  /// Marks the text as fit to send, or takes that back.
-  Future<DraftNotice?> setApproved({required bool approved}) {
-    final text = body.text;
-    return work(
-      DraftJob.approve,
-      (api, id) => _inTurn(() async {
-        await _adopt(
-          api,
-          approved ? await api.approve(id, text) : await api.unapprove(id),
-        );
-        return null;
-      }),
-    );
-  }
-
-  /// Puts the approved mail in Gmail's drafts.
-  Future<DraftNotice?> toGmail() => work(DraftJob.gmail, (api, id) async {
-    await api.toGmail(id);
-    return DraftNotice.inGmail;
-  });
-
   /// Does [task] on the server once it has all that is here; answers what the
   /// owner should hear.
   Future<DraftNotice?> work(
     DraftJob job,
-    Future<DraftNotice?> Function(DraftApi api, String id) task,
-  ) async {
+    Future<DraftNotice?> Function(DraftApi api, String id) task, {
+    Begun? mark,
+    Future<DraftNotice?> Function(PhoneWriter writer)? onPhone,
+  }) async {
     _jobs.add(job);
     _tell();
     try {
+      // Look first: a dropped link must show before the job goes out.
+      if (phone != null && mark != null) _unsure = true;
       await _run();
       final api = _api;
       final server = _copy.server;
+      // Only here has nothing gone out: only here may the phone be asked.
       if (api == null || server == null || _status == DraftStatus.offline) {
-        return DraftNotice.offline;
+        return await _without(job, mark, onPhone);
       }
-      return await task(api, server.id);
+      // Marked before it goes out: the app may die while it runs.
+      final out = phone == null ? null : mark;
+      if (out != null) _stored((copy) => copy.begun.add(out));
+      try {
+        final notice = await task(api, server.id);
+        _unmark(out);
+        return notice;
+      } on DraftApiException {
+        _unmark(out);
+        rethrow;
+      } on PcException catch (error) {
+        if (error.mayHaveRun || phone == null) rethrow;
+        // The link just dropped, and the job never left.
+        _unmark(out);
+        _unsure = true;
+        _show(DraftStatus.offline);
+        return await _without(job, mark, onPhone);
+      }
     } on DraftApiException catch (error) {
       return DraftNotice.fromCode(_refusal = error.code);
     } on PcException catch (error) {

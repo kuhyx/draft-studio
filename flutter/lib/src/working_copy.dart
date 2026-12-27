@@ -5,62 +5,30 @@ import 'dart:math';
 
 import 'package:draft_studio/src/edits.dart';
 import 'package:draft_studio/src/models.dart';
+import 'package:draft_studio/src/phone_items.dart';
+import 'package:draft_studio/src/phone_pending.dart';
 import 'package:flutter/foundation.dart';
+
+part 'working_patch.dart';
+part 'working_phone.dart';
 
 /// One place to go back to.
 @immutable
 class _Step {
-  const new(this.body, this.shown, this.newest);
+  const new(this.body, this.shown, this.newest, this.lowest);
 
   final Tinted body;
   final List<Proposal> shown;
 
   /// The highest proposal number known then: a later one is no part of it.
   final int newest;
+
+  /// The lowest local id of the phone known then: a lower one is later.
+  final int lowest;
+
+  /// Whether [proposal] came after this step.
+  bool isBefore(int id) => id > 0 ? id > newest : id < lowest;
 }
-
-/// What one save carries.
-@immutable
-class DraftPatch {
-  const new _(
-    this._base,
-    this.body,
-    this._to,
-    this._subject,
-    this._lang,
-    this._revived,
-    this._dropped,
-  );
-
-  final DraftState _base;
-  final String _to;
-  final String _subject;
-  final String _lang;
-  final List<Proposal> _revived;
-  final Set<int> _dropped;
-
-  /// The text it brings.
-  final Tinted body;
-
-  /// The body of a save.
-  Json toJson() => {
-    'base': _base.version,
-    'text': body.text,
-    'claude': _pairs(body.claude),
-    if (_to != _base.to) ...{'to': _to, 'toAuthor': 'you'},
-    if (_subject != _base.subject) ...{
-      'subject': _subject,
-      'subjectAuthor': 'you',
-    },
-    if (_lang != _base.lang) 'lang': _lang,
-    if (_revived.isNotEmpty) 'revive': _revived,
-    if (_dropped.isNotEmpty) 'drop': [..._dropped],
-  };
-}
-
-List<List<int>> _pairs(List<Range> ranges) => [
-  for (final (from, to) in ranges) [from, to],
-];
 
 /// Proposals after [splices]; one that a change touches is gone.
 List<Proposal> _moved(List<Proposal> all, List<Splice> splices) => [
@@ -103,7 +71,8 @@ class WorkingCopy {
         }
         .._revived.addAll(Proposal.listFrom(revived))
         .._dropped.addAll(dropped.whereType())
-        ..sent.addAll(sent.whereType());
+        ..sent.addAll(sent.whereType())
+        .._readPhone(json);
       return copy.._recount();
     }
     throw const FormatException('not a working copy');
@@ -129,6 +98,22 @@ class WorkingCopy {
   String lang;
   List<Proposal> _shown = const [];
   int _newest = 0;
+  int _lowest = 0;
+
+  /// What the phone answered and the server does not have yet.
+  final List<PhoneItem> phone = [];
+
+  /// The start that the phone wrote and the server does not have yet.
+  PhoneStart? start;
+
+  /// Jobs that the PC may still do.
+  final List<Begun> begun = [];
+
+  /// What the phone is being asked.
+  final List<Pending> pending = [];
+
+  /// The number that the server gave a proposal of the phone, by its local id.
+  final Map<int, int> numbers = {};
   DateTime? _typed;
 
   /// Proposals that an undo brought back and the server does not have yet.
@@ -162,7 +147,7 @@ class WorkingCopy {
     null => true,
     final server =>
       _revived.isNotEmpty ||
-          _dropped.isNotEmpty ||
+          _dropped.any((id) => id > 0) ||
           to != server.to ||
           subject != server.subject ||
           lang != server.lang ||
@@ -244,7 +229,9 @@ class WorkingCopy {
     _mark();
     _typed = null;
     _redo.clear();
-    _dropped.addAll([for (final proposal in _shown) proposal.id]);
+    for (final proposal in _shown) {
+      _drop(proposal.id);
+    }
     _setBody(_body, keep: const []);
   }
 
@@ -252,7 +239,7 @@ class WorkingCopy {
     _mark();
     _typed = null;
     _redo.clear();
-    _dropped.add(proposal.id);
+    _drop(proposal.id);
     _setBody(body, keep: others);
   }
 
@@ -270,11 +257,11 @@ class WorkingCopy {
     // What Claude brought since then is no part of the step: it stays.
     final later = _moved([
       for (final now in _shown)
-        if (now.id > step.newest || now.rev > (revs[now.id] ?? now.rev)) now,
+        if (step.isBefore(now.id) || now.rev > (revs[now.id] ?? now.rev)) now,
     ], diffChars(_body.text, step.body.text));
     _dropped.addAll([
       for (final now in _shown)
-        if (now.id <= step.newest && !revs.containsKey(now.id)) now.id,
+        if (!step.isBefore(now.id) && !revs.containsKey(now.id)) now.id,
     ]);
     _typed = null;
     _setBody(
@@ -282,16 +269,23 @@ class WorkingCopy {
       keep: [
         ...later,
         for (final old in step.shown)
-          if (later.every(
-            (now) =>
-                now.id != old.id && !(now.from < old.to && old.from < now.to),
-          ))
+          if ((old.id > 0 || _item(old.id) != null) &&
+              later.every(
+                (now) =>
+                    now.id != old.id &&
+                    !(now.from < old.to && old.from < now.to),
+              ))
             old,
       ],
     );
+    // A change of the phone that is back takes its place again.
+    for (final proposal in _shown) {
+      _dropped.removeAll(_item(proposal.id)?.revises ?? const []);
+    }
+    _recount();
   }
 
-  _Step _here() => _Step(_body, _shown, _newest);
+  _Step _here() => _Step(_body, _shown, _newest, _lowest);
 
   void _mark() {
     _undo.add(_here());
@@ -307,24 +301,37 @@ class WorkingCopy {
     _dropped.removeAll([for (final proposal in wanted) proposal.id]);
     _recount();
     final there = {for (final proposal in _shown) proposal.id};
-    _revived.addAll(wanted.where((proposal) => !there.contains(proposal.id)));
+    final hidden = _hidden();
+    _revived.addAll(
+      wanted.where(
+        (proposal) =>
+            proposal.id > 0 &&
+            !there.contains(proposal.id) &&
+            !hidden.contains(proposal.id),
+      ),
+    );
     _recount();
   }
 
   void _recount() {
     final server = _server;
     final own = {for (final proposal in _revived) proposal.id};
+    final hidden = _hidden();
     final pending = [
       for (final proposal in server?.proposals ?? const <Proposal>[])
-        if (!_dropped.contains(proposal.id) && !own.contains(proposal.id))
+        if (!_dropped.contains(proposal.id) &&
+            !own.contains(proposal.id) &&
+            !hidden.contains(proposal.id))
           proposal,
     ];
     _shown = [
-      ..._revived,
+      ..._revived.where((proposal) => !hidden.contains(proposal.id)),
+      ..._ofPhone(),
       if (server != null)
         ..._moved(pending, diffChars(server.body.text, _body.text)),
     ]..sort((a, b) => a.from.compareTo(b.from));
     _newest = _shown.fold(_newest, (most, proposal) => max(most, proposal.id));
+    _lowest = phone.fold(_lowest, (least, item) => min(least, item.number));
   }
 
   /// All that the server lacks.
@@ -335,7 +342,7 @@ class WorkingCopy {
     subject,
     lang,
     [..._revived],
-    {..._dropped},
+    {..._dropped.where((id) => id > 0)},
   );
 
   /// The server took [patch] and answered [now].
@@ -358,6 +365,7 @@ class WorkingCopy {
         list.clear();
       }
       _dropped.clear();
+      _forgetPhone();
     }
     final next = merge(from, _body, now.body);
     if (now.body.text != from) {
@@ -376,7 +384,12 @@ class WorkingCopy {
     for (final (index, step) in steps.indexed) {
       final body = merge(from, step.body, theirs);
       final splices = diffChars(step.body.text, body.text);
-      steps[index] = _Step(body, _moved(step.shown, splices), step.newest);
+      steps[index] = _Step(
+        body,
+        _moved(step.shown, splices),
+        step.newest,
+        step.lowest,
+      );
     }
   }
 
@@ -390,7 +403,8 @@ class WorkingCopy {
       subject = other.subject;
     }
     if (other.lang != (was?.lang ?? _seed.lang)) lang = other.lang;
-    _dropped.addAll(other._dropped);
+    _dropped.addAll(other._dropped.where((id) => id > 0));
+    _mergePhone(other);
     sent.addAll(other.sent);
     final own = {for (final proposal in _revived) proposal.id};
     _setBody(
@@ -438,5 +452,9 @@ class WorkingCopy {
     'revive': _revived,
     'drop': [..._dropped],
     'sent': sent,
+    if (phone.isNotEmpty) 'phone': phone,
+    'start': ?start,
+    if (begun.isNotEmpty) 'begun': begun,
+    if (pending.isNotEmpty) 'pending': pending,
   };
 }

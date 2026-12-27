@@ -8,23 +8,18 @@
 library;
 
 import 'package:draft_studio_server/src/json.dart';
+import 'package:draft_studio_server/src/promptbase.dart';
+
+export 'package:draft_studio_server/src/promptbase.dart'
+    show askSchema, intakeSchema;
 
 /// The marker line; `{key}` stands for the capture's key.
 const markerLine = '[[[IMG:{key}]]]';
 
 /// The rules of every call.
-const systemPrompt = '''
-You co-write text drafts with the author in a draft editor.
-Rules:
-- Reply only through the JSON schema you are given.
-- Write in the draft's language (BCP 47 tag in the context). If the tag is empty, use the brief's language.
-- When a span is marked with [[[SEL]]] ... [[[/SEL]]], work on that span only.
-  A rewrite returns only the replacement for that span, without the markers,
-  fitting seamlessly into the surrounding text and keeping the draft's tone.
-- Never invent facts the author did not give; ask instead during intake.
-- Never invent image links, image file names or image placeholders. You may
-  link only the files listed under "Stored images", exactly as ![alt](assets/<name>);
-  when none are listed, write no image link at all.
+const systemPrompt = '$promptRules$_screenshots$promptEnding';
+
+const _screenshots = '''
 - Screenshots: when a step of a how-to would be clearer with a screenshot of a
   web page, request one in `captures` and put the line [[[IMG:<key>]]] on its own
   line where the image goes. The editor opens the page in a real browser,
@@ -82,7 +77,7 @@ Rules:
   - `alt`: what the shot shows at this step, in a few words, no brackets; never a guess.
   - Never write a note about a missing or unavailable screenshot into the text.
     When you cannot request a screenshot for a step, leave the step text exactly as it is.
-- The draft is markdown source.''';
+''';
 
 /// What an element is found by.
 const Json aim = {
@@ -180,23 +175,6 @@ const Json capture = {
   'additionalProperties': false,
 };
 
-/// The questions before a draft.
-const Json intakeSchema = {
-  'type': 'object',
-  'properties': {
-    'lang': {
-      'type': 'string',
-      'description': "BCP 47 tag of the brief's language, e.g. en, pl",
-    },
-    'questions': {
-      'type': 'array',
-      'items': {'type': 'string'},
-    },
-  },
-  'required': ['lang', 'questions'],
-  'additionalProperties': false,
-};
-
 /// A first draft.
 const Json draftSchema = {
   'type': 'object',
@@ -209,16 +187,6 @@ const Json draftSchema = {
     'captures': {'type': 'array', 'items': capture},
   },
   'required': ['text', 'subject', 'captures'],
-  'additionalProperties': false,
-};
-
-/// An answer to a question.
-const Json askSchema = {
-  'type': 'object',
-  'properties': {
-    'answer': {'type': 'string'},
-  },
-  'required': ['answer'],
   'additionalProperties': false,
 };
 

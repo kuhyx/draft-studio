@@ -156,6 +156,10 @@ class Store extends AssetStore {
     );
     if (content && found['phase'] == approved) found['phase'] = editing;
     if (found['phase'] != approved) found.remove('approvedSha256');
+    if (patch.containsKey('by')) found['by'] = patch['by'];
+    if (found['by'] == null || (found['claude'] as List?)?.isEmpty != false) {
+      found.remove('by');
+    }
     if (job != null) {
       found['landed'] = withLanding(found['landed'] as List? ?? const [], job);
       changed = true;

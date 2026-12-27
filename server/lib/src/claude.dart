@@ -14,9 +14,12 @@ import 'dart:io';
 import 'package:draft_studio_server/src/env.dart';
 import 'package:draft_studio_server/src/errors.dart';
 import 'package:draft_studio_server/src/json.dart';
+import 'package:draft_studio_server/src/promptbase.dart';
 import 'package:draft_studio_server/src/prompts.dart';
 import 'package:draft_studio_server/src/subprocess.dart';
 import 'package:path/path.dart' as p;
+
+export 'package:draft_studio_server/src/promptbase.dart';
 
 /// Every `claude -p` names its permission mode: `--setting-sources ""` cannot
 /// switch off managed settings, and a managed `bypassPermissions` makes
@@ -24,106 +27,10 @@ import 'package:path/path.dart' as p;
 /// `dontAsk` runs only pre-approved tools and denies the rest.
 const permissionArgs = ['--permission-mode', 'dontAsk'];
 
-/// Stands before the selected span.
-const selOpen = '[[[SEL]]]';
-
-/// Stands behind the selected span.
-const selClose = '[[[/SEL]]]';
-
-/// After this many rounds of questions the draft is written anyway.
-const maxIntakeRounds = 4;
-
 /// Claude could not answer (CLI missing, failed, timed out, bad output).
 class ClaudeError extends RuntimeError {
   /// Claude failed because of [message].
   const new([super.message]);
-}
-
-/// [text] with the selection markers around [start] to [end].
-String markSpan(String text, int start, int end) {
-  if (start < 0 || end < start || end > text.length) {
-    throw ValueError('bad span $start..$end for length ${text.length}');
-  }
-  return text.replaceRange(
-    start,
-    end,
-    '$selOpen${text.substring(start, end)}$selClose',
-  );
-}
-
-/// Everything one Claude call sees.
-final class Context {
-  /// The context of one call.
-  const new({
-    required this.kind,
-    required this.lang,
-    required this.brief,
-    required this.intake,
-    required this.text,
-    this.subject = '',
-    this.sel,
-    this.instruction = '',
-    this.previous = '',
-    this.extra = const {},
-    this.assets = const [],
-  });
-
-  /// `mail` or `text`.
-  final String kind;
-
-  /// The language tag; '' lets Claude take the brief's.
-  final String lang;
-
-  /// What the draft is about.
-  final String brief;
-
-  /// The answered questions, each `{"q", "a"}`.
-  final List<Json> intake;
-
-  /// The whole current draft.
-  final String text;
-
-  /// The subject of a mail.
-  final String subject;
-
-  /// The marked span of [text].
-  final (int, int)? sel;
-
-  /// What kuhy asks or wants changed.
-  final String instruction;
-
-  /// The pending replacement for the span that [instruction] comments on.
-  final String previous;
-
-  /// More fields for the call's file; not part of the prompt.
-  final Json extra;
-
-  /// The files in the draft's `assets/`: the only images Claude may link.
-  final List<String> assets;
-
-  /// The prompt body: labelled sections, the draft last.
-  String render() {
-    final qa = [for (final it in intake) 'Q: ${it['q']}\nA: ${it['a']}'];
-    final draft = switch (sel) {
-      (final start, final end) => markSpan(text, start, end),
-      null => text,
-    };
-    final images = assets.isEmpty
-        ? '(none: write no image links)'
-        : [for (final name in assets) '![](assets/$name)'].join('\n');
-    return [
-      'Draft kind: $kind',
-      'Draft language tag: ${lang.isEmpty ? '(detect from brief)' : lang}',
-      'Brief:\n$brief',
-      'Intake answers:\n${qa.isEmpty ? '(none)' : qa.join('\n')}',
-      if (kind == 'mail') 'Mail subject: $subject',
-      'Stored images:\n$images',
-      'Current draft:\n${draft.isEmpty ? '(none yet)' : draft}',
-      if (previous.isNotEmpty)
-        'Your pending replacement for the marked span:\n$previous',
-      if (instruction.isNotEmpty) 'Instruction:\n$instruction',
-    ].join('\n\n');
-  }
 }
 
 /// The five things the editor asks of Claude.
@@ -204,25 +111,13 @@ final class CliClaude implements Claude {
 
   @override
   Future<Json> intake(Context ctx) async {
-    final out = await _run(
-      'Intake. Decide which questions you still need answered before writing '
-      'a good first draft. Ask only what matters; return an empty list when '
-      'the brief and answers are enough. Write the questions in the '
-      "brief's language and detect that language.",
-      ctx,
-      intakeSchema,
-    );
+    final out = await _run(intakeTask, ctx, intakeSchema);
     return {'lang': _string(out, 'lang'), 'questions': _questions(out)};
   }
 
   @override
   Future<Json> draft(Context ctx) async {
-    final out = await _run(
-      'Write the first full draft as markdown. For a mail, also propose a '
-      'subject line; for a text draft, return an empty subject.',
-      ctx,
-      draftSchema,
-    );
+    final out = await _run(draftTask, ctx, draftSchema);
     return {
       'text': _string(out, 'text'),
       'subject': _string(out, 'subject'),
@@ -231,31 +126,12 @@ final class CliClaude implements Claude {
   }
 
   @override
-  Future<String> ask(Context ctx) async => _string(
-    await _run(
-      "Answer the author's question about the marked span. "
-      'Do not rewrite the draft.',
-      ctx,
-      askSchema,
-    ),
-    'answer',
-  );
+  Future<String> ask(Context ctx) async =>
+      _string(await _run(askTask, ctx, askSchema), 'answer');
 
   @override
   Future<Json> rewrite(Context ctx) async {
-    final instructed = ctx.instruction.isNotEmpty;
-    final how = instructed
-        ? "following the author's comment (the instruction)"
-        : 'to read better';
-    final task = ctx.previous.isNotEmpty
-        ? 'Revise your pending replacement for the marked span $how. '
-              'Return only the new one.'
-        : instructed
-        ? 'Change the marked span following the instruction. '
-              'Return only its replacement.'
-        : 'Rewrite the marked span so it reads better. '
-              'Return only its replacement.';
-    final out = await _run(task, ctx, rewriteSchema);
+    final out = await _run(rewriteTask(ctx), ctx, rewriteSchema);
     return {
       'replacement': _string(out, 'replacement'),
       'captures': _captures(out),

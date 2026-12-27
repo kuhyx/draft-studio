@@ -45,6 +45,65 @@ enum DraftNotice {
     isError: true,
   ),
 
+  /// Only the PC does that.
+  needsPc('That needs your PC.'),
+
+  /// The job went out once and nobody saw its end.
+  pcMayHaveIt(
+    'Your PC may already have this. Wait until it answers again.',
+    isError: true,
+  ),
+
+  /// Claude on the phone asks for a login.
+  phoneLogin(
+    'Your PC does not answer. Open Claude Phone and log in, then try again.',
+    isError: true,
+  ),
+
+  /// The subscription is used up.
+  phoneLimit(
+    'Your PC does not answer and Claude is at its limit. Try again later.',
+    isError: true,
+  ),
+
+  /// The phone has no network either.
+  phoneOffline(
+    'No PC and no network. Connect, or download the small model in Claude '
+    'Phone.',
+    isError: true,
+  ),
+
+  /// Claude Phone was never set up.
+  phoneSetup(
+    'Your PC does not answer. Open Claude Phone to set it up.',
+    isError: true,
+  ),
+
+  /// The small model is not there.
+  phoneNoModel(
+    'Your PC does not answer. Download the small model in Claude Phone.',
+    isError: true,
+  ),
+
+  /// Claude Phone is being updated.
+  phoneUpdating(
+    'Claude Phone is updating. Try again in a few minutes.',
+    isError: true,
+  ),
+
+  /// Only Claude can take a text this long.
+  phoneTooLong(
+    'Your PC does not answer, Claude on the phone could not, and this text is '
+    'too long for the small model. Try a selection.',
+    isError: true,
+  ),
+
+  /// The phone failed.
+  phoneFailed(
+    'Your PC does not answer and the phone could not. Try again.',
+    isError: true,
+  ),
+
   /// Claude failed.
   claude('Claude could not answer. Your text is unchanged.', isError: true),
 
@@ -86,6 +145,20 @@ enum DraftNotice {
     'too-large' => tooLarge,
     'stale' || 'no-proposal' => stale,
     _ => failed,
+  };
+
+  /// The notice for the code of a failure on the phone. Without Claude Phone
+  /// it is as if there were no fallback.
+  static DraftNotice fromPhone(String code) => switch (code) {
+    'not_installed' => offline,
+    'not_logged_in' => phoneLogin,
+    'limit' => phoneLimit,
+    'offline' => phoneOffline,
+    'not_set_up' => phoneSetup,
+    'no_local_model' => phoneNoModel,
+    'busy_update' => phoneUpdating,
+    'too_long' => phoneTooLong,
+    _ => phoneFailed,
   };
 
   /// The words.

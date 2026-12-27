@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:design_system/design_system.dart';
+import 'package:draft_studio/web.dart';
 import 'package:draft_studio_app/src/buttons.dart';
 import 'package:draft_studio_app/src/editor_scope.dart';
 import 'package:flutter/foundation.dart';
