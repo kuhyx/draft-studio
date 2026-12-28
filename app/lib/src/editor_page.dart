@@ -120,11 +120,7 @@ class EditorLayout extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: AppSpacing.md,
           children: [
-            Expanded(
-              child: _keys(
-                AppCard(padding: EdgeInsets.zero, child: DraftText(editor)),
-              ),
-            ),
+            Expanded(child: _keys(DraftText(editor))),
             // Only as high as they need: the rest is for the text.
             if (side != null && narrow)
               ConstrainedBox(

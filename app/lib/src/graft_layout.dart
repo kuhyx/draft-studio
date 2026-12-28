@@ -144,9 +144,11 @@ class RenderGraftLayout extends RenderBox
   /// Widest column, frame included: about eighty letters.
   static const double column = 720;
 
-  /// Free space around the text.
-  static const double inset = 16;
+  /// Free space around the text, as in every text field.
+  static const double inset = 12;
 
+  /// Between the floating box and its line. At the sides the frame of the text
+  /// field keeps as much free.
   static const double _gap = 4;
 
   final GraftRooms _rooms;
@@ -268,10 +270,7 @@ class RenderGraftLayout extends RenderBox
     }
     var bottom = field.size.height + 2 * inset;
     if (floating != null) {
-      floating.layout(
-        BoxConstraints(maxWidth: width - 2 * _gap),
-        parentUsesSize: true,
-      );
+      floating.layout(BoxConstraints(maxWidth: width), parentUsesSize: true);
       final place = _besideAnchor(floating.size, width, rest);
       _put(floating, place);
       bottom = math.max(bottom, place.dy + floating.size.height + _gap);
@@ -307,7 +306,7 @@ class RenderGraftLayout extends RenderBox
     }
     final above = line.top - box.height - _gap;
     return Offset(
-      caret.left.clamp(_gap, math.max(_gap, width - box.width - _gap)),
+      math.max(0, math.min(caret.left, width - box.width)),
       above < (_scroll.hasClients ? _scroll.offset : 0)
           ? line.bottom + _gap
           : above,

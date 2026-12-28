@@ -1,13 +1,65 @@
+import 'package:design_system/design_system.dart';
 import 'package:draft_studio_app/src/draft_text.dart';
+import 'package:draft_studio_app/src/selection_tools.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'support/draft_kit.dart';
 
 void main() {
   const z = LogicalKeyboardKey.keyZ;
   const y = LogicalKeyboardKey.keyY;
+
+  testWidgets('the draft lies in the text field that all apps share', (
+    tester,
+  ) async {
+    final kit = DraftKit(tester);
+    await kit.open();
+    final box = find.descendant(
+      of: find.byType(DraftText),
+      matching: find.byType(InputDecorator),
+    );
+    InputDecorator look() => tester.widget<InputDecorator>(box);
+    // Fill, line and corner are the theme's: nothing here says otherwise.
+    final own = look().decoration;
+    expect(own.filled, isNull);
+    expect(own.fillColor, isNull);
+    expect(own.border ?? own.enabledBorder ?? own.focusedBorder, isNull);
+    expect(
+      find.ancestor(of: box, matching: find.byType(AppCard)),
+      findsNothing,
+    );
+    // The box fills the page, however short the draft is.
+    expect(tester.getSize(box), tester.getSize(find.byType(DraftText)));
+    expect(look().isFocused, isFalse);
+    await kit.select(3);
+    expect(look().isFocused, isTrue);
+    await kit.close();
+  });
+
+  testWidgets('the form beside selected words stands out from the field', (
+    tester,
+  ) async {
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    for (final brightness in Brightness.values) {
+      tester.platformDispatcher.platformBrightnessTestValue = brightness;
+      final kit = DraftKit(tester);
+      await kit.open();
+      await kit.select(4, 7);
+      final theme = Theme.of(tester.element(find.byType(SelectionTools)));
+      expect(theme.brightness, brightness);
+      final card = find.descendant(
+        of: find.byType(SelectionTools),
+        matching: find.byType(Material),
+      );
+      expect(
+        tester.widget<Material>(card.first).color,
+        isNot(theme.inputDecorationTheme.fillColor),
+      );
+      await kit.close();
+    }
+  });
 
   group('one step of the page for one', () {
     for (final (name, back, again)

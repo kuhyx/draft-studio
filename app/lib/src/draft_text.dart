@@ -192,35 +192,51 @@ class _DraftTextState extends State<DraftText> {
         ),
       ),
     );
-    return LayoutBuilder(
-      builder: (context, box) => SingleChildScrollView(
-        controller: _scroll,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: box.maxHeight),
-          child: GraftLayout(
-            key: _layout,
-            rooms: _text.rooms,
-            scroll: _scroll,
-            field: field,
-            grafts: [
-              for (final graft in grafts)
-                // A press on a graft leaves focus and selection alone.
-                TextFieldTapRegion(
-                  // A graft keeps its state when others come before it.
-                  key: switch (graft.child.key) {
-                    null => null,
-                    final key => ValueKey(key),
-                  },
-                  child: graft.child,
-                ),
-            ],
-            anchor: selected == null ? null : _text.toField(selected.$1),
-            floating: selected == null
-                ? null
-                : TextFieldTapRegion(
-                    key: ValueKey((selected, body.text)),
-                    child: SelectionTools(editor, selected),
-                  ),
+    // The shared look of a text field, drawn around the scrolling text: it
+    // stays in place, and the pictures and buttons lie inside it.
+    return InputDecorator(
+      isFocused: editor.textFocus.hasFocus,
+      expands: true,
+      decoration: const InputDecoration(
+        // As wide as the line of a focused field: no words run over it.
+        contentPadding: EdgeInsets.symmetric(vertical: 2),
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        // Not drawn. It tells a card on the field to take the other fill: in
+        // the light theme a card and a field have the same one.
+        color: Theme.of(context).colorScheme.surfaceContainer,
+        child: LayoutBuilder(
+          builder: (context, box) => SingleChildScrollView(
+            controller: _scroll,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: box.maxHeight),
+              child: GraftLayout(
+                key: _layout,
+                rooms: _text.rooms,
+                scroll: _scroll,
+                field: field,
+                grafts: [
+                  for (final graft in grafts)
+                    // A press on a graft leaves focus and selection alone.
+                    TextFieldTapRegion(
+                      // A graft keeps its state when others come before it.
+                      key: switch (graft.child.key) {
+                        null => null,
+                        final key => ValueKey(key),
+                      },
+                      child: graft.child,
+                    ),
+                ],
+                anchor: selected == null ? null : _text.toField(selected.$1),
+                floating: selected == null
+                    ? null
+                    : TextFieldTapRegion(
+                        key: ValueKey((selected, body.text)),
+                        child: SelectionTools(editor, selected),
+                      ),
+              ),
+            ),
           ),
         ),
       ),
