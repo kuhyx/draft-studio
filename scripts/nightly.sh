@@ -40,22 +40,15 @@ every_line_tested() {
     return "$status"
 }
 
-# Playwright's Chromium: the browsers on PATH go through a wrapper script that
-# the test never gets an answer from.
-chrome() {
-    local found
-    found="$(find "$HOME/.cache/ms-playwright" -path '*/chrome-linux*/chrome' | sort -V | tail -1)"
-    [[ -n "$found" ]] || { echo "no Chromium: npx playwright install chromium" >&2; return 1; }
-    printf '%s\n' "$found"
-}
 # The tests marked `@TestOn('browser')`, in a hidden Chrome. Each browser file
 # must be loaded by one of them, by itself or through another browser file.
 browser_tested() {
     local file name tests status=0
     mapfile -t tests < <(in_dir "$1" grep -rl "^@TestOn('browser')" test)
     ((${#tests[@]})) || { echo "no browser test in $1"; return 1; }
-    CHROME_EXECUTABLE="${CHROME_EXECUTABLE:-$(chrome)}" || return 1
-    export CHROME_EXECUTABLE
+    # By its full path: the one on PATH is a wrapper script that the test never
+    # gets an answer from.
+    export CHROME_EXECUTABLE="${CHROME_EXECUTABLE:-/usr/bin/chromium}"
     for file in "${tests[@]}"; do
         in_dir "$1" flutter test --platform chrome --reporter=failures-only "$file" || status=1
     done
