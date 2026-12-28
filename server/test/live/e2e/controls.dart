@@ -246,6 +246,8 @@ extension Controls on Tab {
   Future<void> fill(String label, String text, {int nth = 0}) async {
     await click(label, role: 'textbox', nth: nth);
     await wait('window.__e2e.focused()?.value !== undefined', what: 'focus');
+    // The page writes the value into the field a frame later.
+    await js('new Promise(r => setTimeout(r, 150))');
     if ((await focusedText()).isNotEmpty) {
       await selectAll();
       await key('Backspace');

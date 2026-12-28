@@ -272,7 +272,7 @@ class RenderGraftLayout extends RenderBox
         BoxConstraints(maxWidth: width - 2 * _gap),
         parentUsesSize: true,
       );
-      final place = _besideAnchor(floating.size, width);
+      final place = _besideAnchor(floating.size, width, rest);
       _put(floating, place);
       bottom = math.max(bottom, place.dy + floating.size.height + _gap);
     }
@@ -280,7 +280,10 @@ class RenderGraftLayout extends RenderBox
   }
 
   /// Above the line of the anchor, or below it when there is no room in view.
-  Offset _besideAnchor(Size box, double width) {
+  ///
+  /// The buttons in a line are taller than its letters: the box keeps off the
+  /// [grafts] too, or it would catch taps meant for them.
+  Offset _besideAnchor(Size box, double width, List<RenderBox> grafts) {
     final letters = this.letters!;
     final caret = MatrixUtils.transformRect(
       letters.getTransformTo(this),
@@ -293,11 +296,20 @@ class RenderGraftLayout extends RenderBox
               .translate(0, -letters.preferredLineHeight) &
           Size(1, letters.preferredLineHeight),
     );
-    final above = caret.top - box.height - _gap;
+    var line = caret;
+    for (final (index, graft) in grafts.indexed) {
+      final room = _rooms._shown[index];
+      if (room == null || room._isBlock) continue;
+      final rect = (graft.parentData! as _Place).offset & graft.size;
+      if (rect.top < caret.center.dy && caret.center.dy < rect.bottom) {
+        line = line.expandToInclude(rect);
+      }
+    }
+    final above = line.top - box.height - _gap;
     return Offset(
       caret.left.clamp(_gap, math.max(_gap, width - box.width - _gap)),
       above < (_scroll.hasClients ? _scroll.offset : 0)
-          ? caret.bottom + _gap
+          ? line.bottom + _gap
           : above,
     );
   }

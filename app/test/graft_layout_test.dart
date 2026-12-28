@@ -16,8 +16,10 @@ void main() {
   Future<void> show(
     WidgetTester tester,
     String body,
-    List<TextGraft> grafts,
-  ) async {
+    List<TextGraft> grafts, {
+    Widget? floating,
+    int? anchor,
+  }) async {
     text.show(body, const [], grafts);
     await tester.pumpWidget(
       MaterialApp(
@@ -38,6 +40,8 @@ void main() {
                 ),
               ),
               grafts: [for (final graft in grafts) graft.child],
+              floating: floating,
+              anchor: anchor,
             ),
           ),
         ),
@@ -93,6 +97,32 @@ void main() {
     expect(field.evaluate().single.childrenCount, 0);
     expect(find.semantics.byLabel('yes'), findsOne);
     semantics.dispose();
+  });
+
+  testWidgets('the floating box keeps off the buttons in its line', (
+    tester,
+  ) async {
+    const box = SizedBox(key: Key('box'), width: 90, height: 30);
+    Future<(Rect, Rect)> placed(String body, int at) async {
+      await show(
+        tester,
+        body,
+        [TextGraft(at + 3, button('yes', () {}, height: 60))],
+        floating: box,
+        anchor: at,
+      );
+      return (
+        tester.getRect(find.byKey(const Key('box'))),
+        tester.getRect(find.byType(TextButton)),
+      );
+    }
+
+    // No room above the first line: under it, and under its button.
+    final (under, first) = await placed('one two three', 0);
+    expect(under.top, greaterThanOrEqualTo(first.bottom));
+    final (over, low) = await placed('one\n\n\n\n\ntwo three', 8);
+    expect(over.bottom, lessThanOrEqualTo(low.top));
+    expect(over.top, greaterThanOrEqualTo(0));
   });
 
   testWidgets('typing and deleting at a graft changes only the draft', (

@@ -71,7 +71,8 @@ void main() {
     await b.type('Hi! ');
     await b.wait(state(false), what: 'approval dropped');
     expect(await b.pixels(await b.find('#approve')), isNot(approvedIcon));
-    draft = await env().draft(id);
+    // The button drops it with the first letter, the server with the save.
+    draft = await env().saved(id);
     expect((draft['meta']! as Draft)['phase'], 'editing');
     expect(hookAllows(id), isFalse);
     // Approve again, then take it back with a second click.
