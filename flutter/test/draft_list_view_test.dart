@@ -103,7 +103,9 @@ void main() {
     });
     link.state = LinkState.signIn;
     await showList(tester);
-    expect(find.byType(ListTile), findsNothing);
+    // The sign-in card is the only row: the kept list shows nothing.
+    expect(find.byType(ListTile), findsOneWidget);
+    expect(find.widgetWithText(ListTile, 'Unsynced'), findsOneWidget);
     await tester.tap(find.byTooltip('Login'));
     await tester.pumpAndSettle();
     link.state = LinkState.open;

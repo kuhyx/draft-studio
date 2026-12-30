@@ -6,8 +6,8 @@ import 'package:draft_studio/src/draft_link.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Says that a sign-in is missing, or that this build knows no way.
-class LinkBanner extends StatelessWidget {
-  /// Creates the banner for [state].
+class LinkCard extends StatelessWidget {
+  /// Creates the card for [state].
   const new({
     required this.state,
     required this.link,
@@ -46,20 +46,21 @@ class LinkBanner extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => state == LinkState.signIn
-      ? AppBanner(
-          'Unsynced',
-          tone: AppPillTone.warning,
-          icon: Icons.lock_outline,
-          action: IconButton(
-            tooltip: 'Login',
-            onPressed: () => _signIn(context),
-            icon: const Icon(Icons.login),
-          ),
-        )
-      : const AppBanner(
-          'Local',
-          tone: AppPillTone.warning,
-          icon: Icons.cloud_off,
-        );
+  Widget build(BuildContext context) => AppCard(
+    padding: EdgeInsets.zero,
+    child: ListTile(
+      leading: Icon(
+        state == LinkState.signIn ? Icons.lock_outline : Icons.cloud_off,
+        color: AppPillTone.warning.color,
+      ),
+      title: Text(state == LinkState.signIn ? 'Unsynced' : 'Local'),
+      trailing: state == LinkState.signIn
+          ? IconButton(
+              tooltip: 'Login',
+              onPressed: () => _signIn(context),
+              icon: const Icon(Icons.login),
+            )
+          : null,
+    ),
+  );
 }

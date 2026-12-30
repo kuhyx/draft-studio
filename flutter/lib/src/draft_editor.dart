@@ -15,7 +15,7 @@ import 'package:draft_studio/src/edits.dart';
 import 'package:draft_studio/src/exports.dart';
 import 'package:draft_studio/src/held_card.dart';
 import 'package:draft_studio/src/history_sheet.dart';
-import 'package:draft_studio/src/link_banner.dart';
+import 'package:draft_studio/src/link_card.dart';
 import 'package:draft_studio/src/models.dart';
 import 'package:draft_studio/src/notice.dart';
 import 'package:draft_studio/src/picture_refs.dart';
@@ -236,8 +236,8 @@ class _DraftEditorState extends State<DraftEditor> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     spacing: AppSpacing.md,
                     children: [
-                      if (LinkBanner.isNeeded(_link))
-                        LinkBanner(
+                      if (LinkCard.isNeeded(_link))
+                        LinkCard(
                           state: _link,
                           link: widget.link,
                           onOpen: () => unawaited(_refresh()),

@@ -9,7 +9,7 @@ import 'package:draft_studio/src/draft_api.dart';
 import 'package:draft_studio/src/draft_link.dart';
 import 'package:draft_studio/src/draft_parts.dart';
 import 'package:draft_studio/src/draft_studio_view.dart';
-import 'package:draft_studio/src/link_banner.dart';
+import 'package:draft_studio/src/link_card.dart';
 import 'package:draft_studio/src/models.dart';
 import 'package:draft_studio/src/notice.dart';
 import 'package:material_ui/material_ui.dart';
@@ -182,17 +182,22 @@ class _DraftListViewState extends State<DraftListView> {
       child: ListView(
         padding: const EdgeInsets.all(AppSpacing.md),
         children: [
-          if (LinkBanner.isNeeded(_link))
-            LinkBanner(
+          if (LinkCard.isNeeded(_link))
+            LinkCard(
               state: _link,
               link: widget.link,
               onOpen: () => unawaited(_load()),
             ),
           if (_trouble case final trouble?)
-            AppBanner(
-              trouble.text,
-              tone: AppPillTone.warning,
-              icon: Icons.cloud_off,
+            AppCard(
+              padding: EdgeInsets.zero,
+              child: ListTile(
+                leading: Icon(
+                  Icons.cloud_off,
+                  color: AppPillTone.warning.color,
+                ),
+                title: Text(trouble.text),
+              ),
             ),
           if (items.isEmpty && _link == LinkState.open && _trouble == null)
             const EmptyState(
