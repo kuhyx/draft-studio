@@ -245,7 +245,7 @@ void main() {
         ]),
       }),
     );
-    expect(find.textContaining('small model on the phone'), findsOneWidget);
+    expect(find.text('Check'), findsOneWidget);
     await _leave(tester);
   });
 }

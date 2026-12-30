@@ -67,7 +67,7 @@ void main() {
     );
     expect(find.bySemanticsIdentifier('asks'), findsOne);
     // The card's, and the written page's: the draft names its writer too.
-    expect(find.textContaining('small model on the phone'), findsNWidgets(2));
+    expect(find.text('Check'), findsNWidgets(2));
     expect(
       tester.getTopLeft(find.text('what?')).dy,
       lessThan(tester.getTopLeft(find.text('why?')).dy),
