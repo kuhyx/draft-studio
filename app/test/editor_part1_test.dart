@@ -1,17 +1,17 @@
 import 'dart:async';
 import 'dart:ui';
 
+import 'editor_part1_kit.dart';
+
+import 'package:draft_studio/drawings.dart';
 import 'package:draft_studio_app/src/editor_scope.dart';
 import 'package:draft_studio_app/src/editor_tools.dart';
 import 'package:draft_studio_app/src/editor_tools_actions.dart';
-import 'package:draft_studio_app/src/icons.dart';
 import 'package:draft_studio_app/src/intake_form.dart';
 import 'package:draft_studio_app/src/studio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-
-import 'editor_part1_kit.dart';
 
 Finder field(String label) => find.descendant(
   of: button(label),

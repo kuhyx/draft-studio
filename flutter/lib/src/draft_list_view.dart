@@ -119,9 +119,9 @@ class _DraftListViewState extends State<DraftListView> {
   Future<void> _delete(DraftItem item) async {
     final isSure = await confirmDestructive(
       context,
-      title: 'Move this draft to the trash?',
+      title: 'Trash',
       message: item.title,
-      confirmLabel: 'Move',
+      confirmLabel: 'Trash',
     );
     if (!isSure || !mounted) return;
     await _call((api) async {
@@ -142,21 +142,24 @@ class _DraftListViewState extends State<DraftListView> {
           children: [
             Row(
               children: [
-                IconButton(
-                  tooltip: 'Look for news',
-                  onPressed: _isBusy ? null : () => unawaited(_load()),
-                  icon: const Icon(Icons.refresh),
+                AppTip(
+                  word: 'Refresh',
+                  demo: AppDemo.sync,
+                  child: IconButton(
+                    onPressed: _isBusy ? null : () => unawaited(_load()),
+                    icon: const Icon(Icons.refresh),
+                  ),
                 ),
                 const Spacer(),
                 IconButton(
-                  tooltip: 'New mail',
+                  tooltip: 'Mail',
                   onPressed: _isBusy
                       ? null
                       : () => unawaited(_create(isMail: true)),
                   icon: const Icon(Icons.mail_outline),
                 ),
                 IconButton(
-                  tooltip: 'New text',
+                  tooltip: 'Text',
                   onPressed: _isBusy
                       ? null
                       : () => unawaited(_create(isMail: false)),
@@ -194,8 +197,8 @@ class _DraftListViewState extends State<DraftListView> {
           if (items.isEmpty && _link == LinkState.open && _trouble == null)
             const EmptyState(
               icon: Icons.edit_note,
-              title: 'No drafts',
-              message: 'Start a mail or a text with the buttons above.',
+              title: 'Empty',
+              message: '',
             ),
           for (final item in items)
             ListTile(
@@ -210,10 +213,13 @@ class _DraftListViewState extends State<DraftListView> {
               ),
               subtitle: Text(momentOf(context, item.updated)),
               onTap: () => unawaited(_open(item)),
-              trailing: IconButton(
-                tooltip: 'Move to the trash',
-                onPressed: _isBusy ? null : () => unawaited(_delete(item)),
-                icon: const Icon(Icons.delete_outline),
+              trailing: AppTip(
+                word: 'Trash',
+                demo: AppDemo.remove,
+                child: IconButton(
+                  onPressed: _isBusy ? null : () => unawaited(_delete(item)),
+                  icon: const Icon(Icons.delete_outline),
+                ),
               ),
             ),
         ],

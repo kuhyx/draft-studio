@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:design_system/design_system.dart';
+import 'package:draft_studio/drawings.dart';
 import 'package:draft_studio/web.dart';
 import 'package:draft_studio_app/src/buttons.dart';
-import 'package:draft_studio_app/src/icons.dart';
 import 'package:draft_studio_app/src/status.dart';
 import 'package:draft_studio_app/src/studio.dart';
 import 'package:draft_studio_app/src/studio_bar.dart';
@@ -64,7 +64,7 @@ class _ListPageState extends State<ListPage> {
   });
 
   /// A draft with nothing in it gets no name: the page shows no text of its
-  /// own, so not the phone's "Empty draft" either.
+  /// own, so not the phone's "Empty" either.
   static _Entry _entry(Object? row) {
     final draft = DraftItem.fromJson(row);
     final json = row! as Map<String, Object?>;

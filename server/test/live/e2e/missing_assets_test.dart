@@ -49,19 +49,19 @@ void main() {
     // Claude answers with text plus a link to an image nobody uploaded: the
     // proposal keeps the text, the link is cut, and the span pulses.
     await env().propose('beta gamma', '[fakeimg]');
-    final pulse = await b.seen(
-      (shot) => shot.painted(_warning, inside: field),
-      what: 'the pulse',
-    );
+    // The ring is there at once, the glyph fades in: the pulse is both.
+    final glyphFrom = words[2].x + words[2].w + 10;
+    final pulse = await b.seen((shot) {
+      final seen = shot.painted(_warning, inside: field);
+      if (seen == null) return null;
+      return seen.box.x + seen.box.w > glyphFrom ? seen : null;
+    }, what: 'the pulse with its glyph');
     expect(await b.js('document.body.dataset.signal'), 'stripped');
     expect(await b.js('document.body.dataset.status'), 'saved');
     await b.screenshot('stripped-signal-1920');
     // The ring is around "beta gamma"; the glyph follows on the same line.
     expect(pulse.box.x, inExclusiveRange(words[0].x + words[0].w, words[1].x));
-    expect(
-      pulse.box.x + pulse.box.w,
-      greaterThan(words[2].x + words[2].w + 10),
-    );
+    expect(pulse.box.x + pulse.box.w, greaterThan(glyphFrom));
     expect(pulse.box.y, greaterThanOrEqualTo(0));
     expect(pulse.box.y + pulse.box.h, lessThanOrEqualTo(1080));
     expect(await env().inserts(), [' rewritten']);

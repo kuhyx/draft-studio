@@ -1,137 +1,104 @@
 /// Short words for the owner about what just happened.
 library;
 
+import 'package:material_ui/material_ui.dart';
+
 /// Something he must hear once.
 enum DraftNotice {
   /// The connection gave up before Claude did.
-  stillWorking('Claude still works on it. The answer will appear here.'),
+  stillWorking('Working', Icons.hourglass_top),
 
   /// A screenshot waits for a permission or a login.
-  held('Claude needs you before he can take a screenshot. See what he asks.'),
+  held('Held', Icons.pan_tool_outlined),
 
   /// What waited is here.
-  landed('Claude has his screenshots. His answer is here.'),
+  landed('Answered', Icons.done_all),
 
   /// What waited is here, but not all of it.
-  shotMissing('Claude answered, but a picture is missing in his text.'),
+  shotMissing('Incomplete', Icons.broken_image_outlined),
 
   /// He can log in now.
-  loginOpen('The login window is open on your PC. Claude goes on after it.'),
+  loginOpen('Opened', Icons.login),
 
   /// One browser at a time.
-  profileBusy(
-    'Another screenshot or login runs on your PC. Try again in a moment.',
-    isError: true,
-  ),
+  profileBusy('Busy', Icons.hourglass_top, isError: true),
 
   /// His own edit came first.
-  dropped('You changed that text meanwhile. Ask Claude again.', isError: true),
+  dropped('Edited', Icons.edit_off_outlined, isError: true),
 
   /// Claude has nothing to change.
-  unchanged('Claude would change nothing here.'),
+  unchanged('Unchanged', Icons.drag_handle),
 
   /// The Gmail draft is there.
-  inGmail('It is in your Gmail drafts. Send it from there.'),
+  inGmail('Gmail', Icons.mark_email_read_outlined),
 
   /// The text is on the clipboard.
-  copied('Copied. Paste it into WhatsApp.'),
+  copied('Copied', Icons.copy),
 
   /// An older text is in place.
-  restored('That text is back. Undo returns to the newer one.'),
+  restored('Restored', Icons.restore),
 
   /// The PC did not answer.
-  offline(
-    'Your PC does not answer. Your text is safe on this device.',
-    isError: true,
-  ),
+  offline('Offline', Icons.cloud_off, isError: true),
 
   /// Only the PC does that.
-  needsPc('That needs your PC.'),
+  needsPc('PC', Icons.computer),
 
   /// The job went out once and nobody saw its end.
-  pcMayHaveIt(
-    'Your PC may already have this. Wait until it answers again.',
-    isError: true,
-  ),
+  pcMayHaveIt('Pending', Icons.schedule_send, isError: true),
 
   /// Claude on the phone asks for a login.
-  phoneLogin(
-    'Your PC does not answer. Open Claude Phone and log in, then try again.',
-    isError: true,
-  ),
+  phoneLogin('Login', Icons.login, isError: true),
 
   /// The subscription is used up.
-  phoneLimit(
-    'Your PC does not answer and Claude is at its limit. Try again later.',
-    isError: true,
-  ),
+  phoneLimit('Limit', Icons.hourglass_disabled, isError: true),
 
   /// The phone has no network either.
-  phoneOffline(
-    'No PC and no network. Connect, or download the small model in Claude '
-    'Phone.',
-    isError: true,
-  ),
+  phoneOffline('Disconnected', Icons.signal_wifi_off, isError: true),
 
   /// Claude Phone was never set up.
-  phoneSetup(
-    'Your PC does not answer. Open Claude Phone to set it up.',
-    isError: true,
-  ),
+  phoneSetup('Setup', Icons.build_outlined, isError: true),
 
   /// The small model is not there.
-  phoneNoModel(
-    'Your PC does not answer. Download the small model in Claude Phone.',
-    isError: true,
-  ),
+  phoneNoModel('Model', Icons.download, isError: true),
 
   /// Claude Phone is being updated.
-  phoneUpdating(
-    'Claude Phone is updating. Try again in a few minutes.',
-    isError: true,
-  ),
+  phoneUpdating('Updating', Icons.system_update, isError: true),
 
   /// Only Claude can take a text this long.
-  phoneTooLong(
-    'Your PC does not answer, Claude on the phone could not, and this text is '
-    'too long for the small model. Try a selection.',
-    isError: true,
-  ),
+  phoneTooLong('Long', Icons.content_cut, isError: true),
 
   /// The phone failed.
-  phoneFailed(
-    'Your PC does not answer and the phone could not. Try again.',
-    isError: true,
-  ),
+  phoneFailed('Failed', Icons.phonelink_erase, isError: true),
 
   /// Claude failed.
-  claude('Claude could not answer. Your text is unchanged.', isError: true),
+  claude('Unanswered', Icons.error_outline, isError: true),
 
   /// Gmail failed.
-  gmail('The Gmail draft could not be saved.', isError: true),
+  gmail('Unsaved', Icons.mail_lock, isError: true),
 
   /// Only approved text leaves.
-  notApproved('Approve the text first.', isError: true),
+  notApproved('Unapproved', Icons.how_to_reg_outlined, isError: true),
 
   /// A mail needs somebody to go to.
-  noRecipient('Add a recipient first.', isError: true),
+  noRecipient('Recipient', Icons.person_add_alt, isError: true),
 
   /// The text links a picture that is not there.
-  missingAsset('A picture of this draft is missing.', isError: true),
+  missingAsset('Missing', Icons.broken_image_outlined, isError: true),
 
   /// The server knows no such kind of file.
-  badImage('This file is not a PNG, JPEG, GIF or WebP picture.', isError: true),
+  badImage('Unsupported', Icons.image_not_supported_outlined, isError: true),
 
   /// More than the server takes.
-  tooLarge('This is too large. 10 MB is the most.', isError: true),
+  tooLarge('>10 MB', Icons.cloud_upload_outlined, isError: true),
 
   /// Another device changed the draft.
-  stale('The draft just changed. Look at it and try again.', isError: true),
+  stale('Changed', Icons.sync_problem, isError: true),
 
   /// Anything else.
-  failed('Something went wrong. Your text is unchanged.', isError: true);
+  failed('Error', Icons.error_outline, isError: true);
 
-  new(this.text, {this.isError = false});
+  new(this.text, this.icon, {this.isError = false});
 
   /// The notice for the server's error [code].
   factory fromCode(String code) => switch (code) {
@@ -161,8 +128,11 @@ enum DraftNotice {
     _ => phoneFailed,
   };
 
-  /// The words.
+  /// The one word.
   final String text;
+
+  /// The picture beside the word.
+  final IconData icon;
 
   /// Whether something failed.
   final bool isError;

@@ -164,9 +164,13 @@ int _placeIn(String shown, int at) {
 
 /// Selects [start] to [end] and asks [instruction] about it.
 Future<void> askChange(Env env, int start, int end, String instruction) async {
-  await env.textShown();
-  final shown = await env.shownText();
-  await env.select(_placeIn(shown, start), _placeIn(shown, end));
+  await env.written();
+  var shown = await env.shownText();
+  // A picture that lands while the keys go out moves every place after it.
+  for (var before = ''; shown != before; shown = await env.b.focusedText()) {
+    before = shown;
+    await env.select(_placeIn(shown, start), _placeIn(shown, end));
+  }
   await env.b.click('#change');
   await env.b.wait(
     "window.__e2e.focused()?.tagName === 'TEXTAREA' && "

@@ -1,8 +1,7 @@
 import 'dart:async';
 
+import 'package:draft_studio/drawings.dart';
 import 'package:draft_studio_app/src/held_cards.dart';
-import 'package:draft_studio_app/src/icon_paths.dart';
-import 'package:draft_studio_app/src/icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';

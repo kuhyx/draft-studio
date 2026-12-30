@@ -19,21 +19,21 @@ void main() {
       baseOffset: 4,
       extentOffset: 7,
     );
-    await tap(tester, 'Ask Claude a question');
+    await tap(tester, 'Ask');
     expect(find.text('two'), findsOneWidget);
     // The field lost the focus, so the mark is drawn by hand.
     expect(parts(tester)[1].$1, 'two');
     expect(parts(tester)[1].$2!.backgroundColor, isNotNull);
-    await tap(tester, 'Send to Claude');
+    await tap(tester, 'Send');
     expect(server.asks, isEmpty, reason: 'there is no question yet');
     await tester.enterText(find.byType(TextField).last, 'Why?');
-    await tap(tester, 'Send to Claude');
+    await tap(tester, 'Send');
     expect(server.asks.single['span'], 'two');
     expect(find.text('Because.'), findsOneWidget);
     expect(find.text('Why?'), findsOneWidget);
-    expect(find.byTooltip('Send to Claude'), findsNothing);
+    expect(find.byTooltip('Send'), findsNothing);
 
-    await say(tester, 'Ask Claude a question', 'And now?');
+    await say(tester, 'Ask', 'And now?');
     // The newest answer comes first.
     expect(
       tester.getTopLeft(find.text('And now?')).dy,
@@ -44,10 +44,10 @@ void main() {
 
   testWidgets('a question can be about all, or not be asked', (tester) async {
     await show(tester);
-    await tap(tester, 'Ask Claude a question');
-    expect(find.text('The whole text'), findsOneWidget);
+    await tap(tester, 'Ask');
+    expect(find.text('Everything'), findsOneWidget);
     await tap(tester, 'Cancel');
-    expect(find.text('The whole text'), findsNothing);
+    expect(find.text('Everything'), findsNothing);
     expect(server.asks, isEmpty);
     await close(tester);
   });
@@ -63,19 +63,19 @@ void main() {
         'stripped': ['assets/no.png'],
       });
     };
-    await say(tester, 'Let Claude rewrite', 'With a picture');
+    await say(tester, 'Rewrite', 'With a picture');
     expect(find.text(DraftNotice.shotMissing.text), findsOneWidget);
-    expect(find.text("Claude's changes"), findsOneWidget);
+    expect(find.text('Changes'), findsOneWidget);
     // There is an answer, so nothing waits to be sent again.
-    expect(find.byTooltip('Send to Claude'), findsNothing);
+    expect(find.byTooltip('Send'), findsNothing);
     await close(tester);
   });
 
   testWidgets('takes a change but for the words he left out', (tester) async {
     await show(tester);
     server.rewrite = (_) => 'ONE two THREE';
-    await say(tester, 'Let Claude rewrite', 'Louder');
-    expect(find.text("Claude's changes"), findsOneWidget);
+    await say(tester, 'Rewrite', 'Louder');
+    expect(find.text('Changes'), findsOneWidget);
     expect(parts(tester).first.$2!.decorationStyle, TextDecorationStyle.wavy);
     TapGestureRecognizer wordTap(String word) {
       TapGestureRecognizer? found;
@@ -100,9 +100,9 @@ void main() {
     expect(tester.widget<IconButton>(take).onPressed, isNull);
     wordTap('THREE').onTap!();
     await tester.pump();
-    await tap(tester, 'Take this change');
+    await tap(tester, 'Accept');
     expect(controller(tester).text, 'one two THREE');
-    expect(find.text("Claude's changes"), findsNothing);
+    expect(find.text('Changes'), findsNothing);
     await close(tester);
   });
 
@@ -125,15 +125,15 @@ void main() {
       extentOffset: 7,
     );
     server.rewrite = (_) => '2';
-    await say(tester, 'Let Claude rewrite', '');
+    await say(tester, 'Rewrite', '');
     controller(tester).selection = const TextSelection.collapsed(offset: 0);
-    await tap(tester, 'Ask for other words');
+    await tap(tester, 'Change');
     expect(find.text('two'), findsOneWidget);
     server.rewrite = (request) => '${request['previous']}!';
     await tester.enterText(find.byType(TextField).last, 'Louder');
-    await tap(tester, 'Send to Claude');
+    await tap(tester, 'Send');
     expect(server.proposals.single['replacement'], '2!');
-    await tap(tester, 'Drop this change');
+    await tap(tester, 'Reject');
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(server.proposals, isEmpty);
@@ -148,9 +148,9 @@ void main() {
       ..proposals.single['missing'] = ['shot'];
     await tester.pump(DraftEditor.every);
     await tester.pumpAndSettle();
-    expect(find.byTooltip('A screenshot is missing here'), findsOneWidget);
-    await tap(tester, 'Ask for other words');
-    expect(find.text('The new words'), findsOneWidget);
+    expect(find.byTooltip('Missing'), findsOneWidget);
+    await tap(tester, 'Change');
+    expect(find.text('Insertion'), findsOneWidget);
     await close(tester);
   });
 
@@ -158,9 +158,9 @@ void main() {
     await show(tester);
     final wait = Completer<http.Response?>();
     server.before = (path, _) => path.endsWith('ask') ? wait.future : null;
-    await tap(tester, 'Ask Claude a question');
+    await tap(tester, 'Ask');
     await tester.enterText(find.byType(TextField).last, 'Why?');
-    await tester.tap(find.byTooltip('Send to Claude'));
+    await tester.tap(find.byTooltip('Send'));
     await tester.pump();
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
     await tester.tap(field('Text'));
@@ -168,7 +168,7 @@ void main() {
     wait.complete(null);
     await tester.pumpAndSettle();
     expect(find.byType(LinearProgressIndicator), findsNothing);
-    expect(find.textContaining('Look below your text'), findsOneWidget);
+    expect(find.text('Answered'), findsOneWidget);
     await close(tester);
   });
 
@@ -176,10 +176,10 @@ void main() {
     await show(tester);
     server.before = (path, _) =>
         path.endsWith('propose') ? reply({'error': 'claude'}, 502) : null;
-    await say(tester, 'Let Claude rewrite', 'Shorter');
+    await say(tester, 'Rewrite', 'Shorter');
     expect(find.text(DraftNotice.claude.text), findsOneWidget);
     expect(find.text('Shorter'), findsOneWidget);
-    expect(find.byTooltip('Send to Claude'), findsOneWidget);
+    expect(find.byTooltip('Send'), findsOneWidget);
     await close(tester);
   });
 
@@ -187,9 +187,9 @@ void main() {
     await show(tester);
     final wait = Completer<http.Response?>();
     server.before = (path, _) => path.endsWith('ask') ? wait.future : null;
-    await tap(tester, 'Ask Claude a question');
+    await tap(tester, 'Ask');
     await tester.enterText(find.byType(TextField).last, 'Why?');
-    await tester.tap(find.byTooltip('Send to Claude'));
+    await tester.tap(find.byTooltip('Send'));
     await tester.pump();
     await tester.pumpWidget(const SizedBox());
     wait.complete(null);

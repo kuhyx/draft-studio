@@ -208,7 +208,7 @@ class DraftItem {
           _ => '',
         },
         isMail: kind == 'mail',
-        title: names.firstOrNull ?? 'Empty draft',
+        title: names.firstOrNull ?? 'Empty',
         updated: DateTime.fromMillisecondsSinceEpoch((seconds * 1000).round()),
         lang: switch (json['lang']) {
           final String lang => lang,

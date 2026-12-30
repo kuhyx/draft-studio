@@ -1,5 +1,5 @@
 import 'package:design_system/design_system.dart';
-import 'package:draft_studio_app/src/icons.dart';
+import 'package:draft_studio/drawings.dart';
 import 'package:draft_studio_app/src/studio.dart';
 import 'package:draft_studio_app/src/tips.dart';
 import 'package:material_ui/material_ui.dart';
@@ -58,7 +58,10 @@ class LineButton extends StatelessWidget {
   final bool busy;
 
   Widget _button() {
-    final face = busy ? const AppProgress.small() : LineIcon(icon);
+    // The bar's own role would replace the button's, and its id on the web.
+    final face = busy
+        ? const ExcludeSemantics(child: AppProgress.small())
+        : LineIcon(icon);
     if (look == LineButtonLook.primary) {
       return FilledButton(
         autofocus: autofocus,

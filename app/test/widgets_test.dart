@@ -1,9 +1,10 @@
+import 'dart:ui' show SemanticsRole;
+
 import 'package:design_system/design_system.dart';
+import 'package:draft_studio/drawings.dart';
 import 'package:draft_studio_app/src/app.dart';
 import 'package:draft_studio_app/src/browser.dart';
 import 'package:draft_studio_app/src/buttons.dart';
-import 'package:draft_studio_app/src/icon_paths.dart';
-import 'package:draft_studio_app/src/icons.dart';
 import 'package:draft_studio_app/src/router.dart';
 import 'package:draft_studio_app/src/status.dart';
 import 'package:draft_studio_app/src/studio_bar.dart';
@@ -61,6 +62,9 @@ void main() {
     await tester.tap(find.bySemanticsIdentifier('off'));
     expect(presses, 2);
     expect(find.byType(AppProgress), findsOneWidget);
+    // The bar's role would make it a progress bar, no button any more.
+    final busy = tester.getSemantics(find.bySemanticsIdentifier('busy'));
+    expect(busy.getSemanticsData().role, SemanticsRole.none);
     expect(
       tester.getSemantics(find.bySemanticsIdentifier('go')),
       matchesSemantics(

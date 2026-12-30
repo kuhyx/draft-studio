@@ -83,19 +83,17 @@ class StatusButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (icon, tip) = switch (status) {
-      DraftStatus.local => (Icons.cloud_queue, 'Only on this device so far'),
+      DraftStatus.local => (Icons.cloud_queue, 'Local'),
       DraftStatus.saving => (Icons.cloud_upload_outlined, 'Saving'),
-      DraftStatus.saved => (Icons.cloud_done_outlined, 'Saved on your PC'),
-      DraftStatus.offline => (
-        Icons.cloud_off,
-        'Only on this device: your PC does not answer',
-      ),
-      DraftStatus.refused => (
-        Icons.sync_problem,
-        'Only on this device: Draft Studio refused it',
-      ),
+      DraftStatus.saved => (Icons.cloud_done_outlined, 'Saved'),
+      DraftStatus.offline => (Icons.cloud_off, 'Offline'),
+      DraftStatus.refused => (Icons.sync_problem, 'Refused'),
     };
-    return IconButton(tooltip: tip, onPressed: onPressed, icon: Icon(icon));
+    return AppTip(
+      word: tip,
+      demo: AppDemo.sync,
+      child: IconButton(onPressed: onPressed, icon: Icon(icon)),
+    );
   }
 }
 

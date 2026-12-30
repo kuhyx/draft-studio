@@ -1,13 +1,13 @@
 import 'dart:async';
 
 import 'package:design_system/design_system.dart';
+import 'package:draft_studio/drawings.dart';
 import 'package:draft_studio/web.dart';
 import 'package:draft_studio_app/src/buttons.dart';
 import 'package:draft_studio_app/src/editor_scope.dart';
 import 'package:draft_studio_app/src/held_parts.dart';
 import 'package:draft_studio_app/src/held_rows.dart';
 import 'package:draft_studio_app/src/held_state.dart';
-import 'package:draft_studio_app/src/icons.dart';
 import 'package:draft_studio_app/src/studio.dart';
 import 'package:draft_studio_app/src/tips.dart';
 import 'package:material_ui/material_ui.dart';
@@ -31,37 +31,45 @@ class HeldRequestView extends StatelessWidget {
     final (icon, label) = reasonOf(request.reason);
     final shot = Tip(
       label: 'enlarge',
-      child: AppCard(
-        key: Key('zoom-${request.id}'),
-        padding: EdgeInsets.zero,
-        onTap: () => unawaited(showShot(context, editor, request.id)),
-        child: Semantics(
-          identifier: 'enlarge',
-          label: Studio.wordsOf(context).label('enlarge'),
-          child: AspectRatio(
-            aspectRatio: 16 / 10,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                ShotImage(editor, request, fit: BoxFit.cover),
-                Align(
-                  alignment: AlignmentDirectional.bottomEnd,
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.xs),
-                    // The same tap as the picture, which names it already.
-                    child: ExcludeFocus(
-                      child: ExcludeSemantics(
-                        child: IconButton(
-                          style: AppButton.filled(AppButtonTone.onImage),
-                          onPressed: () =>
-                              unawaited(showShot(context, editor, request.id)),
-                          icon: const LineIcon('expand'),
+      // One button with its name: the card alone would be a nameless one.
+      child: MergeSemantics(
+        child: AppCard(
+          key: Key('zoom-${request.id}'),
+          padding: EdgeInsets.zero,
+          onTap: () => unawaited(showShot(context, editor, request.id)),
+          child: Semantics(
+            identifier: 'enlarge',
+            label: Studio.wordsOf(context).label('enlarge'),
+            child: AspectRatio(
+              aspectRatio: 16 / 10,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  // The bar of a loading picture would make the button a
+                  // progress bar, and the web loses its id when that ends.
+                  ExcludeSemantics(
+                    child: ShotImage(editor, request, fit: BoxFit.cover),
+                  ),
+                  Align(
+                    alignment: AlignmentDirectional.bottomEnd,
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.xs),
+                      // The same tap as the picture, which names it already.
+                      child: ExcludeFocus(
+                        child: ExcludeSemantics(
+                          child: IconButton(
+                            style: AppButton.filled(AppButtonTone.onImage),
+                            onPressed: () => unawaited(
+                              showShot(context, editor, request.id),
+                            ),
+                            icon: const LineIcon('expand'),
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

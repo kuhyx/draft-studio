@@ -1,13 +1,13 @@
 import 'dart:async';
 
 import 'package:design_system/design_system.dart';
+import 'package:draft_studio/drawings.dart';
 import 'package:draft_studio/web.dart';
 import 'package:draft_studio_app/src/buttons.dart';
 import 'package:draft_studio_app/src/editor_field.dart';
 import 'package:draft_studio_app/src/editor_scope.dart';
 import 'package:draft_studio_app/src/editor_tools_actions.dart';
 import 'package:draft_studio_app/src/history_sheet.dart';
-import 'package:draft_studio_app/src/icons.dart';
 import 'package:draft_studio_app/src/studio.dart';
 import 'package:draft_studio_app/src/studio_bar.dart';
 import 'package:material_ui/material_ui.dart';

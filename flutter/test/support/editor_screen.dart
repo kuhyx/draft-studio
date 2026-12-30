@@ -90,7 +90,7 @@ Future<void> more(WidgetTester tester, String line) async {
 Future<void> say(WidgetTester tester, String tip, String words) async {
   await tap(tester, tip);
   await tester.enterText(find.byType(TextField).last, words);
-  await tap(tester, 'Send to Claude');
+  await tap(tester, 'Send');
 }
 
 /// The styled parts of the text field.

@@ -3,6 +3,7 @@ library;
 
 import 'package:design_system/design_system.dart';
 import 'package:draft_studio/src/draft_session.dart';
+import 'package:draft_studio/src/tip_demo.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Two icons; one tap turns them into a field for the words to Claude.
@@ -42,15 +43,21 @@ class AskBar extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       spacing: AppSpacing.md,
       children: [
-        IconButton.filledTonal(
-          tooltip: 'Ask Claude a question',
-          onPressed: () => onOpen(DraftJob.ask),
-          icon: const Icon(Icons.question_answer_outlined),
+        DemoTip(
+          label: 'ask',
+          word: 'Ask',
+          child: IconButton.filledTonal(
+            onPressed: () => onOpen(DraftJob.ask),
+            icon: const Icon(Icons.question_answer_outlined),
+          ),
         ),
-        IconButton.filledTonal(
-          tooltip: 'Let Claude rewrite',
-          onPressed: () => onOpen(DraftJob.rewrite),
-          icon: const Icon(Icons.auto_fix_high),
+        DemoTip(
+          label: 'rewrite',
+          word: 'Rewrite',
+          child: IconButton.filledTonal(
+            onPressed: () => onOpen(DraftJob.rewrite),
+            icon: const Icon(Icons.auto_fix_high),
+          ),
         ),
       ],
     ),
@@ -60,7 +67,7 @@ class AskBar extends StatelessWidget {
       spacing: AppSpacing.xs,
       children: [
         Text(
-          about ?? 'The whole text',
+          about ?? 'Everything',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: Theme.of(context).textTheme.bodySmall,
@@ -76,9 +83,7 @@ class AskBar extends StatelessWidget {
                 maxLines: 4,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(
-                  hintText: job == DraftJob.ask
-                      ? 'Your question'
-                      : 'What to change (optional)',
+                  hintText: job == DraftJob.ask ? 'Question' : 'Changes',
                 ),
               ),
             ),
@@ -88,7 +93,7 @@ class AskBar extends StatelessWidget {
               icon: const Icon(Icons.close),
             ),
             IconButton(
-              tooltip: 'Send to Claude',
+              tooltip: 'Send',
               onPressed: onSend,
               icon: const Icon(Icons.send),
             ),

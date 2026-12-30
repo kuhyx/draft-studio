@@ -347,7 +347,7 @@ void main() {
     await show(tester);
     cut();
     link.state = LinkState.offline;
-    await say(tester, 'Ask Claude a question', 'Why?');
+    await say(tester, 'Ask', 'Why?');
     expect(find.byType(AnsweredByLabel), findsOneWidget);
     await close(tester);
   });

@@ -1,8 +1,8 @@
 import 'dart:convert';
 
 import 'package:design_system/design_system.dart';
+import 'package:draft_studio/drawings.dart';
 import 'package:draft_studio_app/src/buttons.dart';
-import 'package:draft_studio_app/src/tip_demo.dart';
 import 'package:draft_studio_app/src/tip_place.dart';
 import 'package:draft_studio_app/src/tips.dart';
 import 'package:flutter/services.dart';
@@ -189,6 +189,8 @@ void main() {
       'change',
       'acceptHunk',
       'rejectHunk',
+      'acceptAll',
+      'rejectAll',
     });
   });
 }

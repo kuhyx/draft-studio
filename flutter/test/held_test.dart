@@ -50,25 +50,28 @@ Future<void> news(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-VoidCallback? pressed(WidgetTester tester, String label) => tester
-    .widget<ButtonStyleButton>(
-      find.ancestor(
-        of: find.text(label),
-        matching: find.bySubtype<ButtonStyleButton>(),
-      ),
-    )
-    .onPressed;
+Finder button(Finder of) =>
+    find.ancestor(of: of, matching: find.bySubtype<ButtonStyleButton>());
+
+VoidCallback? pressed(WidgetTester tester, Finder of) =>
+    tester.widget<ButtonStyleButton>(button(of)).onPressed;
+
+/// Denies every write still open; the word alone is also on each write.
+Finder get denyRest => find.ancestor(
+  of: find.byIcon(Icons.remove_done),
+  matching: find.bySubtype<TextButton>(),
+);
 
 void main() {
   setUpScreen();
 
   test('reads what the server says, and nothing else', () {
     for (final (reason, word) in [
-      ('deny-list', 'harm'),
-      ('submit', 'sends a form'),
-      ('input', 'type'),
-      ('form-submit', 'send a form'),
-      ('new-one', 'send something'),
+      ('deny-list', 'Blocked'),
+      ('submit', 'Submits'),
+      ('input', 'Types'),
+      ('form-submit', 'Form'),
+      ('new-one', 'Request'),
     ]) {
       final listing = readHeld({
         'held': [
@@ -119,18 +122,21 @@ void main() {
         ),
       ];
     await show(tester);
-    expect(find.text('Claude waits for you'), findsOneWidget);
+    expect(find.text('Waiting'), findsOneWidget);
     expect(find.text('About: two'), findsOneWidget);
-    expect(find.textContaining('DELETE https://a.b/2 (the'), findsOneWidget);
-    expect(find.byTooltip('This picture is missing'), findsOneWidget);
-    expect(pressed(tester, 'Send'), isNull);
+    expect(
+      find.textContaining('DELETE https://a.b/2 (preflight)'),
+      findsOneWidget,
+    );
+    expect(find.byTooltip('Missing'), findsOneWidget);
+    expect(pressed(tester, find.text('Send')), isNull);
     await press(tester, find.text('Allow').first);
     await press(tester, find.text('Allow').first);
     await press(tester, find.text('Allow').first);
-    expect(pressed(tester, 'Send'), isNull);
+    expect(pressed(tester, find.text('Send')), isNull);
     await press(tester, find.text('Deny').at(1));
-    await press(tester, find.text('Allow the rest'));
-    expect(pressed(tester, 'Allow the rest'), isNull);
+    await press(tester, find.byIcon(Icons.done_all));
+    expect(pressed(tester, find.byIcon(Icons.done_all)), isNull);
     expect(server.decided, isEmpty);
     await press(tester, find.text('Send'));
     expect(server.decided.single.$1, 'captures/r1/grant');
@@ -140,7 +146,7 @@ void main() {
         ['PUT', 'https://a.b/3'],
       ],
     });
-    expect(find.text('Claude waits for you'), findsNothing);
+    expect(find.text('Waiting'), findsNothing);
     await close(tester);
   });
 
@@ -158,18 +164,18 @@ void main() {
     );
     server.held = [card()];
     await show(tester);
-    expect(find.text('About the whole text'), findsOneWidget);
-    await press(tester, find.text('Allow the rest'));
+    expect(find.text('Everything'), findsOneWidget);
+    await press(tester, find.byIcon(Icons.done_all));
     await press(tester, find.text('Send'));
     server.held = [card()];
     await news(tester);
-    await press(tester, find.text('Deny the rest'));
+    await press(tester, denyRest);
     await press(tester, find.text('Send'));
     server.held = [
       hold(requests: [request('r2', reason: 'submit')]),
     ];
     await news(tester);
-    expect(find.textContaining('sends a form: Zapisz'), findsOneWidget);
+    expect(find.textContaining('Submits: Zapisz'), findsOneWidget);
     await press(tester, find.text('Deny'));
     server.held = [
       hold(requests: [request('r3')]),
@@ -197,10 +203,10 @@ void main() {
     await show(tester);
     await press(tester, find.text('Allow'));
     expect(find.text(DraftNotice.profileBusy.text), findsOneWidget);
-    expect(find.text('Claude waits for you'), findsOneWidget);
+    expect(find.text('Waiting'), findsOneWidget);
     final answers = tester.widget<HeldCard>(find.byType(HeldCard)).answers;
     expect(answers.refusalOf('r1'), 'profile-busy');
-    ScaffoldMessenger.of(tester.element(find.text('Claude waits for you')))
+    ScaffoldMessenger.of(tester.element(find.text('Waiting')))
         .removeCurrentSnackBar();
     // He decided on the PC meanwhile.
     server.before = (path, _) {
@@ -210,7 +216,7 @@ void main() {
     };
     await press(tester, find.text('Allow'));
     expect(find.byType(SnackBar), findsNothing);
-    expect(find.text('Claude waits for you'), findsNothing);
+    expect(find.text('Waiting'), findsNothing);
     await close(tester);
   });
 
@@ -219,20 +225,20 @@ void main() {
       hold(login: ['https://panel.x.pl']),
     ];
     await show(tester);
-    const open = 'Open the login window on your PC';
+    const open = 'Login';
     await tap(tester, open);
     expect(server.logins, ['https://panel.x.pl']);
     expect(find.text(DraftNotice.loginOpen.text), findsOneWidget);
-    expect(find.textContaining('in the window on your PC'), findsOneWidget);
+    expect(find.byIcon(Icons.desktop_windows_outlined), findsOneWidget);
     // The window closed without a login.
     server.held = [
       hold(login: ['https://panel.x.pl'], tries: 1),
     ];
     await news(tester);
-    expect(find.textContaining('needs you logged in'), findsOneWidget);
+    expect(find.byIcon(Icons.lock_outline), findsOneWidget);
     server.onRetry = () => server.held = [hold(busy: true, tries: 2)];
-    await tap(tester, 'Try again');
-    expect(find.textContaining('Another screenshot runs'), findsOneWidget);
+    await tap(tester, 'Retry');
+    expect(find.text('Busy'), findsOneWidget);
     await close(tester);
   });
 
@@ -251,11 +257,11 @@ void main() {
     server.before = (path, body) => body.containsKey('retry')
         ? reply({'error': 'profile-busy'}, 409)
         : null;
-    await tap(tester, 'Try again');
+    await tap(tester, 'Retry');
     expect(find.text(DraftNotice.profileBusy.text), findsOneWidget);
     server.before = null;
-    await tap(tester, 'Do without this answer');
-    expect(find.text('Claude waits for you'), findsNothing);
+    await tap(tester, 'Skip');
+    expect(find.text('Waiting'), findsNothing);
     expect(server.held, isEmpty);
     await close(tester);
   });
@@ -286,13 +292,13 @@ void main() {
       ];
       return reply({'held': server.held.first}, 202);
     };
-    await say(tester, 'Let Claude rewrite', 'with a picture');
+    await say(tester, 'Rewrite', 'with a picture');
     expect(find.text(DraftNotice.held.text), findsOneWidget);
-    expect(find.text('Claude waits for you').hitTestable(), findsOneWidget);
+    expect(find.text('Waiting').hitTestable(), findsOneWidget);
     // Somebody decided it on the PC.
     server.held = [];
     await news(tester);
-    expect(find.text('Claude waits for you'), findsNothing);
+    expect(find.text('Waiting'), findsNothing);
     await close(tester);
   });
 
@@ -303,13 +309,10 @@ void main() {
       ]
       ..before = (path, _) => path.endsWith('shot') ? throw off : null;
     await show(tester);
-    expect(
-      find.byTooltip('Your PC does not answer: the picture is there'),
-      findsOneWidget,
-    );
+    expect(find.byTooltip('Offline'), findsOneWidget);
     server.before = (path, _) => path.endsWith('held') ? throw off : null;
     await news(tester);
-    expect(find.text('Claude waits for you'), findsOneWidget);
+    expect(find.text('Waiting'), findsOneWidget);
     await close(tester);
   });
 }

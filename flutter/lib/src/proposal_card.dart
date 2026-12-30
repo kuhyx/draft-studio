@@ -7,6 +7,7 @@ import 'package:draft_studio/src/edits.dart';
 import 'package:draft_studio/src/models.dart';
 import 'package:draft_studio/src/picture_refs.dart';
 import 'package:draft_studio/src/picture_strip.dart';
+import 'package:draft_studio/src/tip_demo.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phone_claude/phone_claude.dart' show AnsweredByLabel;
@@ -114,28 +115,37 @@ class _ProposalCardState extends State<ProposalCard> {
             AnsweredByLabel(by, languageCode: 'en'),
           if (proposal.missing.isNotEmpty)
             const Tooltip(
-              message: 'A screenshot is missing here',
+              message: 'Missing',
               child: Icon(Icons.image_not_supported_outlined),
             ),
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              IconButton(
-                tooltip: 'Drop this change',
-                onPressed: () => session.reject(proposal),
-                icon: const Icon(Icons.close),
+              DemoTip(
+                label: 'rejectHunk',
+                word: 'Reject',
+                child: IconButton(
+                  onPressed: () => session.reject(proposal),
+                  icon: const Icon(Icons.close),
+                ),
               ),
-              IconButton(
-                tooltip: 'Ask for other words',
-                onPressed: onChange,
-                icon: const Icon(Icons.auto_fix_high),
+              DemoTip(
+                label: 'change',
+                word: 'Change',
+                child: IconButton(
+                  onPressed: onChange,
+                  icon: const Icon(Icons.auto_fix_high),
+                ),
               ),
-              IconButton(
-                tooltip: 'Take this change',
-                onPressed: _leftOut.length == hunks.length
-                    ? null
-                    : () => session.accept(proposal, leftOut: {..._leftOut}),
-                icon: const Icon(Icons.check),
+              DemoTip(
+                label: 'acceptHunk',
+                word: 'Accept',
+                child: IconButton(
+                  onPressed: _leftOut.length == hunks.length
+                      ? null
+                      : () => session.accept(proposal, leftOut: {..._leftOut}),
+                  icon: const Icon(Icons.check),
+                ),
               ),
             ],
           ),

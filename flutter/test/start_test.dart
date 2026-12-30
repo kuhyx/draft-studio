@@ -36,17 +36,17 @@ void main() {
       };
     await show(tester, seed: listed);
     expect(field('Text'), findsNothing);
-    expect(find.byTooltip('Approve this text'), findsNothing);
-    final send = find.byTooltip('Send to Claude');
+    expect(find.byTooltip('Approve'), findsNothing);
+    final send = find.byTooltip('Send');
     await tester.tap(send);
     await tester.pumpAndSettle();
     expect(server.brief, '');
-    await tester.enterText(field('What do you need?'), ' A mail to Jan ');
+    await tester.enterText(field('Brief'), ' A mail to Jan ');
     await tester.pump();
     await tester.tap(send);
     await tester.pumpAndSettle();
     expect(server.brief, 'A mail to Jan');
-    expect(find.text('No answer'), findsOneWidget);
+    expect(find.text('Unanswered'), findsOneWidget);
     expect(find.text('May'), findsOneWidget);
     await tester.enterText(find.byType(TextField).first, 'A week');
     // Looking for news leaves the answer alone.
@@ -70,11 +70,11 @@ void main() {
       };
     await show(tester, seed: listed);
     expect(find.text('said before'), findsOneWidget);
-    await tap(tester, 'Send to Claude');
+    await tap(tester, 'Send');
     expect(find.text(DraftNotice.held.text), findsOneWidget);
     server.before = (path, _) =>
         path.endsWith('brief') ? reply({'error': 'claude'}, 502) : null;
-    await tap(tester, 'Send to Claude');
+    await tap(tester, 'Send');
     expect(find.text(DraftNotice.claude.text), findsOneWidget);
     await close(tester);
   });
@@ -96,7 +96,8 @@ void main() {
     await tester.pump(DraftEditor.every);
     await tester.pumpAndSettle();
     await more(tester, 'Language');
-    expect(find.text('pl'), findsOneWidget);
+    final field = tester.widget<EditableText>(find.byType(EditableText).last);
+    expect(field.controller.text, 'pl');
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     await close(tester);
@@ -105,12 +106,12 @@ void main() {
   testWidgets('a draft that was never here needs the PC', (tester) async {
     server.before = (_, _) => throw off;
     await show(tester, seed: listed);
-    expect(find.text('Your PC does not answer'), findsOneWidget);
+    expect(find.text('Offline'), findsOneWidget);
     expect(find.byTooltip('More'), findsNothing);
     server.before = (_, _) => reply({'error': 'not-found'}, 404);
     await tester.pump(DraftEditor.every);
     await tester.pumpAndSettle();
-    expect(find.text('This draft cannot be opened'), findsOneWidget);
+    expect(find.text('Gone'), findsOneWidget);
     await close(tester);
     link.state = LinkState.signIn;
     await tester.pumpWidget(

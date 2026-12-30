@@ -65,7 +65,7 @@ class PictureThumb extends StatelessWidget {
       builder: (context, now) => switch (now) {
         AsyncSnapshot(data: final bytes?) => _Picture(bytes),
         AsyncSnapshot(hasError: true) => const _Frame(
-          'Your PC does not answer: the picture is there',
+          'Offline',
           Icons.cloud_off,
         ),
         AsyncSnapshot(connectionState: ConnectionState.done) =>
@@ -105,7 +105,7 @@ class _Missing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const _Frame(
-    'This picture is missing',
+    'Missing',
     Icons.image_not_supported_outlined,
     tone: AppPillTone.danger,
   );

@@ -48,18 +48,17 @@ class LinkBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) => state == LinkState.signIn
       ? AppBanner(
-          'Sign in to save this on your PC and to ask Claude.',
+          'Unsynced',
           tone: AppPillTone.warning,
           icon: Icons.lock_outline,
           action: IconButton(
-            tooltip: 'Sign in',
+            tooltip: 'Login',
             onPressed: () => _signIn(context),
             icon: const Icon(Icons.login),
           ),
         )
       : const AppBanner(
-          'This version of the app cannot reach your PC. '
-          'Your text stays on this device.',
+          'Local',
           tone: AppPillTone.warning,
           icon: Icons.cloud_off,
         );

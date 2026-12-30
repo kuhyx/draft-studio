@@ -3,9 +3,9 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:design_system/design_system.dart';
+import 'package:draft_studio/drawings.dart';
 import 'package:draft_studio_app/src/browser.dart';
 import 'package:draft_studio_app/src/studio.dart';
-import 'package:draft_studio_app/src/tip_demo.dart';
 import 'package:draft_studio_app/src/tip_place.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';

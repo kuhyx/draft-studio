@@ -84,7 +84,7 @@ void main() {
     expect(box(), isEmpty);
     // It names the reason.
     final status = await b.find('#status-error-not-approved');
-    expect(status.name, contains('Approve'));
+    expect(status.name, contains('Unapproved'));
     await approve(id);
     await press('done');
     var drafts = box();

@@ -1,4 +1,4 @@
-import 'package:draft_studio_app/src/icon_paths.dart';
+import 'package:draft_studio/src/icon_paths.dart';
 import 'package:flutter/widgets.dart';
 
 final RegExp _token = RegExp(r'[a-zA-Z]|-?\d*\.?\d+');

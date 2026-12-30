@@ -48,7 +48,7 @@ class _BriefFormState extends State<BriefForm> {
         maxLines: null,
         keyboardType: TextInputType.multiline,
         textCapitalization: TextCapitalization.sentences,
-        decoration: const InputDecoration(labelText: 'What do you need?'),
+        decoration: const InputDecoration(labelText: 'Brief'),
       ),
       ListenableBuilder(
         listenable: _words,
@@ -110,7 +110,7 @@ class _IntakeFormState extends State<IntakeForm> {
         for (final (index, question) in widget.questions.indexed) ...[
           Text(question.text, style: theme.titleSmall),
           if (question.answer case final answer?)
-            Text(answer.isEmpty ? 'No answer' : answer)
+            Text(answer.isEmpty ? 'Unanswered' : answer)
           else
             TextField(
               key: ValueKey(index),
@@ -119,7 +119,7 @@ class _IntakeFormState extends State<IntakeForm> {
               maxLines: null,
               keyboardType: TextInputType.multiline,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(hintText: 'Your answer'),
+              decoration: const InputDecoration(hintText: 'Answer'),
             ),
         ],
         _SendButton(
@@ -143,10 +143,13 @@ class _SendButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Align(
     alignment: Alignment.centerRight,
-    child: IconButton.filled(
-      tooltip: 'Send to Claude',
-      onPressed: onPressed,
-      icon: const Icon(Icons.send),
+    child: AppTip(
+      word: 'Send',
+      demo: AppDemo.send,
+      child: IconButton.filled(
+        onPressed: onPressed,
+        icon: const Icon(Icons.send),
+      ),
     ),
   );
 }

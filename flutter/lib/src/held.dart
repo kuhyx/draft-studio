@@ -82,13 +82,13 @@ class HeldRequest {
   /// What the page wanted to send. Empty when a press itself was stopped.
   final List<HeldWrite> writes;
 
-  /// The reason in words.
+  /// The reason in one word.
   String get why => switch (reason) {
-    'deny-list' => 'Claude wants to press a button that may do harm:',
-    'submit' => 'Claude wants to press a button that sends a form:',
-    'input' => 'Claude wants to type into a field:',
-    'form-submit' => 'The page wants to send a form:',
-    _ => 'The page wants to send something:',
+    'deny-list' => 'Blocked',
+    'submit' => 'Submits',
+    'input' => 'Types',
+    'form-submit' => 'Form',
+    _ => 'Request',
   };
 }
 

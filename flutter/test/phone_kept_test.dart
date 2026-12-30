@@ -193,9 +193,9 @@ void main() {
     );
     await tester.pump();
     await tester.pump();
-    await tester.enterText(field('What do you need?'), 'A mail');
+    await tester.enterText(field('Brief'), 'A mail');
     await tester.pump();
-    final send = find.byTooltip('Send to Claude');
+    final send = find.byTooltip('Send');
     await tester.tap(send);
     await tester.tap(send);
     await tester.pump();

@@ -46,11 +46,7 @@ class HistorySheet extends StatelessWidget {
     child: FractionallySizedBox(
       heightFactor: 0.8,
       child: versions.isEmpty
-          ? const EmptyState(
-              icon: Icons.history,
-              title: 'No earlier texts',
-              message: 'Each save keeps the text it replaces.',
-            )
+          ? const EmptyState(icon: Icons.history, title: 'Empty', message: '')
           : ListView.separated(
               padding: const EdgeInsets.all(AppSpacing.md),
               itemCount: versions.length,
@@ -87,10 +83,13 @@ class _VersionCardState extends State<_VersionCard> {
                 style: Theme.of(context).textTheme.titleSmall,
               ),
             ),
-            IconButton(
-              tooltip: 'Bring this text back',
-              onPressed: () => Navigator.of(context).pop(widget.version),
-              icon: const Icon(Icons.restore),
+            AppTip(
+              word: 'Restore',
+              demo: AppDemo.undo,
+              child: IconButton(
+                onPressed: () => Navigator.of(context).pop(widget.version),
+                icon: const Icon(Icons.restore),
+              ),
             ),
           ],
         ),

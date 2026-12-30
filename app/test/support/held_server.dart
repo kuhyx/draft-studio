@@ -61,6 +61,9 @@ class HeldServer {
   List<Object?> held;
   String? refuse;
   Completer<void>? slow;
+
+  /// Holds the picture back until it completes.
+  Completer<void>? loading;
   final List<String> posts = [];
   List<Object?> history = [];
 
@@ -82,7 +85,7 @@ class HeldServer {
           '/api/drafts/a/restore': _decide,
         })
         ..hold = (path) => path.contains('captures') && path.endsWith('shot')
-            ? null
+            ? loading?.future
             : (path.endsWith('grant') ||
                       path.endsWith('login') ||
                       path.endsWith('restore')

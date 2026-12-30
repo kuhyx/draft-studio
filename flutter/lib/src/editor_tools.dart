@@ -52,26 +52,30 @@ class EditorTools extends StatelessWidget {
             onPressed: session.canRedo ? session.redo : null,
             icon: const Icon(Icons.redo),
           ),
-          IconButton(
-            tooltip: isApproved
-                ? 'Take the approval back'
-                : 'Approve this text',
-            isSelected: isApproved,
-            onPressed: jobs.contains(DraftJob.approve)
-                ? null
-                : () => unawaited(
-                    onDone(session.setApproved(approved: !isApproved)),
-                  ),
-            icon: const Icon(Icons.check_circle_outline),
-            selectedIcon: const Icon(Icons.check_circle),
+          AppTip(
+            word: isApproved ? 'Unapprove' : 'Approve',
+            demo: AppDemo.done,
+            child: IconButton(
+              isSelected: isApproved,
+              onPressed: jobs.contains(DraftJob.approve)
+                  ? null
+                  : () => unawaited(
+                      onDone(session.setApproved(approved: !isApproved)),
+                    ),
+              icon: const Icon(Icons.check_circle_outline),
+              selectedIcon: const Icon(Icons.check_circle),
+            ),
           ),
           if (session.seed.isMail)
-            IconButton(
-              tooltip: 'Put it in your Gmail drafts',
-              onPressed: jobs.contains(DraftJob.gmail)
-                  ? null
-                  : () => unawaited(onDone(session.toGmail())),
-              icon: const Icon(Icons.outgoing_mail),
+            AppTip(
+              word: 'Gmail',
+              demo: AppDemo.send,
+              child: IconButton(
+                onPressed: jobs.contains(DraftJob.gmail)
+                    ? null
+                    : () => unawaited(onDone(session.toGmail())),
+                icon: const Icon(Icons.outgoing_mail),
+              ),
             ),
         ],
         if (more.isNotEmpty)

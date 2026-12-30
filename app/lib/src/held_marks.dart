@@ -1,7 +1,7 @@
 import 'package:design_system/design_system.dart';
+import 'package:draft_studio/drawings.dart';
 import 'package:draft_studio_app/src/editor_scope.dart';
 import 'package:draft_studio_app/src/held_state.dart';
-import 'package:draft_studio_app/src/icons.dart';
 import 'package:draft_studio_app/src/text_marks.dart';
 import 'package:material_ui/material_ui.dart';
 

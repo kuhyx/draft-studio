@@ -146,7 +146,7 @@ class _DraftEditorState extends State<DraftEditor> {
     final scope = _scope;
     if (scope == null) return null;
     final words = _session.body.text.substring(scope.$1, scope.$2).trim();
-    return words.isEmpty ? 'The new words' : words.replaceAll('\n', ' ');
+    return words.isEmpty ? 'Insertion' : words.replaceAll('\n', ' ');
   }
 
   void _open(DraftJob job, {int? revised, String words = ''}) => setState(() {
@@ -184,7 +184,13 @@ class _DraftEditorState extends State<DraftEditor> {
   /// Leads to what came from Claude, but never away from his typing.
   void _showNews(GlobalKey key) {
     if (_focus.hasFocus) {
-      showToast(context, 'Claude answered. Look below your text.');
+      showMark(
+        context,
+        const Row(
+          spacing: AppSpacing.sm,
+          children: [Icon(Icons.arrow_downward), Text('Answered')],
+        ),
+      );
       return;
     }
     _lead(key);
@@ -203,8 +209,14 @@ class _DraftEditorState extends State<DraftEditor> {
     if (notice != null && mounted) _say(notice);
   }
 
-  void _say(DraftNotice notice) =>
-      (notice.isError ? showError : showToast)(context, notice.text);
+  void _say(DraftNotice notice) => showMark(
+    context,
+    Row(
+      spacing: AppSpacing.sm,
+      children: [Icon(notice.icon), Text(notice.text)],
+    ),
+    error: notice.isError,
+  );
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -264,22 +276,22 @@ class _DraftEditorState extends State<DraftEditor> {
       if (_session.phase == DraftPhase.written) ...[
         MenuLine(
           Icons.add_photo_alternate_outlined,
-          'Add a picture',
+          'Picture',
           () => unawaited(_do(pickPicture(_session, caret: () => _text.caret))),
         ),
         MenuLine(
           Icons.history,
-          'Earlier texts',
+          'History',
           () => unawaited(_do(pickVersion(context, _session))),
         ),
         MenuLine(
           Icons.content_copy,
-          'Copy for WhatsApp',
+          'WhatsApp',
           () => unawaited(_do(copyForWhatsapp(_session))),
         ),
         MenuLine(
           Icons.picture_as_pdf_outlined,
-          'Share as PDF',
+          'PDF',
           () => unawaited(_do(sharePdf(_session))),
         ),
       ],
@@ -317,7 +329,8 @@ class _DraftEditorState extends State<DraftEditor> {
     if (_session.held.list.isNotEmpty)
       _Section(
         key: _heldKey,
-        title: 'Claude waits for you',
+        title: 'Waiting',
+        icon: Icons.pan_tool_outlined,
         children: [
           for (final answer in _session.held.list)
             HeldCard(
@@ -335,13 +348,13 @@ class _DraftEditorState extends State<DraftEditor> {
   Widget _waiting() => switch (_session.status) {
     DraftStatus.offline => const EmptyState(
       icon: Icons.cloud_off,
-      title: 'Your PC does not answer',
-      message: 'This draft is not on this device yet.',
+      title: 'Offline',
+      message: '',
     ),
     DraftStatus.refused => const EmptyState(
       icon: Icons.delete_outline,
-      title: 'This draft cannot be opened',
-      message: 'It may be in the trash on your PC.',
+      title: 'Gone',
+      message: '',
     ),
     _ => const Center(child: AppProgress(semanticsLabel: 'Fetching the draft')),
   };
@@ -349,9 +362,9 @@ class _DraftEditorState extends State<DraftEditor> {
   Future<void> _askLang() async {
     final lang = await askLine(
       context,
-      title: 'Language of the text',
+      title: 'Language',
       value: _session.lang,
-      hint: 'Such as pl or en',
+      hint: 'pl',
     );
     if (lang != null && mounted) _session.setLang(lang);
   }
@@ -399,7 +412,8 @@ class _DraftEditorState extends State<DraftEditor> {
     if (_session.proposals.isNotEmpty)
       _Section(
         key: _changesKey,
-        title: "Claude's changes",
+        title: 'Changes',
+        icon: Icons.auto_fix_high,
         children: [
           for (final proposal in _session.proposals)
             ProposalCard(
@@ -413,22 +427,38 @@ class _DraftEditorState extends State<DraftEditor> {
     if (_session.asks.isNotEmpty)
       _Section(
         key: _answersKey,
-        title: "Claude's answers",
+        title: 'Answers',
+        icon: Icons.question_answer_outlined,
         children: [for (final ask in _session.asks.reversed) AnswerCard(ask)],
       ),
   ];
 }
 
 class _Section extends StatelessWidget {
-  const new({required this.title, required this.children, super.key});
+  const new({
+    required this.title,
+    required this.icon,
+    required this.children,
+    super.key,
+  });
 
   final String title;
+  final IconData icon;
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: AppSpacing.sm,
-    children: [SectionHeader(title), ...children],
+    children: [
+      Row(
+        spacing: AppSpacing.xs,
+        children: [
+          Icon(icon),
+          Flexible(child: SectionHeader(title)),
+        ],
+      ),
+      ...children,
+    ],
   );
 }

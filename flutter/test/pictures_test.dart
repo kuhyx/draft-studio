@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:draft_studio/src/draft_editor.dart';
 import 'package:draft_studio/src/notice.dart';
 import 'package:draft_studio/src/picture_refs.dart';
+import 'package:draft_studio/src/picture_strip.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
@@ -66,11 +67,11 @@ void main() {
 
   testWidgets('a chosen picture goes to the caret and shows', (tester) async {
     await show(tester);
-    await more(tester, 'Add a picture');
+    await more(tester, 'Picture');
     expect(server.assets, isEmpty);
     picker.file = XFile.fromData(dot, name: 'x.png', path: 'x.png');
     controller(tester).selection = const TextSelection.collapsed(offset: 4);
-    await more(tester, 'Add a picture');
+    await more(tester, 'Picture');
     await tester.pumpAndSettle(const Duration(seconds: 1));
     final name = server.assets.keys.single;
     expect(server.assets[name], dot);
@@ -87,20 +88,20 @@ void main() {
   testWidgets('says why a picture cannot be added', (tester) async {
     await show(tester);
     picker.error = PlatformException(code: 'no');
-    await more(tester, 'Add a picture');
+    await more(tester, 'Picture');
     expect(find.text(DraftNotice.failed.text), findsOneWidget);
     picker
       ..error = null
       ..file = XFile.fromData(Uint8List(maxPictureBytes + 1), path: 'x.png');
-    await more(tester, 'Add a picture');
+    await more(tester, 'Picture');
     expect(find.text(DraftNotice.tooLarge.text), findsOneWidget);
     picker.file = XFile.fromData(dot, path: 'x.png');
     server.before = (path, _) =>
         path.endsWith('assets') ? reply({'error': 'bad-image'}, 400) : null;
-    await more(tester, 'Add a picture');
+    await more(tester, 'Picture');
     expect(find.text(DraftNotice.badImage.text), findsOneWidget);
     server.before = (path, _) => path.endsWith('assets') ? reply(1) : null;
-    await more(tester, 'Add a picture');
+    await more(tester, 'Picture');
     expect(find.text(DraftNotice.failed.text), findsOneWidget);
     expect(server.text, 'one two three');
     await close(tester);
@@ -118,7 +119,7 @@ void main() {
     await tester.pump(DraftEditor.every);
     await tester.pumpAndSettle();
     await decode(tester);
-    expect(find.byTooltip('This picture is missing'), findsNWidgets(3));
+    expect(find.byTooltip('Missing'), findsNWidgets(3));
     expect(server.calls.where((call) => call.contains('x.png')), isEmpty);
     await close(tester);
   });
@@ -131,8 +132,10 @@ void main() {
       ..propose(0, 3, 'look ![](assets/a.png)')
       ..before = (path, _) => path.contains('/assets/') ? throw off : null;
     await show(tester);
-    final waits = find.byTooltip(
-      'Your PC does not answer: the picture is there',
+    // The pictures' own marks, not the one of the draft's state.
+    final waits = find.descendant(
+      of: find.byType(PictureThumb),
+      matching: find.byTooltip('Offline'),
     );
     // Under the text, and in what Claude would change.
     expect(waits, findsNWidgets(2));

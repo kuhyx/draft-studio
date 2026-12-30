@@ -1,7 +1,7 @@
 import 'dart:ui' show lerpDouble;
 
 import 'package:design_system/design_system.dart';
-import 'package:draft_studio_app/src/icons.dart';
+import 'package:draft_studio/src/icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Only these actions show a moving sample; every other tip is a word.
@@ -11,7 +11,59 @@ const Set<String> demoLabels = {
   'change',
   'acceptHunk',
   'rejectHunk',
+  'acceptAll',
+  'rejectAll',
 };
+
+/// A tooltip that draws what a tap on [child] does, over one [word]. The
+/// child gets no `tooltip` of its own.
+class DemoTip extends StatelessWidget {
+  /// Puts the sample of the action [label] over [child].
+  const new({
+    required this.label,
+    required this.word,
+    required this.child,
+    super.key,
+  });
+
+  /// One of [demoLabels].
+  final String label;
+
+  /// The one word under the drawing.
+  final String word;
+
+  /// The control.
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => RawTooltip(
+    semanticsTooltip: word,
+    hoverDelay: AppTip.hoverAfter,
+    ignorePointer: true,
+    positionDelegate: (at) => positionDependentBox(
+      size: at.overlaySize,
+      childSize: at.tooltipSize,
+      target: at.target,
+      verticalOffset: at.targetSize.height / 2 + AppSpacing.xs,
+      preferBelow: false,
+      margin: AppSpacing.xs,
+    ),
+    tooltipBuilder: (context, shown) => FadeTransition(
+      opacity: shown,
+      child: AppWell(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppSpacing.xs,
+          children: [
+            TipDemo(label),
+            Text(word, style: Theme.of(context).textTheme.bodyMedium),
+          ],
+        ),
+      ),
+    ),
+    child: child,
+  );
+}
 
 /// A small looping sample of what an editing action does to a text: bars that
 /// stand for words, never the user's draft.
@@ -150,7 +202,7 @@ class DemoPainter extends CustomPainter {
         markOpacity: _run(t, 45, 52),
         mark: Offset(_newX - 6.4 + _word * _run(t, 52, 78), -8.8),
       ),
-      'acceptHunk' => changed(
+      'acceptHunk' || 'acceptAll' => changed(
         oldColor: struck,
         oldWidth: _word * (1 - _run(t, 40, 65)),
         newWidth: _word,
@@ -189,11 +241,20 @@ class DemoPainter extends CustomPainter {
       Paint()..color = colors.surfaceContainer,
     );
     final newX = _oldX + now.oldWidth + 2.4;
-    bar(8, 0, _word, plain);
-    bar(_oldX, 0, now.oldWidth, now.oldColor);
-    bar(newX, 0, now.newWidth, now.newColor);
-    bar(newX + now.newWidth + 4, 0, _unit * 3, plain);
-    bar(8, 1, _unit * 9, plain);
+    void changedLine(double line) {
+      bar(8, line, _word, plain);
+      bar(_oldX, line, now.oldWidth, now.oldColor);
+      bar(newX, line, now.newWidth, now.newColor);
+      bar(newX + now.newWidth + 4, line, _unit * 3, plain);
+    }
+
+    changedLine(0);
+    // Accepting or rejecting all changes every line at once.
+    if (label == 'acceptAll' || label == 'rejectAll') {
+      changedLine(1);
+    } else {
+      bar(8, 1, _unit * 9, plain);
+    }
     bar(8, 2, now.answerWidth, colors.primary);
     if (now.markOpacity == 0) return;
     final center = now.mark + const Offset(_markSize / 2, _markSize / 2);
@@ -209,8 +270,8 @@ class DemoPainter extends CustomPainter {
     }
     IconPainter(
       switch (label) {
-        'acceptHunk' => 'check',
-        'rejectHunk' => 'x',
+        'acceptHunk' || 'acceptAll' => 'check',
+        'rejectHunk' || 'rejectAll' => 'x',
         _ => label,
       },
       now.markColor.withValues(alpha: now.markOpacity),

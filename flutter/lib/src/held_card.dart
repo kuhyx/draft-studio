@@ -37,16 +37,19 @@ class HeldCard extends StatelessWidget {
   String get _about => switch (answer.span) {
     (final from, final to) when from < to && to <= text.length =>
       'About: ${text.substring(from, to).replaceAll('\n', ' ')}',
-    _ => 'About the whole text',
+    _ => 'Everything',
   };
 
   @override
   Widget build(BuildContext context) {
     final isRunning = answers.isRunning(answer.id);
-    final retry = IconButton(
-      tooltip: 'Try again',
-      onPressed: isRunning ? null : () => onWork(answers.retry(answer)),
-      icon: const Icon(Icons.refresh),
+    final retry = AppTip(
+      word: 'Retry',
+      demo: AppDemo.sync,
+      child: IconButton(
+        onPressed: isRunning ? null : () => onWork(answers.retry(answer)),
+        icon: const Icon(Icons.refresh),
+      ),
     );
     return AppCard(
       child: Column(
@@ -68,33 +71,41 @@ class HeldCard extends StatelessWidget {
             ),
           for (final origin in answer.logins)
             _Line(
+              // A screen while the login window is open on the PC.
               answers.isLoggingIn(answer, origin)
-                  ? 'Log in to ${Uri.parse(origin).host} in the window on '
-                        'your PC.'
-                  : 'Claude needs you logged in to ${Uri.parse(origin).host}.',
+                  ? Icons.desktop_windows_outlined
+                  : Icons.lock_outline,
+              Uri.parse(origin).host,
               actions: [
-                IconButton(
-                  tooltip: 'Open the login window on your PC',
-                  onPressed: isRunning || answers.isLoggingIn(answer, origin)
-                      ? null
-                      : () => onWork(answers.login(answer, origin)),
-                  icon: const Icon(Icons.login),
+                AppTip(
+                  word: 'Login',
+                  demo: AppDemo.open,
+                  child: IconButton(
+                    onPressed: isRunning || answers.isLoggingIn(answer, origin)
+                        ? null
+                        : () => onWork(answers.login(answer, origin)),
+                    icon: const Icon(Icons.login),
+                  ),
                 ),
                 retry,
               ],
             ),
           if (answer.isBusy)
-            _Line('Another screenshot runs on your PC.', actions: [retry]),
+            _Line(Icons.hourglass_top, 'Busy', actions: [retry]),
           if (answer.failed.isNotEmpty)
             _Line(
-              'No screenshot could be taken: ${answer.failed.join(', ')}.',
+              Icons.broken_image_outlined,
+              'Failed: ${answer.failed.join(', ')}',
               actions: [
-                IconButton(
-                  tooltip: 'Do without this answer',
-                  onPressed: isRunning
-                      ? null
-                      : () => onWork(answers.dismiss(answer)),
-                  icon: const Icon(Icons.close),
+                AppTip(
+                  word: 'Skip',
+                  demo: AppDemo.remove,
+                  child: IconButton(
+                    onPressed: isRunning
+                        ? null
+                        : () => onWork(answers.dismiss(answer)),
+                    icon: const Icon(Icons.close),
+                  ),
                 ),
                 retry,
               ],
@@ -106,14 +117,17 @@ class HeldCard extends StatelessWidget {
 }
 
 class _Line extends StatelessWidget {
-  const new(this.words, {required this.actions});
+  const new(this.icon, this.words, {required this.actions});
 
+  final IconData icon;
   final String words;
   final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) => Row(
+    spacing: AppSpacing.xs,
     children: [
+      Icon(icon),
       Expanded(child: Text(words)),
       ...actions,
     ],
@@ -169,10 +183,17 @@ class _RequestState extends State<_Request> {
           spacing: AppSpacing.md,
           children: [
             PictureThumb(answers.shot(request)),
+            Icon(switch (request.reason) {
+              'deny-list' => Icons.block,
+              'submit' => Icons.send,
+              'input' => Icons.keyboard,
+              'form-submit' => Icons.dynamic_form_outlined,
+              _ => Icons.swap_horiz,
+            }),
             Expanded(
               child: Text(
                 request.writes.isEmpty
-                    ? '${request.why} ${request.detail}'
+                    ? '${request.why}: ${request.detail}'
                     : request.why,
               ),
             ),
@@ -193,7 +214,7 @@ class _RequestState extends State<_Request> {
           for (final (index, write) in request.writes.indexed) ...[
             Text(
               '${write.method} ${write.url}'
-              '${write.isPreflight ? ' (the page asks first if it may)' : ''}',
+              '${write.isPreflight ? ' (preflight)' : ''}',
             ),
             Align(
               alignment: AlignmentDirectional.centerEnd,
@@ -211,13 +232,23 @@ class _RequestState extends State<_Request> {
             ),
           ],
           _Buttons([
-            TextButton(
-              onPressed: _rest(isAllowed: false),
-              child: const Text('Deny the rest'),
+            AppTip(
+              word: 'Rest',
+              demo: AppDemo.select,
+              child: TextButton.icon(
+                onPressed: _rest(isAllowed: false),
+                icon: const Icon(Icons.remove_done),
+                label: const Text('Deny'),
+              ),
             ),
-            TextButton(
-              onPressed: _rest(isAllowed: true),
-              child: const Text('Allow the rest'),
+            AppTip(
+              word: 'Rest',
+              demo: AppDemo.select,
+              child: TextButton.icon(
+                onPressed: _rest(isAllowed: true),
+                icon: const Icon(Icons.done_all),
+                label: const Text('Allow'),
+              ),
             ),
             FilledButton(
               onPressed: _isLocked || _picks.contains(null)

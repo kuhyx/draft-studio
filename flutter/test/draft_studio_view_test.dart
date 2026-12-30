@@ -14,7 +14,7 @@ void main() {
 
   testWidgets('opens the draft and saves each edit', (tester) async {
     await show(tester);
-    expect(find.byTooltip('Saved on your PC'), findsOneWidget);
+    expect(find.byTooltip('Saved'), findsOneWidget);
     expect(server.text, 'one two three');
     await tester.enterText(field('To'), 'new@y.z');
     await tester.enterText(field('Subject'), 'Hi');
@@ -32,7 +32,7 @@ void main() {
       seed: const DraftSeed(key: 'a/t', text: 'note', isMail: false),
     );
     expect(field('To'), findsNothing);
-    expect(find.byTooltip('Put it in your Gmail drafts'), findsNothing);
+    expect(find.byTooltip('Gmail'), findsNothing);
     await close(tester);
   });
 
@@ -76,13 +76,13 @@ void main() {
 
   testWidgets('approves, and only then Gmail takes it', (tester) async {
     await show(tester);
-    await tap(tester, 'Put it in your Gmail drafts');
+    await tap(tester, 'Gmail');
     expect(find.text(DraftNotice.notApproved.text), findsOneWidget);
-    await tap(tester, 'Approve this text');
+    await tap(tester, 'Approve');
     expect(server.approved, isTrue);
-    await tap(tester, 'Put it in your Gmail drafts');
+    await tap(tester, 'Gmail');
     expect(find.text(DraftNotice.inGmail.text), findsOneWidget);
-    await tap(tester, 'Take the approval back');
+    await tap(tester, 'Unapprove');
     expect(server.approved, isFalse);
     await close(tester);
   });
@@ -94,10 +94,10 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     server.before = (path, _) => reply({'error': 'server'}, 500);
-    await tap(tester, 'Only on this device: your PC does not answer');
+    await tap(tester, 'Offline');
     server.before = null;
-    await tap(tester, 'Only on this device: Draft Studio refused it');
-    expect(find.byTooltip('Saved on your PC'), findsOneWidget);
+    await tap(tester, 'Refused');
+    expect(find.byTooltip('Saved'), findsOneWidget);
     expect(server.text, 'one two three four');
     await close(tester);
   });
@@ -107,13 +107,13 @@ void main() {
     await show(tester);
     await tester.enterText(field('Text'), 'mine');
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Only on this device so far'), findsOneWidget);
-    await tester.tap(find.byTooltip('Sign in'));
+    expect(find.byTooltip('Local'), findsOneWidget);
+    await tester.tap(find.byTooltip('Login'));
     await tester.pumpAndSettle();
     link.state = LinkState.open;
     await tester.tap(find.text('Let me in'));
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Sign in'), findsNothing);
+    expect(find.byTooltip('Login'), findsNothing);
     expect(server.text, 'mine');
     await close(tester);
   });
@@ -121,7 +121,7 @@ void main() {
   testWidgets('says when this build knows no way', (tester) async {
     link.state = LinkState.notConfigured;
     await show(tester);
-    expect(find.textContaining('cannot reach your PC'), findsOneWidget);
+    expect(find.text('Local'), findsOneWidget);
     await close(tester);
   });
 
@@ -151,28 +151,28 @@ void main() {
 
   testWidgets('brings an earlier text back', (tester) async {
     await show(tester);
-    await more(tester, 'Earlier texts');
-    expect(find.text('No earlier texts'), findsOneWidget);
+    await more(tester, 'History');
+    expect(find.text('Empty'), findsOneWidget);
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
     server.write('one\ntwo\nthree\nfour\nfive');
     server.write('something else');
     await tester.pump(DraftEditor.every);
     await tester.pumpAndSettle();
-    await more(tester, 'Earlier texts');
+    await more(tester, 'History');
     final long = find.text('one\ntwo\nthree\nfour\nfive');
     expect(tester.widget<Text>(long).maxLines, 3);
     await tester.tap(long);
     await tester.pump();
     expect(tester.widget<Text>(long).maxLines, isNull);
-    await tester.tap(find.byTooltip('Bring this text back').first);
+    await tester.tap(find.byTooltip('Restore').first);
     await tester.pumpAndSettle();
     expect(find.text(DraftNotice.restored.text), findsOneWidget);
     expect(controller(tester).text, 'one\ntwo\nthree\nfour\nfive');
     await tap(tester, 'Undo');
     expect(controller(tester).text, 'something else');
     server.before = (_, _) => throw off;
-    await more(tester, 'Earlier texts');
+    await more(tester, 'History');
     expect(find.text(DraftNotice.needsPc.text), findsOneWidget);
     await close(tester);
   });
@@ -212,7 +212,7 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await show(tester, size: const Size(320, 568));
-    await tap(tester, 'Ask Claude a question');
+    await tap(tester, 'Ask');
     expect(tester.takeException(), isNull);
     await close(tester);
   });

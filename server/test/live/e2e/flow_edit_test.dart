@@ -225,16 +225,16 @@ void main() {
     await b.type('[fail]');
     await b.click('#submit');
     final status = await b.find('#status-error-', contains: true, timeout: 15);
-    expect(status.name, startsWith('Claude could not'));
+    expect(status.name, startsWith('Unanswered'));
     // An icon alone was missed (2026-12-18): the sentence pops in the bubble,
     // and the place shows an alert.
     final bubble = await b.bubble();
     expect(bubble.label, 'error');
-    expect(bubble.text, startsWith('Claude could not'));
+    expect(bubble.text, startsWith('Unanswered'));
     expect(await b.js('document.body.dataset.signal'), 'failed');
     // `role=alert`: a screen reader says it without being asked.
     await b.wait(
-      "window.__said.some(s => s.startsWith('Claude could not'))",
+      "window.__said.some(s => s.startsWith('Unanswered'))",
       what: 'the alert said',
     );
     expect(await env().doc(), before);

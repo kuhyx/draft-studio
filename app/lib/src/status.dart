@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:design_system/design_system.dart';
+import 'package:draft_studio/drawings.dart';
 import 'package:draft_studio/web.dart';
-import 'package:draft_studio_app/src/icons.dart';
 import 'package:draft_studio_app/src/studio.dart';
 import 'package:draft_studio_app/src/tips.dart';
 import 'package:material_ui/material_ui.dart';

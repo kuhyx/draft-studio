@@ -27,12 +27,7 @@ void main() {
         item(id: 'd4'),
       ];
     await showList(tester);
-    for (final title in [
-      'A mail',
-      'First line',
-      'What he needs',
-      'Empty draft',
-    ]) {
+    for (final title in ['A mail', 'First line', 'What he needs', 'Empty']) {
       expect(find.text(title), findsOneWidget);
     }
     await tester.tap(find.text('A mail'));
@@ -42,24 +37,24 @@ void main() {
     server.drafts.removeLast();
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.text('Empty draft'), findsNothing);
+    expect(find.text('Empty'), findsNothing);
     await close(tester);
   });
 
   testWidgets('starts a mail and a text', (tester) async {
     server.phase = 'brief';
     await showList(tester);
-    expect(find.text('No drafts'), findsOneWidget);
-    await tap(tester, 'New mail');
-    expect(field('What do you need?'), findsOneWidget);
+    expect(find.text('Empty'), findsOneWidget);
+    await tap(tester, 'Mail');
+    expect(field('Brief'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await tap(tester, 'New text');
+    await tap(tester, 'Text');
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(server.drafts.map((draft) => draft['kind']), ['text', 'mail']);
     server.before = (_, _) => reply({'error': 'server'}, 500);
-    await tap(tester, 'New text');
+    await tap(tester, 'Text');
     expect(find.text(DraftNotice.failed.text), findsOneWidget);
     expect(find.byType(BackButton), findsNothing);
     await close(tester);
@@ -72,14 +67,14 @@ void main() {
     });
     server.drafts = [item(subject: 'A mail', key: 'app/one')];
     await showList(tester);
-    await tap(tester, 'Move to the trash');
+    await tap(tester, 'Trash');
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(find.text('A mail'), findsOneWidget);
-    await tap(tester, 'Move to the trash');
-    await tester.tap(find.text('Move'));
+    await tap(tester, 'Trash');
+    await tester.tap(find.text('Trash').last);
     await tester.pumpAndSettle();
-    expect(find.text('No drafts'), findsOneWidget);
+    expect(find.text('Empty'), findsOneWidget);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getKeys(), {'draft_studio.list'});
     await close(tester);
@@ -94,10 +89,10 @@ void main() {
     expect(find.text('A mail'), findsOneWidget);
     expect(find.text(DraftNotice.offline.text), findsOneWidget);
     server.before = (_, _) => reply({'drafts': 3});
-    await tap(tester, 'Look for news');
+    await tap(tester, 'Refresh');
     expect(find.text(DraftNotice.failed.text), findsOneWidget);
     link.state = LinkState.offline;
-    await tap(tester, 'Look for news');
+    await tap(tester, 'Refresh');
     expect(find.text(DraftNotice.offline.text), findsOneWidget);
     await close(tester);
   });
@@ -109,7 +104,7 @@ void main() {
     link.state = LinkState.signIn;
     await showList(tester);
     expect(find.byType(ListTile), findsNothing);
-    await tester.tap(find.byTooltip('Sign in'));
+    await tester.tap(find.byTooltip('Login'));
     await tester.pumpAndSettle();
     link.state = LinkState.open;
     server.drafts = [item(subject: 'A mail')];

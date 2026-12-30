@@ -95,7 +95,10 @@ extension Controls on Tab {
       await Future<void>.delayed(const Duration(milliseconds: 50));
     }
     await screenshot('missing');
-    final seen = [for (final n in await all()) '${n.role}:${n.name}'];
+    final seen = [
+      for (final n in await all())
+        '${n.role}:${n.name}${n.id.isEmpty ? '' : '#${n.id}'}',
+    ];
     throw StateError('no $what; the page has $seen');
   }
 

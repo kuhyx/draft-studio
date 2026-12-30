@@ -56,7 +56,7 @@ void main() {
     await pumpPage(tester, browser: browser, server: server);
     expect(find.text('Hello'), findsOneWidget);
     expect(find.text('First line'), findsOneWidget);
-    expect(find.text('Empty draft'), findsNothing);
+    expect(find.text('Empty'), findsNothing);
     expect(find.text('local 1000'), findsNWidgets(3));
     expect(browser.marks['ready'], '1');
     expect(browser.marks['status'], 'saved');

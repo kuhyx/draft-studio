@@ -127,7 +127,7 @@ void main() {
     await show(tester);
     server..before = (_, _) => throw off;
     link.state = LinkState.offline;
-    await say(tester, 'Let Claude rewrite', 'Digits');
+    await say(tester, 'Rewrite', 'Digits');
     expect(find.byType(AnsweredByLabel), findsOneWidget);
     await close(tester);
   });
@@ -142,7 +142,7 @@ void main() {
     link.state = LinkState.offline;
     await tester.enterText(find.byType(TextField).first, 'A mail');
     await tester.pump();
-    await tester.tap(find.byTooltip('Send to Claude'));
+    await tester.tap(find.byTooltip('Send'));
     await tester.pumpAndSettle();
     expect(find.byType(AnsweredByLabel), findsOneWidget);
     await close(tester);

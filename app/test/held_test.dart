@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' show SemanticsAction, SemanticsRole;
 
+import 'package:design_system/design_system.dart' show AppProgress;
 import 'package:draft_studio_app/src/held_cards.dart';
 import 'package:draft_studio_app/src/held_marks.dart';
 import 'package:draft_studio_app/src/history_sheet.dart';
@@ -235,6 +237,45 @@ void main() {
     await settle(tester);
     expect(find.byType(Dialog), findsNothing);
     expect(fake.posts, ['/api/captures/r1/grant {}']);
+  });
+
+  testWidgets('the picture is one button with a name', (tester) async {
+    await showHeld(
+      tester,
+      HeldServer([
+        answer(requests: [press()]),
+      ]),
+    );
+    // The merged data is what a browser or a screen reader gets.
+    final node = tester
+        .getSemantics(find.bySemanticsIdentifier('enlarge'))
+        .getSemanticsData();
+    expect(node.identifier, 'enlarge');
+    expect(node.label, isNotEmpty);
+    expect(node.flagsCollection.isButton, isTrue);
+    expect(node.hasAction(SemanticsAction.tap), isTrue);
+  });
+
+  testWidgets('the picture is a button while it loads too', (tester) async {
+    final fake = HeldServer([
+      answer(requests: [press()]),
+    ])..loading = Completer<void>();
+    await showHeld(tester, fake);
+    SemanticsRole role() => tester
+        .getSemantics(find.bySemanticsIdentifier('enlarge'))
+        .getSemanticsData()
+        .role;
+    final bar = find.descendant(
+      of: byKey('zoom-r1'),
+      matching: find.byType(AppProgress),
+    );
+    expect(bar, findsOneWidget);
+    // A role that changes makes a new element on the web, without its id.
+    expect(role(), SemanticsRole.none);
+    fake.loading!.complete();
+    await settle(tester);
+    expect(bar, findsNothing);
+    expect(role(), SemanticsRole.none);
   });
 
   testWidgets(

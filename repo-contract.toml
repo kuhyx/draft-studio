@@ -13,3 +13,8 @@ limits = "No built-in model: you paste your own chatbot's reply. No Gmail drafts
 
 [site_app.android]
 label = "Drafts"
+
+[one_word]
+names = ["draft studio", "Draft Studio"]
+content = ["app/lib/src/site/site_sample.dart", "server/lib/src/claude_fake.dart"]
+reason = "an invented sample draft the site opens with, and the fake Claude's reply for tests: draft text, not UI"
