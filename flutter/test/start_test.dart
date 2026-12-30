@@ -1,3 +1,4 @@
+import 'package:design_system/design_system.dart';
 import 'package:draft_studio/draft_studio.dart';
 import 'package:draft_studio/src/draft_editor.dart';
 import 'package:draft_studio/src/models.dart';
@@ -121,7 +122,7 @@ void main() {
     );
     await tester.pump();
     await tester.pump();
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(AppProgress), findsOneWidget);
     await close(tester);
   });
 }

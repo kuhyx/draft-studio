@@ -236,7 +236,7 @@ class _DraftEditorState extends State<DraftEditor> {
                 ),
               ),
               if (_session.jobs.isNotEmpty)
-                const LinearProgressIndicator(semanticsLabel: 'Working'),
+                const AppProgress(semanticsLabel: 'Working'),
               if (_session.phase == DraftPhase.written)
                 Padding(
                   padding: const EdgeInsets.all(AppSpacing.sm),
@@ -343,9 +343,7 @@ class _DraftEditorState extends State<DraftEditor> {
       title: 'This draft cannot be opened',
       message: 'It may be in the trash on your PC.',
     ),
-    _ => const Center(
-      child: CircularProgressIndicator(semanticsLabel: 'Fetching the draft'),
-    ),
+    _ => const Center(child: AppProgress(semanticsLabel: 'Fetching the draft')),
   };
 
   Future<void> _askLang() async {

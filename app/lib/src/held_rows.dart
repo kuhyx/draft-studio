@@ -93,8 +93,8 @@ class HeldRows extends StatelessWidget {
         ),
         LineButton(
           key: Key('send-$rid'),
-          icon: isSent ? 'spinner' : 'send',
-          spin: isSent,
+          icon: 'send',
+          busy: isSent,
           label: 'sendGrant',
           look: LineButtonLook.primary,
           onPressed: !all || isSent ? null : () => desk.send(request),

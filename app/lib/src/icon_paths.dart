@@ -29,7 +29,6 @@ const iconPaths = <String, String>{
   'xAll': 'M4 6l10 12M14 6 4 18;M14 9l6 6M20 9l-6 6',
   'gmail': 'M3 6h14v12H3z;m3 6 7 6 7-6;M17 15h5M19.5 12.5 22 15l-2.5 2.5',
   'alert': 'O12 12 9;M12 7v6M12 16.5v.01',
-  'spinner': 'M12 3a9 9 0 1 0 9 9',
   'to': 'O12 8 4;M4 21a8 8 0 0 1 16 0',
   'subject': 'M5 5h14M12 5v14',
   'lang':

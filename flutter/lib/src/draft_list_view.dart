@@ -164,8 +164,7 @@ class _DraftListViewState extends State<DraftListView> {
                 ),
               ],
             ),
-            if (_isBusy)
-              const LinearProgressIndicator(semanticsLabel: 'Working'),
+            if (_isBusy) const AppProgress(semanticsLabel: 'Working'),
             Expanded(child: _list(context)),
           ],
         ),

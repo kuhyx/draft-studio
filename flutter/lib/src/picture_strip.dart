@@ -70,9 +70,7 @@ class PictureThumb extends StatelessWidget {
         ),
         AsyncSnapshot(connectionState: ConnectionState.done) =>
           const _Missing(),
-        _ => const Center(
-          child: CircularProgressIndicator(semanticsLabel: 'Fetching'),
-        ),
+        _ => const Center(child: AppProgress(semanticsLabel: 'Fetching')),
       },
     ),
   );

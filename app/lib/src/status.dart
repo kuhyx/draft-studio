@@ -73,7 +73,7 @@ class StatusLine extends ValueNotifier<PageStatus> {
   void fail(String code) => value = PageStatus.error(code);
 }
 
-/// The status slot: a dot when saved, a spinner, a tick, or a red alert that
+/// The status slot: a dot when saved, a small bar, a tick, or a red alert that
 /// shakes and says its sentence. A lone red icon in the corner was missed.
 class StatusSlot extends StatefulWidget {
   /// Shows [line].
@@ -89,11 +89,8 @@ class StatusSlot extends StatefulWidget {
   State<StatusSlot> createState() => _StatusSlotState();
 }
 
-class _StatusSlotState extends State<StatusSlot> with TickerProviderStateMixin {
-  late final AnimationController _spin = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  );
+class _StatusSlotState extends State<StatusSlot>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _alarm = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 4800),
@@ -115,11 +112,6 @@ class _StatusSlotState extends State<StatusSlot> with TickerProviderStateMixin {
     final still = MediaQuery.disableAnimationsOf(context);
     final kind = widget.line.value.kind;
     Studio.of(context).browser.mark('status', kind.name);
-    if (kind == StatusKind.busy && !still) {
-      _spin.repeat();
-    } else {
-      _spin.stop();
-    }
     _calm?.cancel();
     if (kind != StatusKind.error) {
       _alarm.value = 1;
@@ -139,7 +131,6 @@ class _StatusSlotState extends State<StatusSlot> with TickerProviderStateMixin {
   void dispose() {
     widget.line.removeListener(_changed);
     _calm?.cancel();
-    _spin.dispose();
     _alarm.dispose();
     super.dispose();
   }
@@ -199,15 +190,7 @@ class _StatusSlotState extends State<StatusSlot> with TickerProviderStateMixin {
         child: switch (kind) {
           StatusKind.saved => _dot(AppPillTone.success),
           StatusKind.unsaved => _dot(AppPillTone.warning),
-          StatusKind.busy => Center(
-            child: RotationTransition(
-              turns: _spin,
-              child: LineIcon(
-                'spinner',
-                color: Theme.of(context).colorScheme.primary,
-              ),
-            ),
-          ),
+          StatusKind.busy => const AppProgress.small(),
           StatusKind.done => Center(
             child: LineIcon('check', color: colors.success),
           ),

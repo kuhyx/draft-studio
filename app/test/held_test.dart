@@ -154,7 +154,7 @@ void main() {
     expect(editor.status.value.code, 'offline');
   });
 
-  testWidgets('login: host, spinner, shake, retry', (tester) async {
+  testWidgets('login: host, small bar, shake, retry', (tester) async {
     final fake = HeldServer([
       answer(login: ['https://panel.example:8443', 'not an address']),
     ]);

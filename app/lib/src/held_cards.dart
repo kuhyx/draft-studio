@@ -54,8 +54,8 @@ class _HeldCard extends StatelessWidget {
     final busy = desk.isCalling('retry ${answer.id}');
     return LineButton(
       key: Key('$key-${answer.id}'),
-      icon: busy ? 'spinner' : 'retry',
-      spin: busy,
+      icon: 'retry',
+      busy: busy,
       label: 'retry',
       onPressed: busy ? null : () => desk.retry(answer),
     );
@@ -78,8 +78,8 @@ class _HeldCard extends StatelessWidget {
         children: [
           LineButton(
             key: Key('login-$key'),
-            icon: waiting ? 'spinner' : 'login',
-            spin: waiting,
+            icon: 'login',
+            busy: waiting,
             label: 'login',
             onPressed: waiting ? null : () => desk.login(answer, origin),
           ),

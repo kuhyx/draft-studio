@@ -147,8 +147,8 @@ class DecisionBar extends StatelessWidget {
         ),
         LineButton(
           key: Key('grant-${request.id}'),
-          icon: busy ? 'spinner' : 'check',
-          spin: busy,
+          icon: 'check',
+          busy: busy,
           label: 'allow',
           tone: AppButtonTone.success,
           onPressed: busy ? null : () => desk.decide(request, [true]),
@@ -185,7 +185,7 @@ class ShotImage extends StatelessWidget {
         errorBuilder: (_, _, _) => const Center(child: LineIcon('imageOff')),
       ),
       AsyncSnapshot(connectionState: ConnectionState.waiting) => const Center(
-        child: Spinning(child: LineIcon('spinner')),
+        child: AppProgress(),
       ),
       _ => const Center(child: LineIcon('imageOff')),
     },

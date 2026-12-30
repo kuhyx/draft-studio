@@ -26,7 +26,7 @@ class LineButton extends StatelessWidget {
     this.above = false,
     this.autofocus = false,
     this.pressed,
-    this.spin = false,
+    this.busy = false,
     super.key,
   });
 
@@ -54,12 +54,11 @@ class LineButton extends StatelessWidget {
   /// For a button that stays down: whether it is. Null for any other.
   final bool? pressed;
 
-  /// Its work is under way: the icon turns.
-  final bool spin;
+  /// Its work is under way: a small bar is in the icon's place.
+  final bool busy;
 
   Widget _button() {
-    final line = LineIcon(icon);
-    final face = spin ? Spinning(child: line) : line;
+    final face = busy ? const AppProgress.small() : LineIcon(icon);
     if (look == LineButtonLook.primary) {
       return FilledButton(
         autofocus: autofocus,
@@ -97,34 +96,4 @@ class LineButton extends StatelessWidget {
       ),
     ),
   );
-}
-
-/// Turns [child] around and around: something is under way.
-class Spinning extends StatefulWidget {
-  /// Turns [child].
-  const new({required this.child, super.key});
-
-  /// What turns.
-  final Widget child;
-
-  @override
-  State<Spinning> createState() => _SpinningState();
-}
-
-class _SpinningState extends State<Spinning>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _turns = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  )..repeat();
-
-  @override
-  void dispose() {
-    _turns.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) =>
-      RotationTransition(turns: _turns, child: widget.child);
 }

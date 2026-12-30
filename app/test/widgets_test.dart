@@ -46,9 +46,9 @@ void main() {
             onPressed: () {},
           ),
           const LineButton(
-            icon: 'spinner',
+            icon: 'check',
             label: 'busy',
-            spin: true,
+            busy: true,
             tone: AppButtonTone.success,
             onPressed: null,
           ),
@@ -60,7 +60,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.tap(find.bySemanticsIdentifier('off'));
     expect(presses, 2);
-    expect(find.byType(Spinning), findsOneWidget);
+    expect(find.byType(AppProgress), findsOneWidget);
     expect(
       tester.getSemantics(find.bySemanticsIdentifier('go')),
       matchesSemantics(
