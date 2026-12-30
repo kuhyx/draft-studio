@@ -108,12 +108,11 @@ class WebBrowser implements Browser {
   Stream<void> _leaving() {
     final out = StreamController<void>.broadcast();
     void tell(web.Event _) => out.add(null);
-    // Chrome tells of a moved cursor with the next frame, and a hidden page
-    // gets none: back here, words would go where the cursor was before. The
-    // engine lets go of its field on the blur itself, so this comes first.
-    void tellCursor(web.Event _) =>
-        web.document.dispatchEvent(web.Event('selectionchange'));
-    web.document.addEventListener('blur', tellCursor.toJS, true.toJS);
+    // A hidden page gets no next frame: back here, words would go where the
+    // cursor was before. The engine lets go of its field on the blur itself,
+    // so this comes first.
+    void blurred(web.Event _) => tellCursor();
+    web.document.addEventListener('blur', blurred.toJS, true.toJS);
     web.window.addEventListener('pagehide', tell.toJS);
     web.document.addEventListener('visibilitychange', tell.toJS);
     return out.stream;
@@ -135,6 +134,9 @@ class WebBrowser implements Browser {
 
   @override
   bool get hidden => web.document.visibilityState == 'hidden';
+
+  @override
+  void tellCursor() => web.document.dispatchEvent(web.Event('selectionchange'));
 
   @override
   late final Stream<IncomingFiles> files = _files();

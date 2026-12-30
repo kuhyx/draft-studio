@@ -181,6 +181,25 @@ void main() {
     await kit.close();
   });
 
+  testWidgets('an edit from elsewhere asks first where the cursor is', (
+    tester,
+  ) async {
+    final kit = DraftKit(tester);
+    await kit.open();
+    await kit.select(0);
+    // He moved the cursor to the end; the browser has not told of it yet.
+    kit.browser.cursor = () => tester.testTextInput.updateEditingValue(
+      TextEditingValue(
+        text: tester.testTextInput.editingState!['text']! as String,
+        selection: const TextSelection.collapsed(offset: 13),
+      ),
+    );
+    kit.editor.session.type('AAA one two three');
+    expect(kit.shown.selection, const TextSelection.collapsed(offset: 17));
+    await kit.settle();
+    await kit.close();
+  });
+
   testWidgets("what he types is his, inside Claude's words too", (
     tester,
   ) async {

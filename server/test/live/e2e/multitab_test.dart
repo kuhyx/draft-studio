@@ -116,6 +116,32 @@ void main() {
     expect(await _text(e, id), want);
   });
 
+  test('words from another tab leave a cursor that just moved', () async {
+    final e = env();
+    final other = await tab();
+    final id = await _draft(e, 'one two three');
+    await _open(e, e.b, id);
+    await _open(e, other, id);
+    // The tab keeps the focus, so no blur tells of its cursor.
+    await other.call('Emulation.setFocusEmulationEnabled', {'enabled': true});
+    await _caretAt(e, other, 0);
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    // A busy browser: its own word of the moved cursor comes too late.
+    await other.js(
+      "window.addEventListener('selectionchange', "
+      '(e) => { if (e.isTrusted) e.stopImmediatePropagation(); }, true)',
+    );
+    await _caretAt(e, other, 'one two three'.length);
+    await _typeAt(e, e.b, 0, 'AAA ');
+    await _shows(other, ['AAA']);
+    await other.front();
+    await other.type(' BBB');
+    const want = 'AAA one two three BBB';
+    expect(await _shows(other, ['AAA', 'BBB']), want);
+    await _savedOn(other, 'B saved');
+    expect(await _text(e, id), want);
+  });
+
   test('seven tabs of one browser all follow', () async {
     // Seven event streams would take all six HTTP/1.1 connections Chrome
     // allows: one tab holds the stream.

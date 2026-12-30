@@ -63,10 +63,13 @@ class _DraftTextState extends State<DraftText> {
   Browser get _browser => widget.editor.studio.browser;
 
   /// An edit from elsewhere reaches the field at once, not with the next
-  /// frame: a letter typed in between would take it back.
+  /// frame: a letter typed in between would take it back. The field first says
+  /// where its cursor is, or the words typed next go where it was before.
   void _follow() {
     final text = widget.editor.session.body.text;
-    if (text != _text.body) _text.follow(text);
+    if (text == _text.body) return;
+    _browser.tellCursor();
+    _text.follow(text);
   }
 
   void _focused() => setState(() {});

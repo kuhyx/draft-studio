@@ -90,6 +90,10 @@ abstract interface class Browser {
   /// Nobody can see the page now.
   bool get hidden;
 
+  /// Tells the app now where the cursor of its field is. By itself the browser
+  /// tells of a moved cursor only with its next frame.
+  void tellCursor();
+
   /// Pictures pasted into or dropped on the page.
   Stream<IncomingFiles> get files;
 

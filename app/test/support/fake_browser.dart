@@ -111,6 +111,12 @@ class FakeBrowser implements Browser {
   @override
   bool hidden = false;
 
+  /// What the page's field answers when it is asked for its cursor.
+  void Function()? cursor;
+
+  @override
+  void tellCursor() => cursor?.call();
+
   @override
   Stream<IncomingFiles> get files => incoming.stream;
 

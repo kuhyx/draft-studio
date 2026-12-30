@@ -105,6 +105,9 @@ class SiteBrowser implements Browser {
   bool get hidden => _inner.hidden;
 
   @override
+  void tellCursor() => _inner.tellCursor();
+
+  @override
   void language(String tag, {required bool isRtl}) =>
       _inner.language(tag, isRtl: isRtl);
 
