@@ -9,10 +9,10 @@ import 'package:draft_studio_app/src/editor_scope.dart';
 import 'package:draft_studio_app/src/editor_tools_actions.dart';
 import 'package:draft_studio_app/src/history_sheet.dart';
 import 'package:draft_studio_app/src/studio.dart';
-import 'package:draft_studio_app/src/studio_bar.dart';
+import 'package:draft_studio_app/src/tool_strip.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The bar of an open draft: back, kind and language, then undo, history and
+/// The controls of an open draft: back, kind and language, then undo, history and
 /// what can be done with the text.
 class EditorTools extends StatefulWidget {
   /// Shows it for [editor].
@@ -70,7 +70,7 @@ class _EditorToolsState extends State<EditorTools> {
       editor.textFocus.requestFocus();
     }
 
-    return StudioBar(
+    return ToolStrip(
       status: editor.status,
       lead: [
         LineButton(

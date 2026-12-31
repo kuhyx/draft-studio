@@ -18,11 +18,15 @@ class EditorTools extends StatelessWidget {
     required this.onRefresh,
     required this.onDone,
     required this.more,
+    this.leading,
     super.key,
   });
 
   /// The open draft.
   final DraftSession session;
+
+  /// Stands first, before the status.
+  final Widget? leading;
 
   /// Brings both sides together.
   final VoidCallback onRefresh;
@@ -39,6 +43,7 @@ class EditorTools extends StatelessWidget {
     final jobs = session.jobs;
     return Row(
       children: [
+        ?leading,
         StatusButton(status: session.status, onPressed: onRefresh),
         const Spacer(),
         if (session.phase == DraftPhase.written) ...[

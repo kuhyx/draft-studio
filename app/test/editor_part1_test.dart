@@ -191,7 +191,7 @@ void main() {
       'answers': ['mum', 'אמא'],
     });
     await settle(tester);
-    expect(textOf(tester, 1), '');
+    expect(textOf(tester, 0), '');
     expect(
       tester.widget<TextField>(field('answer-0')).focusNode!.hasFocus,
       isTrue,

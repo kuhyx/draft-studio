@@ -80,7 +80,9 @@ void main() {
     await decode(tester);
     await tap(tester, 'Enlarge');
     expect(find.byType(InteractiveViewer), findsOneWidget);
-    await tap(tester, 'Close');
+    // Android has its own way back, so the viewer draws no button.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
     expect(find.byType(InteractiveViewer), findsNothing);
     await close(tester);
   });

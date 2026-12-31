@@ -67,7 +67,8 @@ class _EditorPageState extends State<EditorPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => AppPage(
+    name: 'Draft',
     body: switch (_editor) {
       null => const SizedBox.shrink(),
       final editor => ListenableBuilder(
@@ -156,7 +157,6 @@ class EditorLayout extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        EditorTools(editor),
         if (editor.isMail) MailFields(editor),
         if (editor.session.startedBy case final by?)
           AnsweredByLabel(by, languageCode: 'en'),
@@ -168,6 +168,7 @@ class EditorLayout extends StatelessWidget {
             DraftPhase.written => _work(narrow: width <= 760, width: width),
           },
         ),
+        EditorTools(editor),
       ],
     );
   }

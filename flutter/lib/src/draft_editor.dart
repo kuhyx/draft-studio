@@ -28,13 +28,21 @@ import 'package:phone_claude/phone_claude.dart' show AnsweredByLabel;
 /// Shows [session] and keeps it in touch with the server behind [link].
 class DraftEditor extends StatefulWidget {
   /// Creates the editor.
-  const new({required this.session, required this.link, super.key});
+  const new({
+    required this.session,
+    required this.link,
+    this.leading,
+    super.key,
+  });
 
   /// The open draft.
   final DraftSession session;
 
   /// The way to the server.
   final DraftLink link;
+
+  /// Stands first in the tools.
+  final Widget? leading;
 
   /// How often to look for news while the app is on the screen.
   static const every = Duration(seconds: 15);
@@ -228,7 +236,6 @@ class _DraftEditorState extends State<DraftEditor> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _tools(),
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(AppSpacing.md),
@@ -249,6 +256,8 @@ class _DraftEditorState extends State<DraftEditor> {
               ),
               if (_session.jobs.isNotEmpty)
                 const AppProgress(semanticsLabel: 'Working'),
+              // Under the text, not over it: no bar on top of the page.
+              _tools(),
               if (_session.phase == DraftPhase.written)
                 Padding(
                   padding: const EdgeInsets.all(AppSpacing.sm),
@@ -269,6 +278,7 @@ class _DraftEditorState extends State<DraftEditor> {
   );
 
   Widget _tools() => EditorTools(
+    leading: widget.leading,
     session: _session,
     onRefresh: () => unawaited(_refresh()),
     onDone: _do,

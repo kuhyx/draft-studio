@@ -35,11 +35,31 @@ void main() {
     expect(controller(tester).text, 'Body');
     expect(server.calls, contains('open'));
     server.drafts.removeLast();
-    await tester.pageBack();
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('Empty'), findsNothing);
     await close(tester);
   });
+
+  testWidgets('a system without its own back gets one in the tools', (
+    tester,
+  ) async {
+    server.drafts = [item(subject: 'A mail')];
+    await showList(tester);
+    await tester.tap(find.text('A mail'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppBar), findsNothing);
+    final back = find.byType(BackButton);
+    expect(back, findsOneWidget);
+    expect(
+      tester.getTopLeft(back).dy,
+      greaterThan(tester.getCenter(find.byType(EditableText).first).dy),
+    );
+    await tester.tap(back);
+    await tester.pumpAndSettle();
+    expect(find.byType(BackButton), findsNothing);
+    await close(tester);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
   testWidgets('starts a mail and a text', (tester) async {
     server.phase = 'brief';
@@ -47,10 +67,10 @@ void main() {
     expect(find.text('Empty'), findsOneWidget);
     await tap(tester, 'Mail');
     expect(field('Brief'), findsOneWidget);
-    await tester.pageBack();
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     await tap(tester, 'Text');
-    await tester.pageBack();
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(server.drafts.map((draft) => draft['kind']), ['text', 'mail']);
     server.before = (_, _) => reply({'error': 'server'}, 500);

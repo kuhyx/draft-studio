@@ -32,8 +32,8 @@ class LinkCard extends StatelessWidget {
     final navigator = Navigator.of(context);
     navigator.push(
       MaterialPageRoute<void>(
-        builder: (_) => Scaffold(
-          appBar: AppBar(title: const Text('Draft Studio')),
+        builder: (_) => AppPage(
+          name: 'Draft Studio',
           body: link.signInPage(
             onOpen: () {
               navigator.pop();

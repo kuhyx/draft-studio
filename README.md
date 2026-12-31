@@ -63,8 +63,8 @@ The `flutter/` folder holds the draft view as a package.
 Your app shows this view on its own page.
 
 ```dart
-Scaffold(
-  appBar: AppBar(title: const Text('Mail')),
+AppPage(
+  name: 'Mail',
   body: DraftStudioView(
     seed: const DraftSeed(key: 'my-app/mail', text: 'Hello', to: 'a@b.c'),
     link: RelayLink.to(config),

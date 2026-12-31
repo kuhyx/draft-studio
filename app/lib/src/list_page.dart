@@ -6,7 +6,8 @@ import 'package:draft_studio/web.dart';
 import 'package:draft_studio_app/src/buttons.dart';
 import 'package:draft_studio_app/src/status.dart';
 import 'package:draft_studio_app/src/studio.dart';
-import 'package:draft_studio_app/src/studio_bar.dart';
+import 'package:draft_studio_app/src/tool_strip.dart';
+import 'package:kuhy_credit/kuhy_credit.dart';
 import 'package:material_ui/material_ui.dart';
 
 typedef _Entry = ({DraftItem draft, String title});
@@ -102,35 +103,36 @@ class _ListPageState extends State<ListPage> {
   @override
   Widget build(BuildContext context) {
     final narrow = MediaQuery.sizeOf(context).width <= 760;
-    return Scaffold(
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          StudioBar(
-            status: _status,
-            lead: [
-              LineButton(
-                icon: 'mailPlus',
-                label: 'newMail',
-                look: LineButtonLook.primary,
-                onPressed: () => unawaited(_create(isMail: true)),
-              ),
-              LineButton(
-                icon: 'textPlus',
-                label: 'newText',
-                look: LineButtonLook.primary,
-                onPressed: () => unawaited(_create(isMail: false)),
-              ),
-            ],
-          ),
-          Expanded(
-            child: ListView.separated(
-              padding: EdgeInsets.symmetric(
-                vertical: narrow ? AppSpacing.sm : AppSpacing.lg,
-              ),
-              itemCount: _drafts.length,
-              separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
-              itemBuilder: (context, at) => Center(
+    return AppPage(
+      name: 'Draft Studio',
+      actions: [
+        LineButton(
+          icon: 'mailPlus',
+          label: 'newMail',
+          look: LineButtonLook.primary,
+          onPressed: () => unawaited(_create(isMail: true)),
+        ),
+        LineButton(
+          icon: 'textPlus',
+          label: 'newText',
+          look: LineButtonLook.primary,
+          onPressed: () => unawaited(_create(isMail: false)),
+        ),
+        StatusSlot(_status),
+        const LocaleButton(),
+      ],
+      body: ListView.separated(
+        padding:
+            EdgeInsets.symmetric(
+              vertical: narrow ? AppSpacing.sm : AppSpacing.lg,
+            ) +
+            AppPage.room,
+        // The credit ends the list.
+        itemCount: _drafts.length + 1,
+        separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
+        itemBuilder: (context, at) => at == _drafts.length
+            ? const Center(child: KuhyCredit())
+            : Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 896),
                   child: Padding(
@@ -150,9 +152,6 @@ class _ListPageState extends State<ListPage> {
                   ),
                 ),
               ),
-            ),
-          ),
-        ],
       ),
     );
   }

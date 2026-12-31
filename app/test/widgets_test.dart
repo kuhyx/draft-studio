@@ -7,7 +7,7 @@ import 'package:draft_studio_app/src/browser.dart';
 import 'package:draft_studio_app/src/buttons.dart';
 import 'package:draft_studio_app/src/router.dart';
 import 'package:draft_studio_app/src/status.dart';
-import 'package:draft_studio_app/src/studio_bar.dart';
+import 'package:draft_studio_app/src/tool_strip.dart';
 import 'package:draft_studio_app/src/tips.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -173,29 +173,30 @@ void main() {
     await leave(tester, studio);
   });
 
-  testWidgets('the bar wraps on a phone and its button changes language', (
-    tester,
-  ) async {
-    for (final size in const [Size(400, 800), Size(1000, 600)]) {
-      final line = StatusLine();
-      addTearDown(line.dispose);
-      final (browser, studio) = await host(
-        tester,
-        StudioBar(
-          status: line,
-          lead: [LineButton(icon: 'check', label: 'go', onPressed: () {})],
-        ),
-        size: size,
-      );
-      await tester.tap(find.bySemanticsIdentifier('uiLocale'));
-      for (var i = 0; i < 5; i++) {
-        await tester.pump(const Duration(milliseconds: 10));
+  testWidgets(
+    'the tool strip wraps on a phone and its button changes language',
+    (tester) async {
+      for (final size in const [Size(400, 800), Size(1000, 600)]) {
+        final line = StatusLine();
+        addTearDown(line.dispose);
+        final (browser, studio) = await host(
+          tester,
+          ToolStrip(
+            status: line,
+            lead: [LineButton(icon: 'check', label: 'go', onPressed: () {})],
+          ),
+          size: size,
+        );
+        await tester.tap(find.bySemanticsIdentifier('uiLocale'));
+        for (var i = 0; i < 5; i++) {
+          await tester.pump(const Duration(milliseconds: 10));
+        }
+        expect(browser.stored.values, contains(isNotEmpty));
+        expect(studio.words.value.tag, isNotEmpty);
+        await leave(tester, studio);
       }
-      expect(browser.stored.values, contains(isNotEmpty));
-      expect(studio.words.value.tag, isNotEmpty);
-      await leave(tester, studio);
-    }
-  });
+    },
+  );
 
   testWidgets('a very wide screen draws larger', (tester) async {
     for (final (width, scale) in const [(1200.0, 1), (2500.0, 1.5)]) {

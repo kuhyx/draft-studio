@@ -12,6 +12,7 @@ import 'package:draft_studio/src/draft_studio_view.dart';
 import 'package:draft_studio/src/link_card.dart';
 import 'package:draft_studio/src/models.dart';
 import 'package:draft_studio/src/notice.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -107,9 +108,21 @@ class _DraftListViewState extends State<DraftListView> {
   Future<void> _open(DraftItem item) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => Scaffold(
-          appBar: AppBar(title: Text(item.title)),
-          body: DraftStudioView(seed: item.seed, link: widget.link),
+        // Not an AppPage: its floating back button would cover the ask bar.
+        // Where the system has no way back, the view's tools hold one.
+        builder: (context) => Semantics(
+          namesRoute: true,
+          explicitChildNodes: true,
+          label: item.title,
+          child: Scaffold(
+            body: DraftStudioView(
+              seed: item.seed,
+              link: widget.link,
+              leading: kIsWeb || defaultTargetPlatform != TargetPlatform.android
+                  ? const BackButton()
+                  : null,
+            ),
+          ),
         ),
       ),
     );
@@ -140,6 +153,9 @@ class _DraftListViewState extends State<DraftListView> {
         constraints: const BoxConstraints(maxWidth: kProseMaxWidth),
         child: Column(
           children: [
+            Expanded(child: _list(context)),
+            if (_isBusy) const AppProgress(semanticsLabel: 'Working'),
+            // Under the list, not over it: no bar on top of the page.
             Row(
               children: [
                 AppTip(
@@ -167,8 +183,6 @@ class _DraftListViewState extends State<DraftListView> {
                 ),
               ],
             ),
-            if (_isBusy) const AppProgress(semanticsLabel: 'Working'),
-            Expanded(child: _list(context)),
           ],
         ),
       ),
