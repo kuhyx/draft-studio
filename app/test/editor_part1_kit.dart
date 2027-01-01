@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:design_system/testing.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -122,6 +123,8 @@ Future<FakeBrowser> show(
 }
 
 Future<void> leave(WidgetTester tester) async {
+  // Every state a test ends in holds WCAG 2.2 AAA.
+  await expectWcagAaa(tester);
   await tester.pumpWidget(const SizedBox());
   await tester.pump(const Duration(seconds: 10));
 }

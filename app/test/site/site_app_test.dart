@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:design_system/testing.dart';
 import 'package:draft_studio_app/src/browser.dart';
 import 'package:draft_studio_app/src/site/chatbot_dialog.dart';
 import 'package:draft_studio_app/src/site/site_app.dart';
@@ -119,6 +120,7 @@ void main() {
     });
     await tester.pumpAndSettle();
     expect(find.byType(ChatbotDialog), findsOneWidget);
+    await expectWcagAaa(tester);
 
     await tap('copyPrompt');
     expect(clipboard, contains('JSON schema'));

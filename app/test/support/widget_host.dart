@@ -1,6 +1,8 @@
 /// Puts one widget of the page under test.
 library;
 
+import 'package:design_system/testing.dart';
+import 'package:design_system/design_system.dart';
 import 'package:draft_studio_app/src/studio.dart';
 import 'package:draft_studio_app/src/tips.dart';
 import 'package:draft_studio_app/src/words.dart';
@@ -42,8 +44,8 @@ Future<(FakeBrowser, Studio)> host(
       words: words,
       child: MaterialApp(
         theme: brightness == Brightness.light
-            ? ThemeData.light()
-            : ThemeData.dark(),
+            ? buildLightTheme()
+            : buildDarkTheme(),
         builder: (context, page) => MediaQuery(
           data: MediaQuery.of(context).copyWith(disableAnimations: still),
           child: TipLayer(child: page!),
@@ -57,6 +59,8 @@ Future<(FakeBrowser, Studio)> host(
 
 /// Takes the page down, so no timer of it stays.
 Future<void> leave(WidgetTester tester, Studio studio) async {
+  // Every state a test ends in holds WCAG 2.2 AAA.
+  await expectWcagAaa(tester);
   await tester.pumpWidget(const SizedBox());
   studio.watch.close();
 }

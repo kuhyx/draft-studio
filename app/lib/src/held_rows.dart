@@ -65,41 +65,52 @@ class HeldRows extends StatelessWidget {
       );
     }
 
-    final decisions = Row(
-      spacing: AppSpacing.xs,
-      children: [
-        LineButton(
-          key: Key('deny-rest-$rid'),
-          icon: 'xAll',
-          label: 'denyRest',
-          tone: AppButtonTone.danger,
-          onPressed: rest ? null : () => desk.rest(request, allow: false),
-        ),
-        LineButton(
-          key: Key('allow-rest-$rid'),
-          icon: 'checkAll',
-          label: 'allowRest',
-          tone: AppButtonTone.success,
-          onPressed: rest ? null : () => desk.rest(request, allow: true),
-        ),
-        Expanded(
-          child: ExcludeSemantics(
+    // Wraps: beside the picture a window 320 px wide has no room for all three.
+    final decisions = SizedBox(
+      width: double.infinity,
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: AppSpacing.xs,
+        runSpacing: AppSpacing.xs,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: AppSpacing.xs,
+            children: [
+              LineButton(
+                key: Key('deny-rest-$rid'),
+                icon: 'xAll',
+                label: 'denyRest',
+                tone: AppButtonTone.danger,
+                onPressed: rest ? null : () => desk.rest(request, allow: false),
+              ),
+              LineButton(
+                key: Key('allow-rest-$rid'),
+                icon: 'checkAll',
+                label: 'allowRest',
+                tone: AppButtonTone.success,
+                onPressed: rest ? null : () => desk.rest(request, allow: true),
+              ),
+            ],
+          ),
+          ExcludeSemantics(
             child: Wrap(
               spacing: 6,
               runSpacing: 6,
               children: [for (final pick in picks) AppDot(tone: meaning(pick))],
             ),
           ),
-        ),
-        LineButton(
-          key: Key('send-$rid'),
-          icon: 'send',
-          busy: isSent,
-          label: 'sendGrant',
-          look: LineButtonLook.primary,
-          onPressed: !all || isSent ? null : () => desk.send(request),
-        ),
-      ],
+          LineButton(
+            key: Key('send-$rid'),
+            icon: 'send',
+            busy: isSent,
+            label: 'sendGrant',
+            look: LineButtonLook.primary,
+            onPressed: !all || isSent ? null : () => desk.send(request),
+          ),
+        ],
+      ),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

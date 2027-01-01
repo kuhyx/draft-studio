@@ -142,26 +142,31 @@ class DecisionBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final desk = HeldDesk.of(editor);
     final busy = editor.session.held.isRunning(request.id);
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.end,
-      spacing: AppSpacing.sm,
-      children: [
-        LineButton(
-          key: Key('deny-${request.id}'),
-          icon: 'x',
-          label: 'deny',
-          tone: AppButtonTone.danger,
-          onPressed: busy ? null : () => desk.decide(request, [false]),
-        ),
-        LineButton(
-          key: Key('grant-${request.id}'),
-          icon: 'check',
-          busy: busy,
-          label: 'allow',
-          tone: AppButtonTone.success,
-          onPressed: busy ? null : () => desk.decide(request, [true]),
-        ),
-      ],
+    // Wraps: beside the picture there is no room for both in a narrow window.
+    return SizedBox(
+      width: double.infinity,
+      child: Wrap(
+        alignment: WrapAlignment.end,
+        spacing: AppSpacing.sm,
+        runSpacing: AppSpacing.sm,
+        children: [
+          LineButton(
+            key: Key('deny-${request.id}'),
+            icon: 'x',
+            label: 'deny',
+            tone: AppButtonTone.danger,
+            onPressed: busy ? null : () => desk.decide(request, [false]),
+          ),
+          LineButton(
+            key: Key('grant-${request.id}'),
+            icon: 'check',
+            busy: busy,
+            label: 'allow',
+            tone: AppButtonTone.success,
+            onPressed: busy ? null : () => desk.decide(request, [true]),
+          ),
+        ],
+      ),
     );
   }
 }

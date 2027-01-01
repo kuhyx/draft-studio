@@ -208,7 +208,7 @@ class _DraftListViewState extends State<DraftListView> {
               child: ListTile(
                 leading: Icon(
                   Icons.cloud_off,
-                  color: AppPillTone.warning.color,
+                  color: context.statusColors.warning,
                 ),
                 title: Text(trouble.text),
               ),

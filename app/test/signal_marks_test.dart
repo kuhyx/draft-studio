@@ -2,6 +2,7 @@ import 'package:draft_studio/web.dart';
 import 'package:draft_studio_app/src/draft_text.dart';
 import 'package:draft_studio_app/src/graft_layout.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:design_system/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
@@ -203,6 +204,8 @@ void main() {
       place(0),
       isNot(paints..rrect(style: PaintingStyle.stroke, strokeWidth: 2)),
     );
+    // The mark at full strength holds WCAG 2.2 AAA.
+    await expectWcagAaa(tester);
     await tester.pump(const Duration(seconds: 1));
     expect(glyph(0), findsNothing);
     await kit.close();

@@ -36,32 +36,35 @@ class DemoTip extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => RawTooltip(
-    semanticsTooltip: word,
-    hoverDelay: AppTip.hoverAfter,
-    ignorePointer: true,
-    positionDelegate: (at) => positionDependentBox(
-      size: at.overlaySize,
-      childSize: at.tooltipSize,
-      target: at.target,
-      verticalOffset: at.targetSize.height / 2 + AppSpacing.xs,
-      preferBelow: false,
-      margin: AppSpacing.xs,
-    ),
-    tooltipBuilder: (context, shown) => FadeTransition(
-      opacity: shown,
-      child: AppWell(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: AppSpacing.xs,
-          children: [
-            TipDemo(label),
-            Text(word, style: Theme.of(context).textTheme.bodyMedium),
-          ],
+  // Else the word names a part around the control, which stays nameless.
+  Widget build(BuildContext context) => MergeSemantics(
+    child: RawTooltip(
+      semanticsTooltip: word,
+      hoverDelay: AppTip.hoverAfter,
+      ignorePointer: true,
+      positionDelegate: (at) => positionDependentBox(
+        size: at.overlaySize,
+        childSize: at.tooltipSize,
+        target: at.target,
+        verticalOffset: at.targetSize.height / 2 + AppSpacing.xs,
+        preferBelow: false,
+        margin: AppSpacing.xs,
+      ),
+      tooltipBuilder: (context, shown) => FadeTransition(
+        opacity: shown,
+        child: AppWell(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: AppSpacing.xs,
+            children: [
+              TipDemo(label),
+              Text(word, style: Theme.of(context).textTheme.bodyMedium),
+            ],
+          ),
         ),
       ),
+      child: child,
     ),
-    child: child,
   );
 }
 

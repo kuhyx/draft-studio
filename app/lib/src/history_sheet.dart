@@ -115,8 +115,10 @@ class _HistoryState extends State<_History> {
                 shrinkWrap: true,
                 itemCount: widget.entries.length,
                 separatorBuilder: (_, _) => const Divider(height: 1),
-                itemBuilder: (context, index) =>
-                    _row(context, widget.entries[index]),
+                // A context of the row, so its colours follow a theme change.
+                itemBuilder: (_, index) => Builder(
+                  builder: (context) => _row(context, widget.entries[index]),
+                ),
               ),
             ),
           ],

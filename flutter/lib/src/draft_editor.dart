@@ -221,7 +221,10 @@ class _DraftEditorState extends State<DraftEditor> {
     context,
     Row(
       spacing: AppSpacing.sm,
-      children: [Icon(notice.icon), Text(notice.text)],
+      children: [
+        Icon(notice.icon),
+        Flexible(child: Text(notice.text)),
+      ],
     ),
     error: notice.isError,
   );

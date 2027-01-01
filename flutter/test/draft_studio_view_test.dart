@@ -1,4 +1,5 @@
 import 'package:design_system/design_system.dart';
+import 'package:design_system/testing.dart';
 import 'package:draft_studio/draft_studio.dart';
 import 'package:draft_studio/src/draft_editor.dart';
 import 'package:draft_studio/src/notice.dart';
@@ -152,6 +153,7 @@ void main() {
   testWidgets('brings an earlier text back', (tester) async {
     await show(tester);
     await more(tester, 'History');
+    await expectWcagAaa(tester);
     expect(find.text('Empty'), findsOneWidget);
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
@@ -160,6 +162,7 @@ void main() {
     await tester.pump(DraftEditor.every);
     await tester.pumpAndSettle();
     await more(tester, 'History');
+    await expectWcagAaa(tester);
     final long = find.text('one\ntwo\nthree\nfour\nfive');
     expect(tester.widget<Text>(long).maxLines, 3);
     await tester.tap(long);
@@ -179,7 +182,9 @@ void main() {
 
   testWidgets('leaving at once is fine', (tester) async {
     await tester.pumpWidget(DraftStudioView(seed: seed, link: link));
-    await close(tester);
+    // Gone before it loads, with no app around it: there is no screen to audit.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
     expect(link.checks, 0);
   });
 

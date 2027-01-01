@@ -98,7 +98,8 @@ void main() {
     await tester.pump();
     final take = find.widgetWithIcon(IconButton, Icons.check);
     expect(tester.widget<IconButton>(take).onPressed, isNull);
-    wordTap('THREE').onTap!();
+    // The checkbox does what the tap on the word does.
+    await tester.tap(find.text('“three” → “THREE”'));
     await tester.pump();
     await tap(tester, 'Accept');
     expect(controller(tester).text, 'one two THREE');

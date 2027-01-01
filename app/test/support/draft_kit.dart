@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:design_system/testing.dart';
+import 'package:draft_studio/web.dart';
 import 'package:draft_studio_app/src/draft_text.dart';
 import 'package:draft_studio_app/src/editor_page.dart';
 import 'package:draft_studio_app/src/editor_scope.dart';
@@ -131,6 +133,11 @@ class DraftKit {
 
   /// Leaves the page and lets its timers end.
   Future<void> close() async {
+    // A mark caught while it fades is no state of the page: let it go first.
+    await tester.pump(Signals.failedShown);
+    await tester.pump();
+    // Every state a test ends in holds WCAG 2.2 AAA.
+    await expectWcagAaa(tester);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 20));
   }

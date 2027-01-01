@@ -77,7 +77,7 @@ class DraftTextController extends TextEditingController {
         to,
       ],
     }.toList()..sort();
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
     return TextSpan(
       style: style,
       children: [
@@ -85,7 +85,7 @@ class DraftTextController extends TextEditingController {
           TextSpan(
             text: text.substring(cuts[i], cuts[i + 1]),
             style: _style(
-              colors,
+              theme,
               isClaude: _holds(claude, cuts[i]),
               isOpen: _holds(open, cuts[i]),
               isMarked: _holds(marked, cuts[i]),
@@ -100,16 +100,20 @@ class DraftTextController extends TextEditingController {
       ranges.any((range) => range.$1 <= at && at < range.$2);
 
   TextStyle _style(
-    ColorScheme colors, {
+    ThemeData theme, {
     required bool isClaude,
     required bool isOpen,
     required bool isMarked,
     required bool isTyping,
   }) => TextStyle(
-    color: isClaude ? colors.primary : null,
-    backgroundColor: isMarked ? colors.primary.withValues(alpha: 0.25) : null,
+    color: isClaude ? theme.colorScheme.primary : null,
+    backgroundColor: isMarked
+        ? theme.colorScheme.primary.withValues(alpha: 0.25)
+        : null,
     decoration: isOpen || isTyping ? TextDecoration.underline : null,
-    decorationColor: isOpen ? AppPalette.warning : null,
+    decorationColor: isOpen
+        ? theme.extension<AppStatusColors>()?.warning
+        : null,
     decorationStyle: isOpen ? TextDecorationStyle.wavy : null,
   );
 

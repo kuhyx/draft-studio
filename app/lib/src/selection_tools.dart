@@ -121,20 +121,24 @@ class _SelectionToolsState extends State<SelectionTools> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  SizedBox(
-                    width: width.toDouble(),
-                    child: Semantics(
-                      // A node of its own. Without it the card around the
-                      // buttons becomes the text field, the browser moves the
-                      // pressed button into it, and that takes the focus back.
-                      container: true,
-                      label: Studio.wordsOf(context).label('instruction'),
-                      // Enter breaks the line; only the button sends.
-                      child: TextField(
-                        controller: _words,
-                        focusNode: _focus,
-                        minLines: 2,
-                        maxLines: 6,
+                  // Flexible: it gives way to the button in a 320 px window.
+                  Flexible(
+                    child: SizedBox(
+                      width: width.toDouble(),
+                      child: Semantics(
+                        // A node of its own. Without it the card around
+                        // the buttons becomes the text field, the browser
+                        // moves the pressed button into it, and that takes
+                        // the focus back.
+                        container: true,
+                        label: Studio.wordsOf(context).label('instruction'),
+                        // Enter breaks the line; only the button sends.
+                        child: TextField(
+                          controller: _words,
+                          focusNode: _focus,
+                          minLines: 2,
+                          maxLines: 6,
+                        ),
                       ),
                     ),
                   ),

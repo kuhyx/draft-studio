@@ -69,20 +69,20 @@ packages:
     dependency: transitive
     description:
       path: crdt_sync_dart
-      ref: "crdt_sync_dart-v0.14.3"
-      resolved-ref: "7388a28e0ef048c7f451667d37b9d5ba7cc565b5"
+      ref: "crdt_sync_dart-v0.15.0"
+      resolved-ref: a5d82629924fc26ccec100c69e1c7148678bd417
       url: "https://github.com/kuhyx/utils"
     source: git
-    version: "0.14.3"
+    version: "0.15.0"
   crdt_sync_flutter:
     dependency: transitive
     description:
       path: crdt_sync_flutter
-      ref: "crdt_sync_flutter-v0.10.4"
-      resolved-ref: "294c511b0e5a22bdf6b9b234dc4af1388628604b"
+      ref: "crdt_sync_flutter-v0.10.6"
+      resolved-ref: "49027aa6106d800bb567df53ca3e35361acfa571"
       url: "https://github.com/kuhyx/utils"
     source: git
-    version: "0.10.4"
+    version: "0.10.6"
   cross_file:
     dependency: transitive
     description:
@@ -119,18 +119,18 @@ packages:
     dependency: "direct main"
     description:
       path: design_system
-      ref: "design_system-v0.13.0"
-      resolved-ref: "913319a9b10f1abae989eb554199ecca70178e89"
+      ref: "design_system-v0.14.5"
+      resolved-ref: aebe4ae3829a2cfacfa71020b307734960181814
       url: "https://github.com/kuhyx/utils"
     source: git
-    version: "0.13.0"
+    version: "0.14.5"
   draft_studio:
     dependency: "direct main"
     description:
       path: "../flutter"
       relative: true
     source: path
-    version: "0.3.5"
+    version: "0.3.6"
   draft_studio_server:
     dependency: "direct main"
     description:
@@ -427,11 +427,11 @@ packages:
     dependency: "direct main"
     description:
       path: "kuhy_credit/flutter"
-      ref: "kuhy-credit-v0.4.14"
-      resolved-ref: "913319a9b10f1abae989eb554199ecca70178e89"
+      ref: "kuhy-credit-v0.4.24"
+      resolved-ref: aebe4ae3829a2cfacfa71020b307734960181814
       url: "https://github.com/kuhyx/utils"
     source: git
-    version: "0.4.14"
+    version: "0.4.24"
   leak_tracker:
     dependency: transitive
     description:
@@ -668,11 +668,11 @@ packages:
     dependency: transitive
     description:
       path: phone_claude
-      ref: "phone_claude-v0.1.11"
-      resolved-ref: "913319a9b10f1abae989eb554199ecca70178e89"
+      ref: "phone_claude-v0.1.18"
+      resolved-ref: aebe4ae3829a2cfacfa71020b307734960181814
       url: "https://github.com/kuhyx/utils"
     source: git
-    version: "0.1.11"
+    version: "0.1.18"
   platform:
     dependency: transitive
     description:
@@ -709,20 +709,20 @@ packages:
     dependency: transitive
     description:
       path: relay_http_flutter
-      ref: "relay_http_flutter-v0.1.20"
-      resolved-ref: "913319a9b10f1abae989eb554199ecca70178e89"
+      ref: "relay_http_flutter-v0.1.28"
+      resolved-ref: aebe4ae3829a2cfacfa71020b307734960181814
       url: "https://github.com/kuhyx/utils"
     source: git
-    version: "0.1.20"
+    version: "0.1.28"
   rtdb_relay:
     dependency: transitive
     description:
       path: "rtdb_relay/dart"
-      ref: "rtdb-relay-v0.3.4"
-      resolved-ref: b6c02c627b21c6b5fa8d362965202d66a83c74c5
+      ref: "rtdb-relay-v0.3.6"
+      resolved-ref: "281ced666e8763c556d3dde30738de0c2136448d"
       url: "https://github.com/kuhyx/utils"
     source: git
-    version: "0.2.8"
+    version: "0.2.10"
   share_plus:
     dependency: transitive
     description:

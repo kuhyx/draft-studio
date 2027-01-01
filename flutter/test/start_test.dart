@@ -1,3 +1,4 @@
+import 'package:design_system/testing.dart';
 import 'package:design_system/design_system.dart';
 import 'package:draft_studio/draft_studio.dart';
 import 'package:draft_studio/src/draft_editor.dart';
@@ -86,6 +87,7 @@ void main() {
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     await more(tester, 'Language');
+    await expectWcagAaa(tester);
     await tester.enterText(find.byType(TextField).last, 'de');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle(const Duration(seconds: 1));
@@ -116,6 +118,7 @@ void main() {
     link.state = LinkState.signIn;
     await tester.pumpWidget(
       MaterialApp(
+        theme: buildLightTheme(),
         home: Scaffold(
           body: DraftStudioView(seed: listed, link: link),
         ),

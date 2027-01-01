@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:design_system/design_system.dart';
+import 'package:design_system/testing.dart';
 import 'package:draft_studio/draft_studio.dart';
 import 'package:draft_studio/src/models.dart';
 import 'package:draft_studio/src/notice.dart';
@@ -67,6 +69,7 @@ void main() {
     expect(find.text('Empty'), findsOneWidget);
     await tap(tester, 'Mail');
     expect(field('Brief'), findsOneWidget);
+    await expectWcagAaa(tester);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     await tap(tester, 'Text');
@@ -88,6 +91,7 @@ void main() {
     server.drafts = [item(subject: 'A mail', key: 'app/one')];
     await showList(tester);
     await tap(tester, 'Trash');
+    await expectWcagAaa(tester);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(find.text('A mail'), findsOneWidget);
@@ -108,6 +112,7 @@ void main() {
     await showList(tester);
     expect(find.text('A mail'), findsOneWidget);
     expect(find.text(DraftNotice.offline.text), findsOneWidget);
+    await expectWcagAaa(tester);
     server.before = (_, _) => reply({'drafts': 3});
     await tap(tester, 'Refresh');
     expect(find.text(DraftNotice.failed.text), findsOneWidget);
@@ -138,6 +143,7 @@ void main() {
 
   testWidgets('leaving early is fine', (tester) async {
     final page = MaterialApp(
+      theme: buildLightTheme(),
       home: Scaffold(body: DraftListView(link: link)),
     );
     await tester.pumpWidget(page);
@@ -147,6 +153,7 @@ void main() {
     server.before = (_, _) => wait.future;
     await tester.pumpWidget(
       MaterialApp(
+        theme: buildLightTheme(),
         home: Scaffold(body: DraftListView(link: link)),
       ),
     );

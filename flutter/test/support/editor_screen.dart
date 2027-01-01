@@ -1,4 +1,5 @@
 import 'package:design_system/design_system.dart';
+import 'package:design_system/testing.dart';
 import 'package:draft_studio/draft_studio.dart';
 import 'package:draft_studio/src/draft_text_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -62,6 +63,7 @@ Future<void> showView(
   await tester.pumpWidget(
     MaterialApp(
       theme: buildLightTheme(),
+      darkTheme: buildDarkTheme(),
       home: Scaffold(body: view),
     ),
   );
@@ -82,6 +84,9 @@ Future<void> tap(WidgetTester tester, String tip) async {
 /// Chooses [line] in the menu.
 Future<void> more(WidgetTester tester, String line) async {
   await tap(tester, 'More');
+  hideNotice(tester);
+  await tester.pumpAndSettle();
+  await expectWcagAaa(tester);
   await tester.tap(find.text(line));
   await tester.pumpAndSettle();
 }
@@ -111,8 +116,23 @@ void setUpScreen() => setUp(() {
   link = FakeLink(server);
 });
 
+/// Drops the passing notice, if the test pumped a place for one.
+void hideNotice(WidgetTester tester) {
+  for (final element in find.byType(ScaffoldMessenger).evaluate()) {
+    ((element as StatefulElement).state as ScaffoldMessengerState)
+        .removeCurrentSnackBar();
+  }
+}
+
 /// The timer of the next look for news must not outlive the test.
 Future<void> close(WidgetTester tester) async {
+  // A passing notice lies over the tools and keeps the ink of the theme it was
+  // shown in (design_system showMark), so a theme switch here would misread it.
+  hideNotice(tester);
+  // Not pumpAndSettle: a test may end while Claude works.
+  await tester.pump(const Duration(seconds: 1));
+  // Every state a test ends in holds WCAG 2.2 AAA.
+  await expectWcagAaa(tester);
   await tester.pumpWidget(const SizedBox());
   await tester.pumpAndSettle();
 }

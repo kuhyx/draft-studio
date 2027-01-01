@@ -82,15 +82,18 @@ class _Picture extends StatelessWidget {
   final Uint8List bytes;
 
   @override
-  Widget build(BuildContext context) => Tooltip(
-    message: 'Enlarge',
-    child: AppCard(
-      padding: EdgeInsets.zero,
-      onTap: () => showPicture(context, bytes),
-      child: Image.memory(
-        bytes,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => const _Missing(),
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Tooltip(
+      message: 'Enlarge',
+      child: AppCard(
+        padding: EdgeInsets.zero,
+        onTap: () => showPicture(context, bytes),
+        child: Image.memory(
+          bytes,
+          fit: BoxFit.cover,
+          semanticLabel: 'Picture',
+          errorBuilder: (_, _, _) => const _Missing(),
+        ),
       ),
     ),
   );

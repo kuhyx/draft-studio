@@ -51,7 +51,7 @@ class LinkCard extends StatelessWidget {
     child: ListTile(
       leading: Icon(
         state == LinkState.signIn ? Icons.lock_outline : Icons.cloud_off,
-        color: AppPillTone.warning.color,
+        color: context.statusColors.warning,
       ),
       title: Text(state == LinkState.signIn ? 'Unsynced' : 'Local'),
       trailing: state == LinkState.signIn

@@ -12,7 +12,8 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phone_claude/phone_claude.dart' show AnsweredByLabel;
 
-/// Shows [proposal] word by word. A tap on a changed word leaves it out.
+/// Shows [proposal] word by word. A tap on a changed word leaves it out, and
+/// so does its checkbox below, which the keyboard and a screen reader reach.
 class ProposalCard extends StatefulWidget {
   /// Creates the card.
   const new({
@@ -56,10 +57,18 @@ class _ProposalCardState extends State<ProposalCard> {
     if (!_leftOut.remove(index)) _leftOut.add(index);
   });
 
+  String _named(Splice hunk) {
+    final old = widget.session.body.text.substring(hunk.from, hunk.to).trim();
+    final now = hunk.insert.trim();
+    if (old.isEmpty) return 'Add “$now”';
+    if (now.isEmpty) return 'Remove “$old”';
+    return '“$old” → “$now”';
+  }
+
   List<TextSpan> _words(BuildContext context, List<Splice> hunks) {
     _forgetTaps();
     final text = widget.session.body.text;
-    final faint = Theme.of(context).disabledColor;
+    final faint = Theme.of(context).colorScheme.onSurfaceVariant;
     final out = <TextSpan>[];
     var at = widget.proposal.from;
     for (final (index, hunk) in hunks.indexed) {
@@ -74,8 +83,8 @@ class _ProposalCardState extends State<ProposalCard> {
             recognizer: tap,
             style: isOut
                 ? null
-                : const TextStyle(
-                    color: AppPalette.danger,
+                : TextStyle(
+                    color: context.statusColors.danger,
                     decoration: TextDecoration.lineThrough,
                   ),
           ),
@@ -89,8 +98,8 @@ class _ProposalCardState extends State<ProposalCard> {
                     color: faint,
                     decoration: TextDecoration.lineThrough,
                   )
-                : const TextStyle(
-                    color: AppPalette.success,
+                : TextStyle(
+                    color: context.statusColors.success,
                     fontWeight: FontWeight.w600,
                   ),
           ),
@@ -104,11 +113,26 @@ class _ProposalCardState extends State<ProposalCard> {
   Widget build(BuildContext context) {
     final ProposalCard(:session, :proposal, :onChange) = widget;
     final hunks = session.hunksOf(proposal);
+    final words = _words(context, hunks);
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text.rich(TextSpan(children: _words(context, hunks))),
+          // The words take a tap of the pointer only: a span cannot be focused.
+          Semantics(
+            label: [for (final word in words) word.text].join(),
+            child: ExcludeSemantics(
+              child: Text.rich(TextSpan(children: words)),
+            ),
+          ),
+          for (final (index, hunk) in hunks.indexed)
+            CheckboxListTile(
+              value: !_leftOut.contains(index),
+              onChanged: (_) => _toggle(index),
+              controlAffinity: ListTileControlAffinity.leading,
+              contentPadding: EdgeInsets.zero,
+              title: Text(_named(hunk)),
+            ),
           if (picturesIn(proposal.replacement).isNotEmpty)
             PictureStrip(session: session, text: proposal.replacement),
           if (proposal.by case final by?)

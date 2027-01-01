@@ -160,7 +160,11 @@ class _DraftTextState extends State<DraftText> {
         for (final range in body.claude)
           TextTint(
             range,
-            TextStyle(backgroundColor: AppPalette.info.withValues(alpha: 0.11)),
+            TextStyle(
+              backgroundColor: context.statusColors.info.withValues(
+                alpha: 0.11,
+              ),
+            ),
           ),
         ...heldMarks(context, editor).tints,
         ...hunkMarks(context, editor).tints,
