@@ -113,8 +113,8 @@ subscription (never the API, never `--bare`).
 - live Gmail check (real connector, scratch server per script header): `cd server && dart run tool/gmail_live_check.dart setup --to <own address>`, then `press <id>` / `refused <id>`
 - lint: n/a: dropped (kuhy, 2026-11-27)
 - build: `bash scripts/build.sh`
-- coverage: n/a: dropped (kuhy, 2026-11-27)
-- coverage-gaps: n/a: dropped (kuhy, 2026-11-27)
+- coverage: `(cd flutter && flutter test --coverage --reporter=failures-only)` (the Flutter package; server lines: `scripts/cover.sh`)
+- coverage-gaps: `coverage-gaps flutter/coverage/lcov.info`
 - deploy: `bash ~/src/draft-studio/scripts/deploy.sh` (pulls, builds into `release/build.<id>`, swaps the `release/live` symlink, restarts at once, checks `/version`; safe at any time, see Deploy model)
 - restart under load (real systemd --user, throwaway instance): `scripts/live.sh deploy`
 
