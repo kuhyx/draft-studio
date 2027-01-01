@@ -12,8 +12,8 @@ import 'package:draft_studio_app/src/studio.dart';
 import 'package:draft_studio_app/src/tool_strip.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The controls of an open draft: back, kind and language, then undo, history and
-/// what can be done with the text.
+/// The controls of an open draft: back, kind and language, then undo, history
+/// and what can be done with the text.
 class EditorTools extends StatefulWidget {
   /// Shows it for [editor].
   const new(this.editor, {super.key});

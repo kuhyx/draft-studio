@@ -201,7 +201,8 @@ Future<Uint8List> render(
   try {
     final html = File(p.join(tmp.path, 'page.html'))..writeAsStringSync(page);
     final out = File(p.join(tmp.path, 'out.pdf'));
-    // Own group: on timeout the renderer, GPU and zygote die too.
+    // Own group: on timeout the renderer, GPU and zygote die too. Without
+    // DISPLAY: even headless it connects to X, and waited 92 s while X hung.
     final process = await startGroup([
       binary,
       '--headless=new',
@@ -214,7 +215,7 @@ Future<Uint8List> render(
       '--no-default-browser-check',
       '--disable-background-networking',
       Uri.file(html.path).toString(),
-    ]);
+    ], env: {...Platform.environment}..remove('DISPLAY'));
     final drained = process.stdout.drain<void>();
     final errors = process.stderr.fold<List<int>>(
       [],

@@ -47,6 +47,7 @@ void main() {
     browser
       ..mark('ready', '1')
       ..reload()
+      ..tellCursor()
       ..download('a', 'b', Uint8List(0));
     expect(fake.marks['ready'], '1');
     expect(fake.reloads, 1);

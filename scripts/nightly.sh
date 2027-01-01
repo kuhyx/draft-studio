@@ -4,16 +4,29 @@
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+# A headless Chrome still connects to X, and its first frame waited 92 s while
+# X hung: no test may need the screen.
+unset DISPLAY
 
 red=()
 run() {
     echo "=== $*"
     "$@" || red+=("$*")
 }
+# Exit 75 is no result: the PC's build queue was busy and the command has not
+# run. Ask again until it has.
+queued() {
+    local rc
+    while :; do
+        rc=0
+        "$@" || rc=$?
+        ((rc == 75)) || return "$rc"
+    done
+}
 in_dir() {
     local dir="$1"
     shift
-    (cd "$dir" && "$@")
+    (cd "$dir" && queued "$@")
 }
 # The files that only a browser can run: they need dart:js_interop.
 browser_files() { in_dir "$1" grep -rl "^import 'dart:js_interop" lib/src; }
@@ -48,7 +61,14 @@ browser_tested() {
     ((${#tests[@]})) || { echo "no browser test in $1"; return 1; }
     # By its full path: the one on PATH is a wrapper script that the test never
     # gets an answer from.
-    export CHROME_EXECUTABLE="${CHROME_EXECUTABLE:-/usr/bin/chromium}"
+    # An update of the PC can leave Chromium without a library it needs: then
+    # the next browser that starts runs them.
+    if [[ -z "${CHROME_EXECUTABLE:-}" ]]; then
+        for file in /usr/bin/chromium /opt/helium-browser-bin/helium; do
+            timeout 30 "$file" --version >/dev/null 2>&1 && break
+        done
+        export CHROME_EXECUTABLE="$file"
+    fi
     for file in "${tests[@]}"; do
         in_dir "$1" flutter test --platform chrome --reporter=failures-only "$file" || status=1
     done

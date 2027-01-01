@@ -101,6 +101,7 @@ subscription (never the API, never `--bare`).
 - run: `bash scripts/build.sh && DRAFT_STUDIO_CLAUDE=fake DRAFT_STUDIO_GMAIL=fake release/dev/draft_studio --port 8795` (live service: `systemctl --user status draft-studio`, http://127.0.0.1:8794/)
 - install deps: `(cd server && dart pub get) && (cd flutter && flutter pub get) && (cd app && flutter pub get)`
 - test: `(cd server && dart test) && (cd flutter && flutter test) && (cd app && flutter test)`
+- gate-steps: `scripts/gate_steps.sh` (prints the same tests as commands under 60 s each)
 - nightly: `scripts/nightly.sh` (server lines: `scripts/cover.sh`, in parts under 60 s each)
 - flutter package: `cd flutter && flutter analyze && flutter test --coverage test/*_test.dart`
 - test-changed: `scripts/test_changed.sh`

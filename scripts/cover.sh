@@ -19,10 +19,21 @@ hits="$(mktemp -d /var/tmp/draft-studio-cover.XXXXXX)"
 readonly hits
 trap 'rm -rf "$hits"' EXIT
 
+# Exit 75 is no result: the PC's build queue was busy and the command has not
+# run. Ask again until it has.
+queued() {
+    local rc
+    while :; do
+        rc=0
+        "$@" || rc=$?
+        ((rc == 75)) || return "$rc"
+    done
+}
+
 status=0
 for ((part = 0; part < PARTS; part++)); do
-    dart run --no-dds test --coverage="$hits/$part" --reporter=failures-only \
+    queued dart run --no-dds test --coverage="$hits/$part" --reporter=failures-only \
         --total-shards="$PARTS" --shard-index="$part" --shard-by-suite || status=1
 done
-dart run tool/cover.dart --hits "$hits" || status=1
+queued dart run tool/cover.dart --hits "$hits" || status=1
 exit "$status"

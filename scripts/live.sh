@@ -11,6 +11,8 @@
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../server"
+# A headless chromium still connects to X, and waited 92 s while X hung.
+unset DISPLAY
 readonly FOLDER="${1:-}"
 case "$FOLDER" in
     e2e)
