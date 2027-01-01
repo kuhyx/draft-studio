@@ -17,6 +17,7 @@ import 'package:draft_studio_app/src/selection_tools.dart';
 import 'package:draft_studio_app/src/signal_marks.dart';
 import 'package:draft_studio_app/src/studio.dart';
 import 'package:draft_studio_app/src/text_marks.dart';
+import 'package:flutter/semantics.dart' show OrdinalSortKey;
 import 'package:material_ui/material_ui.dart';
 
 /// The text field with its marks, toolbar and pictures.
@@ -137,6 +138,16 @@ class _DraftTextState extends State<DraftText> {
     return [for (final (_, graft) in placed..sort(order)) graft];
   }
 
+  /// Keeps [child] behind the field for a screen reader. By place alone the
+  /// order would change as the text scrolls: the browser then moves the field
+  /// in its page, and the field loses the focus while kuhy types.
+  Widget _after(double order, Widget child) => Semantics(
+    container: true,
+    explicitChildNodes: true,
+    sortKey: OrdinalSortKey(order),
+    child: child,
+  );
+
   @override
   Widget build(BuildContext context) {
     final editor = widget.editor;
@@ -169,6 +180,7 @@ class _DraftTextState extends State<DraftText> {
       },
       child: Semantics(
         container: true,
+        sortKey: const OrdinalSortKey(0),
         // Spelling and voices of the browser go by it. The whole tag is the
         // code: a locale in parts is written `pt_BR`.
         localeForSubtree: lang.isEmpty ? null : Locale(lang),
@@ -228,7 +240,7 @@ class _DraftTextState extends State<DraftText> {
                         null => null,
                         final key => ValueKey(key),
                       },
-                      child: graft.child,
+                      child: _after(1, graft.child),
                     ),
                 ],
                 anchor: selected == null ? null : _text.toField(selected.$1),
@@ -236,7 +248,7 @@ class _DraftTextState extends State<DraftText> {
                     ? null
                     : TextFieldTapRegion(
                         key: ValueKey((selected, body.text)),
-                        child: SelectionTools(editor, selected),
+                        child: _after(2, SelectionTools(editor, selected)),
                       ),
               ),
             ),

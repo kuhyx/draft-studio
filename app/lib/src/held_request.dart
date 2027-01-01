@@ -279,7 +279,11 @@ class _ShotViewState extends State<_ShotView> {
     if (_closing) return;
     _closing = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) Navigator.of(context).pop();
+      // Already on its way out (the close button): a second pop would take the
+      // editor's page with it and leave the window empty.
+      if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) {
+        Navigator.of(context).pop();
+      }
     });
   }
 }

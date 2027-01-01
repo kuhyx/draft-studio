@@ -225,9 +225,10 @@ extension Controls on Tab {
     final node = await find(label, role: 'textbox', nth: nth);
     final field = '${_query(label, 'textbox', contains: false)}[$nth]';
     if (await js('window.__e2e.focused() !== $field') == true) {
-      // A field taller than the window is pressed in its top corner instead.
+      // A field that reaches under the tools at the bottom is pressed in its top
+      // corner instead.
       final low = node.y + node.h - 4;
-      final shown = (await js('innerHeight - 40'))! as num;
+      final shown = (await js('innerHeight - 90'))! as num;
       await clickAt(node.x + node.w - 4, low < shown ? low : node.y + 4);
       await wait('window.__e2e.focused() === $field', what: 'focus on $label');
     }

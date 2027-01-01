@@ -239,6 +239,27 @@ void main() {
     expect(fake.posts, ['/api/captures/r1/grant {}']);
   });
 
+  testWidgets('news while the large view closes leaves the draft open', (
+    tester,
+  ) async {
+    final fake = HeldServer([
+      answer(requests: [press()]),
+    ]);
+    final editor = await showHeld(tester, fake);
+    await tapKey(tester, 'zoom-r1');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(find.byType(Dialog), findsOneWidget, reason: 'still on its way out');
+    fake.held = [
+      answer(requests: [press(), writes()]),
+    ];
+    unawaited(editor.session.held.look(editor.studio.api, 'a'));
+    await settle(tester);
+    expect(find.byType(Dialog), findsNothing);
+    expect(find.byType(HeldCards), findsOneWidget);
+  });
+
   testWidgets('the picture is one button with a name', (tester) async {
     await showHeld(
       tester,

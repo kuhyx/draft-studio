@@ -130,6 +130,18 @@ void main() {
     pdf.copySync(p.join(shots, p.basename(pdf.path)));
 
     // An edit drops the approval: the button goes back to disabled.
+    // To the end of the long text and back: the field keeps the focus while the
+    // picture scrolls in and out.
+    final field = await env().textShown();
+    await b.clickAt(field.x + 60, field.y + 300);
+    for (final way in ['ArrowDown', 'ArrowUp']) {
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      for (var line = 0; line < 40; line++) {
+        await b.key(way);
+      }
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    expect(await b.focusedText(), isNotEmpty, reason: 'focus kept');
     await env().caret(0);
     await b.type('Hej! ');
     await b.wait('!($enabled)', what: 'export disabled');
@@ -173,7 +185,13 @@ void main() {
       24,
       24,
     );
-    final glyph = await icon();
+    // The button fades in when it can be pressed: wait until it stands still.
+    var glyph = await icon();
+    for (var last = ''; last != glyph;) {
+      last = glyph;
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      glyph = await icon();
+    }
     await b.clickAt(button.x + button.w / 2, button.y + button.h / 2);
     await b.mouse('mouseMoved', 0, 0);
     await b.wait(

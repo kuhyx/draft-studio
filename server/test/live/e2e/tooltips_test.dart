@@ -153,14 +153,14 @@ void main() {
         await b.goto('${e.base}$url');
         await b.find(url == '/' ? '#delete' : '#back');
         if (url != '/') await e.textShown();
-        // The header: the controls in the top 64 px.
-        final header = [
+        // The tools: the controls in the bottom 80 px.
+        final tools = [
           for (final node in await b.all(role: 'button'))
-            if (node.id.isNotEmpty && node.y < 64) node,
+            if (node.id.isNotEmpty && node.y + node.h > height - 80) node,
         ];
-        expect(header, isNotEmpty, reason: url);
-        for (final node in header) {
-          await b.mouse('mouseMoved', 0, height - 1);
+        expect(tools, isNotEmpty, reason: url);
+        for (final node in tools) {
+          await b.mouse('mouseMoved', 0, 0);
           await b.noBubble();
           await b.mouse('mouseMoved', node.x + node.w / 2, node.y + node.h / 2);
           if (node.disabled) continue;

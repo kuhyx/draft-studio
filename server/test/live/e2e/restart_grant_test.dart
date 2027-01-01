@@ -143,8 +143,8 @@ void main() {
     final listing = (await server.get('/api/drafts/$id/held'))! as Draft;
     expect(listing.keys, unorderedEquals(['held', 'released']));
     expect(listing['held'], isEmpty);
-    expect(listing['released'], hasLength(1));
-    // The open tab shows it.
+    // The open tab shows it, and forgets it at the server once it has: so it may
+    // be gone from `released` already.
     await e.hunkCount(1);
     expect((await e.inserts()).single, contains('(assets/shot-1-'));
     // One grant, one write: the run after the stop never sends it again.

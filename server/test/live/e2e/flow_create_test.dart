@@ -14,11 +14,13 @@ void main() {
     await b.find('#newMail', role: 'button');
     expect((await b.find('#newMail')).name, 'New mail draft');
     // The page is a canvas: its painted text is not in the DOM. What can be
-    // seen from here is that everything it names is a button or the status.
+    // seen from here is that everything it names is a button, the status or the
+    // page itself (its name is for a screen reader only).
     final text = [
       for (final n in await b.all())
         if (n.name.isNotEmpty &&
             n.role != 'button' &&
+            n.name != 'Draft Studio' &&
             !n.id.startsWith('status-'))
           n.name,
     ];
