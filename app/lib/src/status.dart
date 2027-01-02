@@ -163,16 +163,16 @@ class _StatusSlotState extends State<StatusSlot>
         );
       },
       child: Center(
-        child: AppPill.icon(
+        child: Icon(
           Icons.error_outline,
-          label: Studio.wordsOf(context).error(code),
-          tone: AppPillTone.danger,
+          color: context.statusColors.danger,
+          semanticLabel: Studio.wordsOf(context).error(code),
         ),
       ),
     ),
   );
 
-  Widget _dot(AppPillTone tone) => Center(child: AppDot(tone: tone));
+  Widget _dot(AppTone tone) => Center(child: AppDot(tone: tone));
 
   @override
   Widget build(BuildContext context) {
@@ -188,8 +188,8 @@ class _StatusSlotState extends State<StatusSlot>
       child: SizedBox.square(
         dimension: 32,
         child: switch (kind) {
-          StatusKind.saved => _dot(AppPillTone.success),
-          StatusKind.unsaved => _dot(AppPillTone.warning),
+          StatusKind.saved => _dot(AppTone.success),
+          StatusKind.unsaved => _dot(AppTone.warning),
           StatusKind.busy => const AppProgress.small(),
           StatusKind.done => Center(
             child: LineIcon('check', color: colors.success),

@@ -110,22 +110,26 @@ class _Missing extends StatelessWidget {
   Widget build(BuildContext context) => const _Frame(
     'Missing',
     Icons.image_not_supported_outlined,
-    tone: AppPillTone.danger,
+    tone: AppTone.danger,
   );
 }
 
 class _Frame extends StatelessWidget {
-  const new(this.message, this.icon, {this.tone = AppPillTone.neutral});
+  const new(this.message, this.icon, {this.tone = AppTone.neutral});
 
   final String message;
   final IconData icon;
-  final AppPillTone tone;
+  final AppTone tone;
 
   @override
   Widget build(BuildContext context) => Tooltip(
     message: message,
     child: Center(
-      child: AppPill.icon(icon, label: message, tone: tone),
+      child: Icon(
+        icon,
+        color: tone.iconColor(Theme.of(context).colorScheme),
+        semanticLabel: message,
+      ),
     ),
   );
 }

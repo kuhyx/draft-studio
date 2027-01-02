@@ -200,7 +200,7 @@ class _Bubble extends StatelessWidget {
           if (code == null)
             text
           else
-            AppQuote(tone: AppPillTone.danger, child: text),
+            AppQuote(tone: AppTone.danger, child: text),
         ],
       ),
     );

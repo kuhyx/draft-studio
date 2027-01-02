@@ -66,12 +66,14 @@ class _Signal extends StatelessWidget {
     };
     final face = Padding(
       padding: const EdgeInsetsDirectional.only(start: AppSpacing.xs),
-      child: AppPill.icon(
+      child: Icon(
         icon,
-        label: name,
-        tone: signal.kind == SignalKind.stripped
-            ? AppPillTone.warning
-            : AppPillTone.danger,
+        color:
+            (signal.kind == SignalKind.stripped
+                    ? AppTone.warning
+                    : AppTone.danger)
+                .iconColor(Theme.of(context).colorScheme),
+        semanticLabel: name,
       ),
     );
     Widget marked(double strength, Widget child, {bool ring = true}) =>

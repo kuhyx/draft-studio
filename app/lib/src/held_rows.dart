@@ -39,10 +39,10 @@ class HeldRows extends StatelessWidget {
       false => status.danger,
       null => status.warning,
     };
-    AppPillTone meaning(bool? pick) => switch (pick) {
-      true => AppPillTone.success,
-      false => AppPillTone.danger,
-      null => AppPillTone.warning,
+    AppTone meaning(bool? pick) => switch (pick) {
+      true => AppTone.success,
+      false => AppTone.danger,
+      null => AppTone.warning,
     };
     final all = !picks.contains(null);
     final rest = all || isSent;

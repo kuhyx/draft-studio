@@ -84,7 +84,7 @@ class _EditorFieldState extends State<EditorField> {
                       ? const Center(
                           widthFactor: 1,
                           heightFactor: 1,
-                          child: AppDot(tone: AppPillTone.info),
+                          child: AppDot(tone: AppTone.info),
                         )
                       : null,
                 ),
