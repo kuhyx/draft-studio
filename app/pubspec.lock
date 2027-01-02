@@ -130,7 +130,7 @@ packages:
       path: "../flutter"
       relative: true
     source: path
-    version: "0.3.7"
+    version: "0.3.8"
   draft_studio_server:
     dependency: "direct main"
     description:
