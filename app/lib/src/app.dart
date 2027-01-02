@@ -140,7 +140,9 @@ class _DraftStudioAppState extends State<DraftStudioApp> {
         words: words,
         child: Directionality(
           textDirection: words.direction,
-          child: BigScreen(child: TipLayer(child: child!)),
+          child: BigScreen(
+            child: TipLayer(child: ClearFocus(child: child!)),
+          ),
         ),
       ),
     ),
