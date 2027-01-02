@@ -57,12 +57,11 @@ class HeldRequestView extends StatelessWidget {
                       // The same tap as the picture, which names it already.
                       child: ExcludeFocus(
                         child: ExcludeSemantics(
-                          child: IconButton(
-                            style: AppButton.filled(AppButtonTone.onImage),
+                          child: OutlinedButton(
                             onPressed: () => unawaited(
                               showShot(context, editor, request.id),
                             ),
-                            icon: const LineIcon('expand'),
+                            child: const LineIcon('expand'),
                           ),
                         ),
                       ),
@@ -154,7 +153,6 @@ class DecisionBar extends StatelessWidget {
             key: Key('deny-${request.id}'),
             icon: 'x',
             label: 'deny',
-            tone: AppButtonTone.danger,
             onPressed: busy ? null : () => desk.decide(request, [false]),
           ),
           LineButton(
@@ -162,7 +160,6 @@ class DecisionBar extends StatelessWidget {
             icon: 'check',
             busy: busy,
             label: 'allow',
-            tone: AppButtonTone.success,
             onPressed: busy ? null : () => desk.decide(request, [true]),
           ),
         ],

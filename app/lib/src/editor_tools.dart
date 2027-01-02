@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:design_system/design_system.dart';
 import 'package:draft_studio/drawings.dart';
 import 'package:draft_studio/web.dart';
 import 'package:draft_studio_app/src/buttons.dart';
@@ -113,7 +112,7 @@ class _EditorToolsState extends State<EditorTools> {
               child: LineButton(
                 icon: approved ? 'approved' : 'approve',
                 label: 'approve',
-                tone: approved ? AppButtonTone.success : null,
+                pressed: approved,
                 onPressed: () => unawaited(toggleApproval(editor)),
               ),
             ),

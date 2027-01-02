@@ -56,7 +56,6 @@ class HeldRows extends StatelessWidget {
           key: Key('pick-$rid-$index-${allow ? 'allow' : 'deny'}'),
           icon: allow ? 'check' : 'x',
           label: allow ? 'allow' : 'deny',
-          tone: allow ? AppButtonTone.success : AppButtonTone.danger,
           pressed: mine,
           onPressed: isSent
               ? null
@@ -82,14 +81,12 @@ class HeldRows extends StatelessWidget {
                 key: Key('deny-rest-$rid'),
                 icon: 'xAll',
                 label: 'denyRest',
-                tone: AppButtonTone.danger,
                 onPressed: rest ? null : () => desk.rest(request, allow: false),
               ),
               LineButton(
                 key: Key('allow-rest-$rid'),
                 icon: 'checkAll',
                 label: 'allowRest',
-                tone: AppButtonTone.success,
                 onPressed: rest ? null : () => desk.rest(request, allow: true),
               ),
             ],

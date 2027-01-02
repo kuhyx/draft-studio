@@ -50,7 +50,6 @@ void main() {
             icon: 'check',
             label: 'busy',
             busy: true,
-            tone: AppButtonTone.success,
             onPressed: null,
           ),
         ],

@@ -312,7 +312,7 @@ void main() {
       await tester.tap(
         find.descendant(
           of: byKey('zoom-r1'),
-          matching: find.byType(IconButton),
+          matching: find.byType(OutlinedButton),
         ),
       );
       await settle(tester);

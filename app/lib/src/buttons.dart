@@ -22,7 +22,6 @@ class LineButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.look = LineButtonLook.plain,
-    this.tone,
     this.above = false,
     this.autofocus = false,
     this.pressed,
@@ -41,9 +40,6 @@ class LineButton extends StatelessWidget {
 
   /// Which button it is.
   final LineButtonLook look;
-
-  /// What it means, when it is not a plain action.
-  final AppButtonTone? tone;
 
   /// The bubble goes above, so the text below stays in view.
   final bool above;
@@ -69,20 +65,13 @@ class LineButton extends StatelessWidget {
         child: face,
       );
     }
-    final meaning = tone;
     return (pressed ?? false)
         ? IconButton.filled(
             autofocus: autofocus,
-            style: meaning == null ? null : AppButton.filled(meaning),
             onPressed: onPressed,
             icon: face,
           )
-        : IconButton(
-            autofocus: autofocus,
-            style: meaning == null ? null : AppButton.tinted(meaning),
-            onPressed: onPressed,
-            icon: face,
-          );
+        : IconButton(autofocus: autofocus, onPressed: onPressed, icon: face);
   }
 
   @override
